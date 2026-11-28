@@ -130,3 +130,18 @@ finished text when `lang` ≠ `en`; a translation that changes any number is rej
 
 Demo note: W62269 BUD→LTN is ~1 492 km → **€250**. For €400 use a destination over 1 500 km
 (e.g. BCN 1 522 km, LIS 2 480 km).
+
+## Complaint letter (`POST /api/complaint`)
+
+`backend/app/ai/complaint.py`. Request: `{ticket, flight, lang, details?, letter_lang?="en"}`.
+Response: `{subject, body, to_email, claim_url, explanation, compensation_eur}` (new fields optional).
+
+- **Code builds the letter:** flight, route, date, legal basis (Art. 5/6/7/8/9, Sturgeon case law),
+  numbered demands; the amount and Article 7(1)(a/b/c) come from `rights.assess()`.
+- **LLM only polishes** the wording, writes it in `letter_lang`, weaves in the passenger's `details`
+  and translates `explanation` into `lang`. It sees `{{PASSENGER_NAME}}`, `{{PNR}}`, `{{AMOUNT}}`
+  placeholders — **personal data never reaches the LLM**. If the result drops a placeholder or changes
+  any number, the deterministic template is used.
+- `claim_url`: official claim forms (Wizz Air, Ryanair, LOT, Lufthansa, easyJet, Austrian). Airlines take
+  EU261 claims via forms, not e-mail, so `to_email` stays `null` rather than invented.
+- The chat tool `write_complaint` returns only status / amount / link to the model, never the letter.

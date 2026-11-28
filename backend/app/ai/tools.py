@@ -55,8 +55,8 @@ TOOL_SPECS = [
     _fn("find_hotels", "Hotels near Budapest Airport (for overnight disruption).", {}),
     _fn("about_sources", "Where BUD Buddy's information comes from and how reliable each source is. "
         "Call this when the passenger asks whether they can trust the answers or where the data comes from.", {}),
-    _fn("write_complaint", "Draft a complaint letter to the airline about a cancelled or delayed flight. "
-        "Use only when the passenger asks for a complaint.",
+    _fn("write_complaint", "Prepare a complaint letter to the airline about a cancelled or delayed flight; the "
+        "app shows the letter. Use only when the passenger asks for a complaint.",
         {"details": {"type": "string", "description": "What happened, in the passenger's words"}}),
 ]
 
@@ -206,7 +206,11 @@ def _write_complaint(ctx: ToolContext, details: str | None = None) -> dict:
     from app.models.schemas import ComplaintRequest
     req = ComplaintRequest(ticket=ctx.ticket, flight=ctx.flight, lang=ctx.lang, details=details)
     ctx.add_action({"type": "open_screen", "screen": "disruption"})
-    return complaint.write_complaint(req).model_dump()
+    letter = complaint.write_complaint(req)
+    # the letter contains name + PNR: never hand it back to the LLM, the app shows it
+    return {"status": "ready", "shown_in_app": "disruption screen -> complaint",
+            "compensation_eur": letter.compensation_eur, "claim_url": letter.claim_url,
+            "note": "Tell the passenger the letter is ready in the app; do not write the letter in chat."}
 
 
 _IMPL = {

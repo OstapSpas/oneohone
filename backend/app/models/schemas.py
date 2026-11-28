@@ -102,11 +102,15 @@ class RightsResponse(BaseModel):
 class ComplaintRequest(BaseModel):
     ticket: Ticket
     flight: FlightStatus
-    lang: str = "en"
-    details: Optional[str] = None
+    lang: str = "en"                 # language of the explanation for the passenger
+    details: Optional[str] = None    # what happened, in the passenger's words
+    letter_lang: str = "en"          # language of the letter itself (English by default)
 
 
 class ComplaintResponse(BaseModel):
     subject: str
     body: str
     to_email: Optional[str] = None
+    claim_url: Optional[str] = None      # airline's official claim form (most airlines use forms, not e-mail)
+    explanation: Optional[str] = None    # what to do next, in the passenger's language
+    compensation_eur: Optional[int] = None

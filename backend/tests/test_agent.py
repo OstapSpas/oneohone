@@ -137,3 +137,17 @@ def test_rights_amount_always_cites_articles(script):
         assert any("Article 7" in t for t in titles) and r.confidence == "high"
     finally:
         mocks._FLIGHTS.clear()
+
+
+def test_complaint_tool_does_not_leak_pnr_to_llm(script, monkeypatch):
+    from app.ai import complaint
+    monkeypatch.setattr(complaint, "polish", lambda s, b, e, **k: (s, b, e))
+    sent = script(tool_call("write_complaint", {"details": "cancelled"}),
+                  final(answer="Your letter is ready.", source_ids=[], confidence="low"))
+    ticket = {"passenger_name": "DOE/JOHN", "pnr": "ZX9Q7K", "flight_iata": "W62269", "airline_iata": "W6",
+              "from": "BUD", "to": "LTN", "date": "2026-11-28", "schengen": False}
+    flight = {"flight_iata": "W62269", "status": "cancelled", "scheduled_dep": "2026-11-28T16:20:00+01:00",
+              "source": "mock", "updated_at": "x"}
+    ask("write a complaint", ticket=ticket, flight=flight)
+    everything = json.dumps(sent, default=str)
+    assert "ZX9Q7K" not in everything and "John" not in everything
