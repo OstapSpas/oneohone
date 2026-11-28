@@ -7,8 +7,10 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 from datetime import datetime, timedelta
+from functools import lru_cache
 
 import httpx
 
@@ -65,6 +67,32 @@ def route_for(flight_iata: str, origin: str | None = None,
 # (passport control), so a mock flight gets a gate on the pier of its destination.
 _MOCK_GATES_SCHENGEN = ["A1", "A2", "A3", "A4"]
 _MOCK_GATES_NON_SCHENGEN = ["B2", "B3", "B4"]
+
+
+# --------------------------------------------------------------------------- #
+#  Тестові рейси (заглушки): з data/test_flights.json, ніколи не йдуть в API
+# --------------------------------------------------------------------------- #
+@lru_cache(maxsize=1)
+def _stub_flights() -> dict[str, dict]:
+    try:
+        raw = json.loads((config.DATA_DIR / "test_flights.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        log.warning("test_flights.json not loaded: %s", exc)
+        return {}
+    return {code.upper(): data for code, data in (raw.get("flights") or {}).items()}
+
+
+def stub_flight(flight_iata: str) -> FlightStatus | None:
+    """Тестовий рейс (напр. WR2345) або None. Безкоштовно: без запитів до API."""
+    data = _stub_flights().get((flight_iata or "").upper().strip())
+    if not data:
+        return None
+    return FlightStatus(**{
+        **data,
+        "distance_km": airport_distance_km(data.get("origin") or "", data.get("destination") or ""),
+        "source": "test",
+        "updated_at": now_iso(),
+    })
 
 
 # --------------------------------------------------------------------------- #
@@ -459,8 +487,8 @@ async def get_flight(flight_iata: str, dep_date: str | None = None,
         if cached and (datetime.now() - cached[0]).total_seconds() < config.CACHE_TTL_SECONDS:
             return cached[1]
 
-    result: FlightStatus | None = None
-    if config.FLIGHT_MODE == "live":
+    result: FlightStatus | None = stub_flight(flight_iata)
+    if result is None and config.FLIGHT_MODE == "live":
         try:
             result = await _live_flight(flight_iata, dep_date)
         except Exception:  # noqa: BLE001 — сховище/провайдер не мають валити запит
@@ -489,7 +517,7 @@ def set_demo_flight(req: DemoFlightRequest) -> FlightStatus:
         if key[0] == flight_iata:
             _CACHE.pop(key, None)
 
-    base = _mock_base(flight_iata, req.scheduled_dep)
+    base = stub_flight(flight_iata) or _mock_base(flight_iata, req.scheduled_dep)
     return _apply_override(base, _DEMO_OVERRIDES[flight_iata])
 
 

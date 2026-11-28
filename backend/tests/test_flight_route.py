@@ -221,3 +221,38 @@ def test_aerodatabox_real_shape() -> None:
     assert (status.origin, status.destination, status.gate) == ("BUD", "CPH", "A18")
     assert status.delay_min == 4
     assert status.estimated_dep == "2026-11-28T06:34+01:00"
+
+
+# --------------------------------------------------------------------------- #
+#  Test flight WR2345 (data/test_flights.json): free, never sent to flight APIs
+# --------------------------------------------------------------------------- #
+def test_stub_flight_never_calls_the_apis(monkeypatch) -> None:
+    from app import config
+
+    async def must_not_be_called(*args, **kwargs):
+        raise AssertionError("flight API called for a test flight")
+
+    monkeypatch.setattr(config, "FLIGHT_MODE", "live")
+    monkeypatch.setattr(flights, "_fetch_live", must_not_be_called)
+    monkeypatch.setattr(flights, "_fetch_aviationstack", must_not_be_called)
+    status = _get("WR2345", "2026-12-20")
+    assert status.source == "test"
+    assert (status.origin, status.destination, status.gate) == ("BUD", "MAD", "A3")
+    assert status.scheduled_dep == "2026-12-20T14:30+01:00"
+    assert status.schengen is True and status.distance_km > 1900
+
+
+def test_stub_ticket_scans_to_the_stub_flight(client) -> None:
+    raw = "M1TEST/ALEX           EDEMO123BUDMADWR 02345354Y012A00011"
+    ticket = client.post("/api/ticket/parse", json={"raw": raw}).json()
+    assert (ticket["flight_iata"], ticket["from"], ticket["to"], ticket["date"]) == ("WR2345", "BUD", "MAD", "2026-12-20")
+    flight = client.get("/api/flight/WR2345", params={"date": ticket["date"]}).json()
+    assert flight["source"] == "test" and flight["destination"] == "MAD"
+
+
+def test_demo_switch_works_on_the_stub(client) -> None:
+    r = client.post("/api/demo/flight", json={"flight_iata": "WR2345", "status": "delayed", "delay_min": 150})
+    assert r.json()["destination"] == "MAD"
+    flight = client.get("/api/flight/WR2345").json()
+    assert flight["status"] == "delayed" and flight["delay_min"] == 150
+    assert flight["estimated_dep"] == "2026-12-20T17:00+01:00"
