@@ -29,6 +29,9 @@ class FlightStatus(BaseModel):
     status: Literal["scheduled", "boarding", "delayed", "cancelled", "departed"]
     scheduled_dep: str
     estimated_dep: Optional[str] = None
+    actual_dep: Optional[str] = None       # take-off time once the flight has left
+    scheduled_arr: Optional[str] = None
+    estimated_arr: Optional[str] = None
     delay_min: Optional[int] = None
     gate: Optional[str] = None
     terminal: Optional[str] = None
@@ -83,6 +86,9 @@ class Place(BaseModel):
     lat: Optional[float] = None
     lon: Optional[float] = None
     osm_id: Optional[int] = None
+    # лише коли /api/places викликали з ?from= (і ?gate=): час пішки та «по дорозі до гейта»
+    walk_minutes: Optional[int] = None
+    on_route_to_gate: Optional[bool] = None
 
 
 class PathPoint(BaseModel):

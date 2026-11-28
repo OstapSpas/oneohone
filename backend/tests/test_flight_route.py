@@ -256,3 +256,39 @@ def test_demo_switch_works_on_the_stub(client) -> None:
     flight = client.get("/api/flight/WR2345").json()
     assert flight["status"] == "delayed" and flight["delay_min"] == 150
     assert flight["estimated_dep"] == "2026-12-20T17:00+01:00"
+
+
+# --------------------------------------------------------------------------- #
+#  Fields the new app reads: arrival times, take-off time, boarding 40 min before
+# --------------------------------------------------------------------------- #
+def test_mock_flight_has_arrival_and_boarding_40_min_before(client) -> None:
+    flight = client.get("/api/flight/LH1337", params={"from": "BUD", "to": "MAD"}).json()
+    dep = datetime.fromisoformat(flight["scheduled_dep"])
+    arr = datetime.fromisoformat(flight["scheduled_arr"])
+    assert 150 <= (arr - dep).total_seconds() / 60 <= 210          # BUD-MAD ~ 3 h
+    assert flight["estimated_arr"] == flight["scheduled_arr"]
+    assert dep - datetime.fromisoformat(flight["boarding_start"]) == timedelta(minutes=40)
+    assert flight["actual_dep"] is None
+
+
+def test_delay_moves_arrival_and_departed_has_take_off_time(client) -> None:
+    client.post("/api/demo/flight", json={"flight_iata": "WR2345", "status": "delayed", "delay_min": 60})
+    flight = client.get("/api/flight/WR2345").json()
+    assert flight["scheduled_arr"] == "2026-12-20T17:35+01:00"
+    assert flight["estimated_arr"] == "2026-12-20T18:35+01:00"
+
+    client.post("/api/demo/flight", json={"flight_iata": "WR2345", "status": "departed"})
+    flight = client.get("/api/flight/WR2345").json()
+    assert flight["actual_dep"] == flight["estimated_dep"]
+
+
+def test_unknown_route_has_no_arrival(client) -> None:
+    assert client.get("/api/flight/ZZ4321").json()["scheduled_arr"] is None
+
+
+def test_demo_switch_can_be_reset_for_one_flight(client) -> None:
+    client.post("/api/demo/flight", json={"flight_iata": "WR2345", "status": "cancelled"})
+    client.post("/api/demo/flight", json={"flight_iata": "W62269", "status": "cancelled"})
+    assert client.delete("/api/demo/flight/wr2345").json() == {"cleared": 1}
+    assert client.get("/api/flight/WR2345").json()["status"] == "scheduled"
+    assert client.get("/api/flight/W62269").json()["status"] == "cancelled"   # others untouched

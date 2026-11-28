@@ -35,6 +35,12 @@ async def reset_flight_state() -> dict:
     return flights.clear_demo_overrides()
 
 
+@router.delete("/flight/{flight_iata}", response_model=dict)
+async def reset_one_flight(flight_iata: str) -> dict:
+    """Скинути демо-перемикання одного рейсу — застосунок викликає, коли вибрали «on time»."""
+    return flights.clear_demo_override(flight_iata)
+
+
 @router.get("/flight", response_model=dict)
 async def list_overrides() -> dict:
     return {

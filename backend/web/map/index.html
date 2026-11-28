@@ -42,7 +42,7 @@
 </head>
 <body>
 <div id="map"></div>
-<div id="title">BUD · карта термінала<small id="sub">завантаження…</small></div>
+<div id="title">BUD · terminal map<small id="sub">loading…</small></div>
 <div id="floors"></div>
 <div id="tools">
   <button id="btn2d" class="on">2D</button>
@@ -73,7 +73,12 @@ const COLORS = {
 };
 const FLOOR_LABEL = { '-1': 'G', 0: '0', 1: '1', 2: '2' };
 
-const send = (m) => window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify(m));
+// Події назовні: нативний WebView (React Native) або батьківське вікно, коли сторінка
+// вбудована як <iframe> (Expo web). Керування з iframe-батька — див. 'message' внизу.
+const send = (m) => {
+  if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(m));
+  else if (window.parent !== window) window.parent.postMessage({ budmap: m }, '*');
+};
 const fc = (features) => ({ type: 'FeatureCollection', features });
 const pt = (lon, lat, props) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] }, properties: props });
 const $ = (id) => document.getElementById(id);
@@ -103,7 +108,7 @@ function floorMeta(f) {
 async function init() {
   cfg = await getJSON(`/api/airport/${IATA}/config`);
   floor = cfg.default_floor;
-  $('title').firstChild.textContent = IATA + ' · ' + (cfg.name || 'карта термінала');
+  $('title').firstChild.textContent = IATA + ' · ' + (cfg.name || 'terminal map');
 
   map = new maplibregl.Map({
     container: 'map',
@@ -118,7 +123,7 @@ async function init() {
   });
   map.addControl(new maplibregl.AttributionControl({
     compact: true,
-    customAttribution: `${cfg.attribution || '© OpenStreetMap contributors'} · схема, не для навігації`,
+    customAttribution: `${cfg.attribution || '© OpenStreetMap contributors'} · schematic, verify with signage`,
   }));
   window.budmap = map;   // для дебагу в консолі браузера (id="map" займає window.map)
 
@@ -128,7 +133,7 @@ async function init() {
     if (!blank && /style|Failed to fetch|NetworkError|AJAXError/i.test(msg)) {
       blank = true;
       map.setStyle(BLANK_STYLE);
-      $('sub').textContent = 'без базової карти (немає інтернету)';
+      $('sub').textContent = 'no base map (offline)';
     }
   });
 
@@ -139,7 +144,7 @@ async function init() {
     renderFloorButtons();
     wireInteractions();
     send({ type: 'ready', airport: IATA, floors: cfg.floors.map((f) => f.floor) });
-    $('sub').textContent = `${cfg.floors.length} поверхи · ${cfg.license || 'ODbL'}`;
+    $('sub').textContent = `${cfg.floors.length} levels · ${cfg.license || 'ODbL'}`;
   });
 }
 
@@ -308,7 +313,7 @@ const api = {
   /** Перемкнути поверх. silent=true — без повідомлення в RN (коли викликаємо зсередини). */
   setFloor(f, silent) {
     const F = floorMeta(f);
-    if (!F) { toast('Немає поверху ' + f); return; }
+    if (!F) { toast('No level ' + f); return; }
     floor = f;
     const src = map.getSource('plan');
     if (src && src.updateImage) src.updateImage({ url: F.plan_url, coordinates: F.corners });
@@ -341,9 +346,16 @@ const api = {
 };
 window.app = api;
 
+// Expo web: застосунок вбудовує карту в <iframe> і викликає api через postMessage
+// ({ budmapCall: { fn, args } }) — injectJavaScript там недоступний.
+window.addEventListener('message', (event) => {
+  const call = event.data && event.data.budmapCall;
+  if (call && typeof api[call.fn] === 'function') api[call.fn](...(call.args || []));
+});
+
 init().catch((err) => {
   console.error(err);
-  $('sub').textContent = 'помилка: ' + String(err.message || err);
+  $('sub').textContent = 'error: ' + String(err.message || err);
   send({ type: 'error', message: String(err.message || err) });
 });
 </script>

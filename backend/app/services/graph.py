@@ -156,31 +156,31 @@ def _steps(g: nx.Graph, nodes: list[str], accessible: bool) -> list[str]:
         vlabel = g.nodes[v].get("label", v)
 
         if etype == "security" and "security" not in seen_controls:
-            steps.append("Пройдіть контроль безпеки")
+            steps.append("Go through security")
             seen_controls.add("security")
             continue
         if etype == "passport" and "passport" not in seen_controls:
-            steps.append("Пройдіть паспортний контроль (зона не-Шенген)")
+            steps.append("Go through passport control (non-Schengen area)")
             seen_controls.add("passport")
             continue
         if etype == "lift":
-            steps.append("Скористайтеся ліфтом, щоб змінити поверх" if accessible else "Підніміться ліфтом на інший поверх")
+            steps.append("Take the lift to the other level")
             continue
         if etype == "escalator":
-            steps.append("Підніміться ескалатором")
+            steps.append("Take the escalator")
             continue
         if etype == "stairs":
-            steps.append("Підніміться сходами")
+            steps.append("Take the stairs")
             continue
 
         # звичайний коридор — додаємо лише «поворотні» точки, щоб не спамити
         if i == len(nodes) - 2:
-            steps.append(f"Прямуйте до {vlabel}")
+            steps.append(f"Continue to {vlabel}")
         elif i % 3 == 0:
-            steps.append(f"Пройдіть до {vlabel}")
+            steps.append(f"Walk towards {vlabel}")
 
     if not steps:
-        steps.append("Ви вже на місці")
+        steps.append("You are already there")
     return steps
 
 
@@ -214,7 +214,7 @@ def route(from_ref: str, to_ref: str, accessible: bool = False) -> Route | None:
             path=[_point(n)],
             distance_m=0.0,
             minutes=0.0,
-            steps=["Ви вже на місці"],
+            steps=["You are already there"],
             accessible=accessible,
         )
 

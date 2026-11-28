@@ -214,7 +214,7 @@ def test_route_between_gates(client) -> None:
     assert route["distance_m"] > 0
     assert route["minutes"] >= 1
     assert len(route["path"]) >= 2
-    assert route["steps"][-1] == "Ви на місці"
+    assert route["steps"][-1] == "You have arrived"
     assert route["from_node"] != route["to_node"]
     for point in route["path"]:
         assert 18 < point["lon"] < 20 and 47 < point["lat"] < 49

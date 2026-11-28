@@ -66,7 +66,35 @@ def route_for(flight_iata: str, origin: str | None = None,
 # Gates that exist in the terminal graph. Pier A = Schengen, Pier B = non-Schengen
 # (passport control), so a mock flight gets a gate on the pier of its destination.
 _MOCK_GATES_SCHENGEN = ["A1", "A2", "A3", "A4"]
+# Посадка починається за 40 хв до вильоту (так само в дизайні застосунку: 15:40 / 16:20).
+BOARDING_BEFORE_DEP_MIN = 40
 _MOCK_GATES_NON_SCHENGEN = ["B2", "B3", "B4"]
+
+
+def _block_minutes(distance_km: float | None) -> int | None:
+    """Орієнтовний час у дорозі для моку: ~30 хв на руління/набір + 780 км/год."""
+    if not distance_km:
+        return None
+    return int(round((30 + distance_km / 780 * 60) / 5) * 5)
+
+
+def _plus(moment: str | None, minutes: int | None) -> str | None:
+    if not moment or minutes is None:
+        return None
+    try:
+        return iso(datetime.fromisoformat(moment) + timedelta(minutes=minutes))
+    except ValueError:
+        return None
+
+
+def _local_time(raw: str | None) -> str | None:
+    """'2026-11-28 06:30+01:00' -> ISO; None, якщо поля немає або воно криве."""
+    if not raw:
+        return None
+    try:
+        return iso(datetime.fromisoformat(raw))
+    except ValueError:
+        return None
 
 
 # --------------------------------------------------------------------------- #
@@ -133,8 +161,10 @@ def _mock_base(flight_iata: str, dep_date: str | None = None,
         horizon = today + timedelta(hours=2, minutes=10)
         if dep < horizon:
             dep = horizon.replace(minute=(horizon.minute // 5) * 5, second=0, microsecond=0)
-    boarding = dep - timedelta(minutes=35)
+    boarding = dep - timedelta(minutes=BOARDING_BEFORE_DEP_MIN)
     distance = airport_distance_km(frm, to) if to else None
+    block = _block_minutes(distance)
+    arrival = iso(dep + timedelta(minutes=block)) if block else None
     schengen = is_schengen_airport(to) if to else None
     if schengen is None:
         # куди летить — невідомо, отже й пірс (A/B) невідомий: гейт не вигадуємо
@@ -153,6 +183,9 @@ def _mock_base(flight_iata: str, dep_date: str | None = None,
         status=status,
         scheduled_dep=iso(dep),
         estimated_dep=iso(dep),
+        actual_dep=iso(dep) if status == "departed" else None,
+        scheduled_arr=arrival,
+        estimated_arr=arrival,
         delay_min=0,
         # Гейт мусить існувати в графі терміналу (A1–A4, B2–B4), інакше
         # «До гейта» не зможе прокласти маршрут.
@@ -181,10 +214,12 @@ def _apply_override(base: FlightStatus, ov: DemoFlightRequest) -> FlightStatus:
     if ov.scheduled_dep is not None:
         data["scheduled_dep"] = ov.scheduled_dep
 
-    # перерахувати estimated_dep / boarding_start з урахуванням затримки
+    # перерахувати estimated_dep / boarding_start / прильот з урахуванням затримки
     if data.get("status") == "cancelled":
         data["boarding_start"] = None
         data["estimated_dep"] = None
+        data["estimated_arr"] = None
+        data["actual_dep"] = None
     else:
         delay = data.get("delay_min") or 0
         sched = data.get("scheduled_dep")
@@ -192,9 +227,11 @@ def _apply_override(base: FlightStatus, ov: DemoFlightRequest) -> FlightStatus:
             try:
                 dep = datetime.fromisoformat(sched) + timedelta(minutes=delay)
                 data["estimated_dep"] = iso(dep)
-                data["boarding_start"] = iso(dep - timedelta(minutes=35))
+                data["boarding_start"] = iso(dep - timedelta(minutes=BOARDING_BEFORE_DEP_MIN))
             except ValueError:
                 pass
+        data["estimated_arr"] = _plus(data.get("scheduled_arr"), delay) or data.get("estimated_arr")
+        data["actual_dep"] = data.get("estimated_dep") if data.get("status") == "departed" else None
     data["source"] = "mock"
     data["updated_at"] = now_iso()
     return FlightStatus(**data)
@@ -256,10 +293,16 @@ def _parse_aerodatabox(item: dict, flight_iata: str) -> FlightStatus | None:
         delay = max(0, round((revised - sched).total_seconds() / 60)) if revised else 0
     estimated = iso(revised) if revised else iso(sched + timedelta(minutes=int(delay or 0)))
 
-    boarding = iso(datetime.fromisoformat(estimated) - timedelta(minutes=35))
+    boarding = iso(datetime.fromisoformat(estimated) - timedelta(minutes=BOARDING_BEFORE_DEP_MIN))
 
     frm = (dep.get("airport") or {}).get("iata") or "BUD"
-    to = ((item.get("arrival") or {}).get("airport") or {}).get("iata") or ""
+    arr = item.get("arrival") or {}
+    to = (arr.get("airport") or {}).get("iata") or ""
+    scheduled_arr = _local_time((arr.get("scheduledTime") or {}).get("local"))
+    estimated_arr = _local_time((arr.get("revisedTime") or arr.get("predictedTime") or {}).get("local")) or scheduled_arr
+    actual_dep = _local_time((dep.get("runwayTime") or {}).get("local"))
+    if actual_dep is None and status == "departed":
+        actual_dep = estimated
 
     return FlightStatus(
         flight_iata=(item.get("number") or flight_iata).replace(" ", ""),
@@ -270,6 +313,9 @@ def _parse_aerodatabox(item: dict, flight_iata: str) -> FlightStatus | None:
         gate=gate,
         terminal=terminal,
         boarding_start=boarding,
+        actual_dep=actual_dep,
+        scheduled_arr=scheduled_arr,
+        estimated_arr=estimated_arr,
         distance_km=airport_distance_km(frm, to),
         source="AeroDataBox",
         origin=frm or None,
@@ -356,6 +402,17 @@ def _parse_aviationstack(row: dict, flight_iata: str) -> FlightStatus | None:
         except ValueError:
             pass
 
+    arr = row.get("arrival") or {}
+    scheduled_arr = estimated_arr = actual_dep = None
+    try:
+        # прильот — місцевий час аеропорту прибуття; його пояс невідомий, лишаємо як є
+        scheduled_arr = iso(datetime.fromisoformat(arr["scheduled"].replace("Z", "+00:00"))) if arr.get("scheduled") else None
+        est_arr_raw = arr.get("estimated") or arr.get("actual")
+        estimated_arr = iso(datetime.fromisoformat(est_arr_raw.replace("Z", "+00:00"))) if est_arr_raw else scheduled_arr
+        actual_dep = iso(_local(dep["actual"])) if dep.get("actual") else None
+    except ValueError:
+        pass
+
     return FlightStatus(
         flight_iata=(row.get("flight") or {}).get("iata") or flight_iata,
         status=status,
@@ -364,7 +421,10 @@ def _parse_aviationstack(row: dict, flight_iata: str) -> FlightStatus | None:
         delay_min=int(delay or 0),
         gate=dep.get("gate") or None,
         terminal=dep.get("terminal") or None,
-        boarding_start=iso(datetime.fromisoformat(estimated) - timedelta(minutes=35)),
+        boarding_start=iso(datetime.fromisoformat(estimated) - timedelta(minutes=BOARDING_BEFORE_DEP_MIN)),
+        actual_dep=actual_dep,
+        scheduled_arr=scheduled_arr,
+        estimated_arr=estimated_arr,
         distance_km=airport_distance_km(frm, to),
         source="AviationStack",
         origin=frm or None,
@@ -519,6 +579,16 @@ def set_demo_flight(req: DemoFlightRequest) -> FlightStatus:
 
     base = stub_flight(flight_iata) or _mock_base(flight_iata, req.scheduled_dep)
     return _apply_override(base, _DEMO_OVERRIDES[flight_iata])
+
+
+def clear_demo_override(flight_iata: str) -> dict[str, int]:
+    """Скинути демо-перемикання одного рейсу (застосунок: «рейс знову вчасно»)."""
+    flight_iata = (flight_iata or "").upper().strip()
+    removed = 1 if _DEMO_OVERRIDES.pop(flight_iata, None) else 0
+    for key in list(_CACHE):
+        if key[0] == flight_iata:
+            _CACHE.pop(key, None)
+    return {"cleared": removed}
 
 
 def clear_demo_overrides() -> dict[str, int]:

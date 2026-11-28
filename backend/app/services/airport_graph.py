@@ -222,11 +222,11 @@ def nearest_node(
 #  маршрут
 # --------------------------------------------------------------------------- #
 STEP_TEXT = {
-    "security": "Пройдіть контроль безпеки",
-    "passport": "Пройдіть паспортний контроль",
-    "elevator": "Скористайтеся ліфтом",
-    "escalator": "Підніміться/спустіться ескалатором",
-    "stairs": "Скористайтеся сходами",
+    "security": "Go through security",
+    "passport": "Go through passport control",
+    "elevator": "Take the lift",
+    "escalator": "Take the escalator",
+    "stairs": "Take the stairs",
 }
 
 
@@ -255,18 +255,18 @@ def _walk_steps(g: nx.Graph, path: list[str], accessible: bool) -> list[str]:
         if etype in STEP_TEXT:
             text = STEP_TEXT[etype]
             if etype in PARTICULAR_FLOOR_CHANGE and floor != last_floor:
-                text += f" (на поверх {floor})"
+                text += f" to level {floor}"
             add(text)
         elif floor != last_floor:
-            add(f"Перейдіть на поверх {floor}")
+            add(f"Go to level {floor}")
 
         # проміжний коридор — згадуємо орієнтир, але лише раз на назву
         if etype == "walk" and target.get("label") and i % 4 == 0:
-            add(f'Пройдіть до «{target["label"]}»')
+            add(f'Walk towards {target["label"]}')
 
         last_floor = floor
 
-    steps.append("Ви на місці")
+    steps.append("You have arrived")
     return steps
 
 

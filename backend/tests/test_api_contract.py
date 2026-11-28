@@ -250,14 +250,14 @@ def test_route_crosses_security(client) -> None:
     payload = client.get(
         "/api/route", params={"from": "entry_a", "to": "gate_a2"}
     ).json()
-    assert any("контроль безпеки" in s for s in payload["steps"])
+    assert any("security" in s for s in payload["steps"])
 
 
 def test_route_crosses_passport_for_non_schengen(client) -> None:
     payload = client.get(
         "/api/route", params={"from": "gate_a2", "to": "gate_b4"}
     ).json()
-    assert any("паспортний" in s for s in payload["steps"])
+    assert any("passport control" in s for s in payload["steps"])
 
 
 def test_route_accessible_avoids_stairs(client) -> None:
@@ -286,7 +286,7 @@ def test_route_same_point(client) -> None:
         "/api/route", params={"from": "gate_a2", "to": "gate_a2"}
     ).json()
     assert payload["distance_m"] == 0
-    assert payload["steps"] == ["Ви вже на місці"]
+    assert payload["steps"] == ["You are already there"]
 
 
 def test_route_unknown_from(client) -> None:
@@ -407,3 +407,16 @@ def test_locate_returns_existing_node(client) -> None:
     assert payload["place_id"] is None or payload["place_id"] in place_ids, (
         f"locate повертає неіснуючий place_id: {payload['place_id']}"
     )
+
+
+def test_places_with_walking_minutes_and_on_route_to_gate(client) -> None:
+    """One request gives the app walking minutes and the "On your way to A3" section."""
+    plain = client.get("/api/places").json()
+    assert all(p.get("walk_minutes") is None for p in plain)          # unchanged without ?from=
+
+    items = client.get("/api/places", params={"from": "skycourt", "gate": "A3"}).json()
+    by_id = {p["id"]: p for p in items}
+    assert all(isinstance(p["walk_minutes"], int) and p["walk_minutes"] >= 1 for p in items)
+    assert by_id["gate_a3"]["on_route_to_gate"] is True
+    assert by_id["gate_b4"]["on_route_to_gate"] is False                # other pier, past passport control
+    assert any(p["on_route_to_gate"] for p in items if p["category"] in ("food", "cafe", "toilet"))
