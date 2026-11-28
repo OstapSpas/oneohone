@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Assistant</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+a{color:#2557F5;text-decoration:none}a:hover{color:#1A3FC2}
+button,input{font-family:inherit}
+@keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes ping{0%{transform:scale(1);opacity:.5}100%{transform:scale(1.8);opacity:0}}
+.in{animation:up .6s cubic-bezier(.2,.8,.2,1) both}
+.d1{animation-delay:.05s}.d2{animation-delay:.15s}.d3{animation-delay:.25s}.d4{animation-delay:.32s}.d5{animation-delay:.39s}.d6{animation-delay:.46s}.d7{animation-delay:.55s}
+.float{animation:float 3.4s ease-in-out infinite}
+.ping{animation:ping 2s ease-out infinite}
+.card{transition:transform .15s ease,box-shadow .15s ease;box-shadow:0 4px 0 #E2DED6}
+.card:hover{transform:translateY(-3px);box-shadow:0 7px 0 #E2DED6}
+.card:active{transform:translateY(4px);box-shadow:0 0 0 #E2DED6}
+.chip{transition:background .15s ease}.chip:hover{background:#E9E6DF !important}
+.mic{box-shadow:0 4px 0 #1A3FC2;transition:transform .14s ease,box-shadow .14s ease}
+.mic:active{transform:translateY(4px);box-shadow:0 0 0 #1A3FC2}
+.icon-btn{transition:background .15s ease}.icon-btn:hover{background:#F2F0EB !important}
+.tab{transition:background .2s ease}.tab:hover{background:#F2F0EB}
+input:focus{outline:none;border-color:#2557F5 !important;box-shadow:0 0 0 4px #DCE5FF}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F2F0EB; color: #161616; display: flex; flex-direction: column; overflow: hidden">
+
+  <div style="flex: 1; padding: 54px 20px 12px; display: flex; flex-direction: column; justify-content: center; gap: 22px">
+    <div style="display: flex; flex-direction: column; align-items: center; text-align: center">
+      <div class="in d1" style="position: relative; width: 72px; height: 72px; margin-bottom: 18px">
+        <div class="ping" style="position: absolute; inset: 0; border-radius: 24px; background: #B8CBFF"></div>
+        <div style="position: absolute; inset: 0; border-radius: 24px; background: #1A3FC2; transform: translateY(6px)"></div>
+        <div style="position: absolute; inset: 0; border-radius: 24px; background: #2557F5; display: flex; align-items: center; justify-content: center">
+          <svg class="float" aria-hidden="true" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
+        </div>
+      </div>
+      <h1 class="in d2" style="margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.6px; line-height: 1.15">Hi Ivan, how can I help?</h1>
+      <p class="in d2" style="margin: 8px 0 0; font-size: 15px; line-height: 1.45; color: #4A4740">Ask me anything about the airport.<br>I already know your trip.</p>
+      <div class="in d3" style="display: flex; gap: 6px; margin-top: 12px; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 600; letter-spacing: 1px; color: #4A4740">
+        <span style="padding: 5px 9px; border-radius: 9px; background: #FFFFFF; border: 1px solid #E2DED6">W6 2269</span>
+        <span style="padding: 5px 9px; border-radius: 9px; background: #FFFFFF; border: 1px solid #E2DED6">SKYCOURT</span>
+        <span style="padding: 5px 9px; border-radius: 9px; background: #FFFFFF; border: 1px solid #E2DED6">WHEELCHAIR</span>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+      <a href="AssistantChat.dc.html" class="card in d4" style="display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 22px; background: #FFFFFF; border: 1px solid #E2DED6; color: #161616">
+        <div style="width: 42px; height: 42px; border-radius: 14px; background: #EAF0FF; color: #2557F5; display: flex; align-items: center; justify-content: center">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        </div>
+        <div>
+          <div style="font-size: 16px; font-weight: 700">Find a place</div>
+          <div style="font-size: 12.5px; color: #6F6B63; margin-top: 2px">Food, pharmacy, toilets, route</div>
+        </div>
+      </a>
+      <a href="AssistantChat.dc.html" class="card in d5" style="display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 22px; background: #FFFFFF; border: 1px solid #E2DED6; color: #161616">
+        <div style="width: 42px; height: 42px; border-radius: 14px; background: #FFF1BF; color: #8A6500; display: flex; align-items: center; justify-content: center">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
+        </div>
+        <div>
+          <div style="font-size: 16px; font-weight: 700">My flight</div>
+          <div style="font-size: 12.5px; color: #6F6B63; margin-top: 2px">Status, gate, boarding</div>
+        </div>
+      </a>
+      <a href="AssistantChat.dc.html" class="card in d6" style="display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 22px; background: #FFFFFF; border: 1px solid #E2DED6; color: #161616">
+        <div style="width: 42px; height: 42px; border-radius: 14px; background: #DCFCE7; color: #15803D; display: flex; align-items: center; justify-content: center">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        </div>
+        <div>
+          <div style="font-size: 16px; font-weight: 700">Airport rules</div>
+          <div style="font-size: 12.5px; color: #6F6B63; margin-top: 2px">Liquids, luggage, security</div>
+        </div>
+      </a>
+      <a href="AssistantChat.dc.html" class="card in d7" style="display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 22px; background: #FFFFFF; border: 1px solid #E2DED6; color: #161616">
+        <div style="width: 42px; height: 42px; border-radius: 14px; background: #FFE6D9; color: #C2410C; display: flex; align-items: center; justify-content: center">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+        </div>
+        <div>
+          <div style="font-size: 16px; font-weight: 700">Delays & rights</div>
+          <div style="font-size: 12.5px; color: #6F6B63; margin-top: 2px">Cancelled, help, refunds</div>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <div style="padding: 10px 14px 12px; display: flex; align-items: center; gap: 8px">
+    <button aria-label="Take a photo" class="icon-btn" style="width: 48px; height: 48px; border-radius: 24px; border: 1px solid #E2DED6; background: #FFFFFF; color: #161616; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0">
+      <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+    </button>
+    <label for="ask" style="position: absolute; width: 1px; height: 1px; overflow: hidden">Message</label>
+    <input id="ask" placeholder="Ask in any language…" style="flex: 1; min-width: 0; height: 48px; box-sizing: border-box; border-radius: 24px; border: 1px solid #E2DED6; background: #FFFFFF; padding: 0 18px; font-size: 15px; color: #161616; transition: box-shadow .2s ease, border-color .2s ease">
+    <button aria-label="Speak" class="mic" style="position: relative; width: 48px; height: 48px; border-radius: 24px; border: none; background: #2557F5; color: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0">
+      <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1"/><line x1="12" y1="18" x2="12" y2="22"/></svg>
+    </button>
+  </div>
+
+  <nav style="height: 78px; background: #FFFFFF; border-top: 1px solid #E2DED6; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 8px 10px 12px; box-sizing: border-box">
+    <a href="Flight.dc.html" class="tab" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 16px; color: #6F6B63; font-size: 12px; font-weight: 500">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>Flight
+    </a>
+    <a href="Next.dc.html" class="tab" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 16px; color: #6F6B63; font-size: 12px; font-weight: 500">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>What's next?
+    </a>
+    <a href="#" class="tab" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 16px; color: #6F6B63; font-size: 12px; font-weight: 500">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>Map
+    </a>
+    <a href="Assistant.dc.html" aria-current="page" class="tab" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 16px; background: #EAF0FF; color: #2557F5; font-size: 12px; font-weight: 700">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7.5l.9 1.9 1.9.9-1.9.9-.9 1.9-.9-1.9-1.9-.9 1.9-.9z"/></svg>Assistant
+    </a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
