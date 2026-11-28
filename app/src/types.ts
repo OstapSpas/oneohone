@@ -1,8 +1,3 @@
-/**
- * Shared API types — mirror backend/app/models/schemas.py (the API contract).
- * Keep field names identical to the backend JSON.
- */
-
 export type FlightStatusCode = "scheduled" | "boarding" | "delayed" | "cancelled" | "departed";
 export type Confidence = "high" | "medium" | "low";
 
@@ -13,7 +8,6 @@ export interface Ticket {
   airline_iata: string;
   from: string;
   to: string;
-  /** YYYY-MM-DD */
   date: string;
   seat?: string | null;
   schengen: boolean;
@@ -22,7 +16,6 @@ export interface Ticket {
 export interface FlightStatus {
   flight_iata: string;
   status: FlightStatusCode;
-  /** ISO datetime */
   scheduled_dep: string;
   estimated_dep?: string | null;
   delay_min?: number | null;
@@ -33,8 +26,6 @@ export interface FlightStatus {
   source: string;
   updated_at: string;
 }
-
-// --- Map / places / routes -------------------------------------------
 
 export type PlaceCategory =
   | "food" | "cafe" | "toilet" | "pharmacy" | "gate" | "info" | "prm_assist" | "atm"
@@ -82,8 +73,6 @@ export interface Hotel {
   url?: string | null;
   address?: string | null;
 }
-
-// --- AI ---------------------------------------------------------------
 
 export interface Source {
   title: string;
@@ -145,9 +134,6 @@ export interface ComplaintResponse {
   to_email?: string | null;
 }
 
-// --- Frontend-only ----------------------------------------------------
-
-/** A chat message as shown in the UI (assistant replies keep sources/actions). */
 export interface UiChatMessage extends ChatMessage {
   id: string;
   sources?: Source[];
@@ -155,5 +141,4 @@ export interface UiChatMessage extends ChatMessage {
   actions?: Action[];
 }
 
-/** Passenger needs picked during onboarding; sent to /api/chat as `needs`. */
 export type Need = "wheelchair" | "kids" | "pets" | "medical" | "first_time";

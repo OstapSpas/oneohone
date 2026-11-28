@@ -1,0 +1,13 @@
+{
+  "flight_iata": "W62269",
+  "status": "delayed",
+  "scheduled_dep": "2026-11-28T16:20:00+01:00",
+  "estimated_dep": "2026-11-28T19:35:00+01:00",
+  "delay_min": 195,
+  "gate": "A12",
+  "terminal": "2A",
+  "boarding_start": "2026-11-28T18:55:00+01:00",
+  "distance_km": 1975,
+  "source": "mock",
+  "updated_at": "2026-11-28T13:00:00+01:00"
+}
