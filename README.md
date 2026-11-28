@@ -19,7 +19,7 @@ backend/
     routers/           # HTTP endpoints (ai.py: /chat /locate /rights /complaint)
     services/          # backend logic: flight, places, route, hotels, ticket
     ai/
-      llm.py           # single LLM interface (Gemini)
+      llm.py           # single LLM interface (hackathon gateway, OpenAI-compatible)
       rag.py           # retrieve(query, k) over ai/knowledge/
       agent.py         # chat agent with function calling
       vision.py        # sign photo -> node_id
@@ -38,7 +38,7 @@ docs/
 cd backend
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env   # add GEMINI_API_KEY
+cp .env.example .env   # set LLM_API_KEY and LLM_BASE_URL (hackathon gateway)
 uvicorn app.main:app --reload
 # http://localhost:8000/docs
 ```
@@ -57,4 +57,19 @@ pytest -q tests                     # retrieval checks for the demo questions
 ```
 
 Search: `from app.ai.rag import retrieve; retrieve("baggage storage", k=4)`
-→ `[{text, title, url, score}]` (BM25, no API calls; query in English).
+→ `[{text, title, url, score, similarity}]`. Hybrid: BM25 (exact terms) + `bge-m3`
+embeddings (meaning, any language), merged by reciprocal rank fusion. Chunk vectors are
+cached in `knowledge/embeddings.npz`; after rebuilding the corpus run `python -m app.ai.rag`.
+Without the API it falls back to BM25.
+
+## LLM (`backend/app/ai/llm.py`)
+
+| Model | Use |
+|---|---|
+| `glm-5.3-flash` | chat, function calling, JSON, **vision** (main) |
+| `deepseek-v4.1-flash` | text fallback on 429 / timeout / 5xx (no vision) |
+| `bge-m3` | embeddings (1024-d, multilingual) |
+
+`chat()`, `generate()`, `generate_vision()`, `embed()`; on failure raises `LLMUnavailable`
+(show `llm.FRIENDLY_ERROR`). GLM is a reasoning model: we send `reasoning_effort="low"`
+and a generous `max_tokens`.

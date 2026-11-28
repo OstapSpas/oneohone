@@ -1,16 +1,22 @@
-"""Knowledge base search over app/ai/knowledge/*.md.
+"""Knowledge base search over app/ai/knowledge/*.md — hybrid BM25 + embeddings.
 
-Lexical BM25 in pure Python: the corpus is small (~150 chunks), it costs no API
-calls (rate limits!) and needs no embedding endpoint. The corpus is English, so
-the agent should call `retrieve` with an English query (say so in the tool
-description); the answer is still written in the user's language.
+    retrieve("pharmacy opening hours", k=4) -> [{text, title, url, score, similarity}]
 
-    retrieve("pharmacy opening hours", k=4) -> [{text, title, url, score}]
+- BM25 (pure Python, offline) catches exact terms: "100 ml", "Article 7", "Wi-Fi".
+- bge-m3 embeddings (multilingual) catch meaning and non-English queries
+  ("де поїсти біля гейта?"). Chunk vectors are computed once and cached in
+  knowledge/embeddings.npz (rebuilt automatically when the corpus changes).
+- Ranks are merged with reciprocal rank fusion. `similarity` is the cosine of
+  the query to the chunk (0..1) — use it for confidence; None in BM25-only mode.
+- If the embedding API is down, retrieval silently falls back to BM25.
 
-Rebuild the corpus with `python scripts/build_knowledge.py`.
+Rebuild the corpus with `python scripts/build_knowledge.py`, then
+`python -m app.ai.rag` to refresh the embedding cache.
 """
 from __future__ import annotations
 
+import hashlib
+import logging
 import math
 import re
 from collections import Counter
@@ -18,7 +24,14 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
+import numpy as np
+
+log = logging.getLogger(__name__)
+
 KNOWLEDGE_DIR = Path(__file__).parent / "knowledge"
+EMBED_CACHE = KNOWLEDGE_DIR / "embeddings.npz"
+RRF_K = 60
+CANDIDATES = 20
 
 CHUNK_CHARS = 2000      # ~500 tokens
 OVERLAP_LINES = 2
@@ -152,9 +165,97 @@ def _index() -> BM25Index:
     return BM25Index(load_chunks())
 
 
-def retrieve(query: str, k: int = 4) -> list[dict]:
-    """Top-k chunks: [{text, title, url, score}] (score: raw BM25, higher = better)."""
-    return [
-        {"text": c.text, "title": c.title, "url": c.url, "score": round(s, 2)}
-        for s, c in _index().search(query, k)
-    ]
+# ---------------------------------------------------------------- embeddings
+
+def _embed_input(c: Chunk) -> str:
+    return f"{c.title}\n{c.text}"
+
+
+def _corpus_key(chunks: list[Chunk], model: str) -> str:
+    h = hashlib.sha256(model.encode())
+    for c in chunks:
+        h.update(_embed_input(c).encode())
+    return h.hexdigest()
+
+
+def _normalize(m: np.ndarray) -> np.ndarray:
+    return m / np.maximum(np.linalg.norm(m, axis=-1, keepdims=True), 1e-9)
+
+
+def build_embeddings(force: bool = False) -> np.ndarray:
+    """Load cached chunk vectors or compute them via the API (one-off, ~10 calls)."""
+    from app.ai import llm
+
+    chunks = _index().chunks
+    key = _corpus_key(chunks, llm.EMBED_MODEL)
+    if not force and EMBED_CACHE.exists():
+        data = np.load(EMBED_CACHE)
+        if str(data["key"]) == key:
+            return data["vectors"].astype(np.float32)
+    log.info("embedding %d chunks with %s", len(chunks), llm.EMBED_MODEL)
+    vecs = _normalize(np.asarray(llm.embed([_embed_input(c) for c in chunks]), dtype=np.float32))
+    np.savez_compressed(EMBED_CACHE, key=np.asarray(key), vectors=vecs.astype(np.float16))
+    return vecs
+
+
+_vectors_cache: np.ndarray | None = None
+
+
+def _vectors() -> np.ndarray | None:
+    global _vectors_cache
+    if _vectors_cache is None:
+        try:
+            _vectors_cache = build_embeddings()
+        except Exception as e:  # noqa: BLE001 — no key / API down -> BM25 only
+            log.warning("embeddings unavailable, BM25 only: %s", e)
+            return None
+    return _vectors_cache
+
+
+def _query_vector(query: str) -> np.ndarray | None:
+    from app.ai import llm
+    try:
+        return _normalize(np.asarray(llm.embed([query])[0], dtype=np.float32))
+    except Exception as e:  # noqa: BLE001
+        log.warning("query embedding failed, BM25 only: %s", e)
+        return None
+
+
+# ---------------------------------------------------------------- search
+
+def retrieve(query: str, k: int = 4, mode: str = "hybrid") -> list[dict]:
+    """Top-k chunks: [{text, title, url, score, similarity}].
+
+    mode: "hybrid" (default) | "bm25" (offline) | "vector".
+    score: fused rank score (higher = better), comparable only within one query.
+    similarity: cosine query↔chunk in 0..1, or None without embeddings.
+    """
+    idx = _index()
+    bm25 = idx.search(query, CANDIDATES) if mode != "vector" else []
+
+    sims = None
+    if mode != "bm25" and (vecs := _vectors()) is not None and (q := _query_vector(query)) is not None:
+        sims = vecs @ q
+
+    if sims is None:  # BM25 only
+        if mode == "vector":
+            return []
+        return [{"text": c.text, "title": c.title, "url": c.url, "score": round(s, 3), "similarity": None}
+                for s, c in bm25[:k]]
+
+    pos = {id(c): i for i, c in enumerate(idx.chunks)}
+    fused: dict[int, float] = {}
+    for rank, (_, c) in enumerate(bm25):
+        fused[pos[id(c)]] = fused.get(pos[id(c)], 0) + 1 / (RRF_K + rank)
+    for rank, i in enumerate(np.argsort(-sims)[:CANDIDATES]):
+        fused[int(i)] = fused.get(int(i), 0) + 1 / (RRF_K + rank)
+
+    top = sorted(fused.items(), key=lambda x: -x[1])[:k]
+    return [{"text": idx.chunks[i].text, "title": idx.chunks[i].title, "url": idx.chunks[i].url,
+             "score": round(s * 100, 3), "similarity": round(float(sims[i]), 3)} for i, s in top]
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
+    v = build_embeddings(force=True)
+    print(f"cached {v.shape[0]} vectors ({v.shape[1]}-d) -> {EMBED_CACHE}")
