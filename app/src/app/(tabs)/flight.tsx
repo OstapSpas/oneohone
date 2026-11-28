@@ -1,79 +1,87 @@
 import { router } from "expo-router";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { useState } from "react";
+import { RefreshControl, ScrollView } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { setMockFlightScenario, USE_MOCKS, type MockFlightScenario } from "@/api";
-import { BoardingCountdown } from "@/components/BoardingCountdown";
-import { Button } from "@/components/Button";
-import { FlightCard } from "@/components/FlightCard";
-import { LanguagePill } from "@/components/LanguagePill";
-import { SourceLine } from "@/components/SourceLine";
-import { ZoneNote } from "@/components/ZoneNote";
-import { useTopPadding } from "@/hooks";
-import { useStore } from "@/store";
+import { CancelledView } from "@/components/CancelledView";
+import { DelayedView } from "@/components/DelayedView";
+import { FlightProblemSheet } from "@/components/FlightProblemSheet";
+import { OnTimeView } from "@/components/OnTimeView";
+import { Overlay } from "@/components/Overlay";
+import { RemoveFlightPopup } from "@/components/RemoveFlightPopup";
+import { cityName, flightNumber } from "@/format";
+import { flightState, useStore, type FlightState } from "@/store";
+import type { FlightStatus, Ticket } from "@/types";
 
-const DEMO_SCENARIOS: MockFlightScenario[] = ["scheduled", "delayed", "cancelled"];
-let demoScenarioIndex = 0;
+type OverlayKind = "none" | "remove" | "problem";
+
+interface FlightContentProps {
+  ticket: Ticket;
+  flight: FlightStatus | null;
+  onClose: () => void;
+}
+
+function FlightContent({ ticket, flight, onClose }: FlightContentProps) {
+  const state = flightState(flight);
+  if (flight && state === "cancelled") {
+    return <CancelledView ticket={ticket} flight={flight} />;
+  }
+  if (flight && state === "delayed") {
+    return <DelayedView ticket={ticket} flight={flight} />;
+  }
+  return <OnTimeView ticket={ticket} flight={flight} onClose={onClose} />;
+}
 
 export default function FlightScreen() {
-  const topPadding = useTopPadding(24);
+  const insets = useSafeAreaInsets();
   const ticket = useStore((state) => state.ticket);
   const flight = useStore((state) => state.flight);
-  const mode = useStore((state) => state.mode);
   const flightLoading = useStore((state) => state.flightLoading);
   const refreshFlight = useStore((state) => state.refreshFlight);
-  const setAtAirport = useStore((state) => state.setAtAirport);
-
-  function switchDemoScenario() {
-    if (!USE_MOCKS) {
-      return;
-    }
-    demoScenarioIndex = (demoScenarioIndex + 1) % DEMO_SCENARIOS.length;
-    setMockFlightScenario(DEMO_SCENARIOS[demoScenarioIndex]);
-    refreshFlight();
-  }
-
-  function handleAtAirport() {
-    setAtAirport(true);
-    router.navigate("/next");
-  }
+  const reportFlightStatus = useStore((state) => state.reportFlightStatus);
+  const reset = useStore((state) => state.reset);
+  const [overlay, setOverlay] = useState<OverlayKind>("none");
 
   if (!ticket) {
     return null;
   }
 
+  function removeFlight() {
+    setOverlay("none");
+    reset();
+    router.replace("/onboarding");
+  }
+
+  function chooseStatus(state: FlightState) {
+    setOverlay("none");
+    reportFlightStatus(state);
+  }
+
+  const flightText = `${flightNumber(ticket.flight_iata)} to ${cityName(ticket.to)}`;
+  const routeText = `${flightNumber(ticket.flight_iata)} · ${ticket.from} → ${ticket.to}`;
+
   return (
-    <ScrollView
-      className="flex-1 bg-bg"
-      contentContainerClassName="gap-4 px-5"
-      contentContainerStyle={{ paddingTop: topPadding, paddingBottom: 120 }}
-      refreshControl={<RefreshControl refreshing={flightLoading} onRefresh={refreshFlight} />}
-    >
-      <View className="flex-row items-center justify-between">
-        <Pressable onLongPress={switchDemoScenario} delayLongPress={800}>
-          <Text className="text-4xl font-bold text-ink">My flight</Text>
-        </Pressable>
-        <LanguagePill />
-      </View>
+    <>
+      <ScrollView
+        className="flex-1 bg-bg"
+        contentContainerClassName="px-5"
+        contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: 24 }}
+        refreshControl={<RefreshControl refreshing={flightLoading} onRefresh={refreshFlight} />}
+      >
+        <FlightContent ticket={ticket} flight={flight} onClose={() => setOverlay("remove")} />
+      </ScrollView>
 
-      <FlightCard ticket={ticket} flight={flight} />
-
-      {flight ? (
-        <>
-          <BoardingCountdown ticket={ticket} flight={flight} />
-          {flight.status !== "cancelled" ? <ZoneNote schengen={ticket.schengen} /> : null}
-          <SourceLine source={flight.source} updatedAt={flight.updated_at} />
-        </>
-      ) : (
-        <ActivityIndicator className="mt-6" />
-      )}
-
-      {mode === "home" ? (
-        <Button title="I'm at the airport" icon="pin" variant="dark" onPress={handleAtAirport} />
-      ) : null}
-
-      {mode === "disruption" ? (
-        <Button title="What should I do?" variant="danger" onPress={() => router.push("/disruption")} />
-      ) : null}
-    </ScrollView>
+      <Overlay visible={overlay !== "none"} onClose={() => setOverlay("none")}>
+        {overlay === "remove" ? (
+          <RemoveFlightPopup
+            flightText={flightText}
+            onRemove={removeFlight}
+            onKeep={() => setOverlay("none")}
+            onReportProblem={() => setOverlay("problem")}
+          />
+        ) : null}
+        {overlay === "problem" ? <FlightProblemSheet routeText={routeText} onChoose={chooseStatus} /> : null}
+      </Overlay>
+    </>
   );
 }
