@@ -1,0 +1,33 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* The map screen is a fixed full-viewport layout: only the map (iframe) pans
+   and the filter row scrolls horizontally. The app screen itself must never
+   scroll or rubber-band (native WebView already disables its scroller). */
+html,
+body {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* Anchor the app to the actual viewport. Firefox Responsive Design Mode can
+   resolve viewport units (100vh / 100dvh) against the browser's layout
+   viewport, which is taller than the emulated device. That left a page-level
+   scroll area, and focusing the map iframe scrolled the screen so the header
+   disappeared above the visible area. Fixed inset:0 follows the real viewport
+   with no scrollable page behind the app. */
+#root {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
