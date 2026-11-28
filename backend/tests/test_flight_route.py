@@ -69,3 +69,82 @@ def test_rescheduled_past_flight_is_not_departed(client) -> None:
     client.post("/api/demo/flight", json={"flight_iata": "W62269", "status": "delayed", "delay_min": 2000})
     flight = client.get("/api/flight/W62269", params={"date": yesterday}).json()
     assert flight["status"] == "delayed"
+
+
+# --------------------------------------------------------------------------- #
+#  AviationStack: real response shape (airport is a name, the code is in "iata";
+#  times are airport-local with a +00:00 suffix; free plan has no flight_date)
+# --------------------------------------------------------------------------- #
+def _aviationstack_row(flight_date: str, status: str = "landed") -> dict:
+    return {
+        "flight_date": flight_date,
+        "flight_status": status,
+        "departure": {"airport": "Liszt Ferenc International", "iata": "BUD", "terminal": "2B", "gate": "A18",
+                      "delay": 3, "scheduled": f"{flight_date}T06:30:00+00:00",
+                      "estimated": f"{flight_date}T06:30:00+00:00"},
+        "arrival": {"airport": "Kastrup", "iata": "CPH"},
+        "flight": {"number": "2251", "iata": "W62251"},
+    }
+
+
+@pytest.fixture
+def aviationstack(monkeypatch):
+    import httpx
+
+    from app import config
+
+    sent: dict = {}
+    rows: list = []
+
+    class FakeResponse:
+        status_code = 200
+
+        def json(self):
+            return {"data": rows}
+
+    async def fake_get(self, url, params=None, **kwargs):
+        sent.update(params or {})
+        return FakeResponse()
+
+    monkeypatch.setattr(config, "AVIATIONSTACK_KEY", "test-key")
+    monkeypatch.setattr(httpx.AsyncClient, "get", fake_get)
+    return sent, rows
+
+
+def test_aviationstack_real_shape(aviationstack) -> None:
+    import asyncio
+
+    sent, rows = aviationstack
+    rows.append(_aviationstack_row("2026-11-28"))
+    status = asyncio.run(flights._fetch_aviationstack("W62251", None))
+    assert (status.origin, status.destination) == ("BUD", "CPH")
+    assert status.status == "departed"
+    assert status.gate == "A18"
+    assert status.scheduled_dep == "2026-11-28T06:30+01:00"   # local BUD time, not UTC
+
+
+def test_aviationstack_picks_ticket_date_without_flight_date_param(aviationstack) -> None:
+    import asyncio
+
+    sent, rows = aviationstack
+    rows.extend([_aviationstack_row("2026-11-28"), _aviationstack_row("2026-11-27")])
+    status = asyncio.run(flights._fetch_aviationstack("W62251", "2026-11-27"))
+    assert "flight_date" not in sent
+    assert status.scheduled_dep.startswith("2026-11-27")
+
+    assert asyncio.run(flights._fetch_aviationstack("W62251", "2026-11-01")) is None
+
+
+def test_broken_provider_falls_back_to_mock(monkeypatch) -> None:
+    import asyncio
+
+    from app import config
+
+    async def broken(*args, **kwargs):
+        raise AttributeError("unexpected payload")
+
+    monkeypatch.setattr(config, "FLIGHT_MODE", "live")
+    monkeypatch.setattr(flights, "_fetch_live", broken)
+    monkeypatch.setattr(flights, "_fetch_aviationstack", broken)
+    status = asyncio.run(flights.get_flight("W62269"))
+    assert status.source == "mock"

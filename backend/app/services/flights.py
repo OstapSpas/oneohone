@@ -188,6 +188,8 @@ _STATUS_MAP = {
     "gateclosed": "boarding",
     "expected": "scheduled",
     "arrived": "departed",
+    "landed": "departed",
+    "active": "departed",
     "diverted": "delayed",
     "unknown": "scheduled",
 }
@@ -291,14 +293,14 @@ async def _fetch_aviationstack(flight_iata: str, dep_date: str | None) -> Flight
     if not carrier or not number:
         return None
 
+    # Безкоштовний тариф не дозволяє flight_date (403 function_access_restricted):
+    # беремо останні рейси з цим номером і вибираємо рядок потрібної дати самі.
     params = {
         "access_key": config.AVIATIONSTACK_KEY,
         "airline_iata": carrier,
         "flight_number": number,
-        "limit": 1,
+        "limit": 10,
     }
-    if dep_date:
-        params["flight_date"] = dep_date
 
     try:
         async with httpx.AsyncClient(timeout=8.0) as client:
@@ -312,6 +314,8 @@ async def _fetch_aviationstack(flight_iata: str, dep_date: str | None) -> Flight
         return None
 
     rows = (payload or {}).get("data") or []
+    if dep_date:
+        rows = [r for r in rows if r.get("flight_date") == dep_date]
     if not rows:
         return None
 
@@ -320,8 +324,19 @@ async def _fetch_aviationstack(flight_iata: str, dep_date: str | None) -> Flight
     sched_raw = dep.get("scheduled") or ""
     if not sched_raw:
         return None
+    frm = dep.get("iata") or "BUD"
+    to = (row.get("arrival") or {}).get("iata") or ""
+
+    # AviationStack віддає місцевий час аеропорту з суфіксом +00:00 — для BUD
+    # прив'язуємо його до Будапешта, інакше «вже вилетів» рахувався б зі зсувом.
+    def _local(raw: str) -> datetime:
+        moment = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        if frm == "BUD":
+            moment = moment.replace(tzinfo=BUDAPEST)
+        return moment
+
     try:
-        sched = datetime.fromisoformat(sched_raw.replace("Z", "+00:00"))
+        sched = _local(sched_raw)
     except ValueError:
         return None
 
@@ -332,14 +347,11 @@ async def _fetch_aviationstack(flight_iata: str, dep_date: str | None) -> Flight
     status_raw = str(row.get("flight_status") or "scheduled").strip().lower()
     status = _STATUS_MAP.get(status_raw, "scheduled")
 
-    frm = (dep.get("airport") or {}).get("iata") or "BUD"
-    to = ((row.get("arrival") or {}).get("airport") or {}).get("iata") or ""
-
     est_raw = dep.get("estimated") or dep.get("actual")
     estimated = iso(sched + timedelta(minutes=int(delay or 0)))
     if est_raw:
         try:
-            estimated = iso(datetime.fromisoformat(est_raw.replace("Z", "+00:00")))
+            estimated = iso(_local(est_raw))
         except ValueError:
             pass
 
@@ -382,9 +394,14 @@ async def get_flight(flight_iata: str, dep_date: str | None = None,
 
     result: FlightStatus | None = None
     if config.FLIGHT_MODE == "live":
-        result = await _fetch_live(flight_iata, dep_date)
-        if result is None:
-            result = await _fetch_aviationstack(flight_iata, dep_date)
+        for provider in (_fetch_live, _fetch_aviationstack):
+            try:
+                result = await provider(flight_iata, dep_date)
+            except Exception:  # noqa: BLE001 — несподівана відповідь провайдера -> мок
+                log.exception("%s %s: unexpected response", provider.__name__, flight_iata)
+                result = None
+            if result is not None:
+                break
 
     if result is None:
         result = _mock_base(flight_iata, dep_date, origin, dest)

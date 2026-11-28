@@ -4,6 +4,7 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
+from app import config
 from app.ai import cache
 from app.main import app
 from app.services import flights
@@ -19,8 +20,9 @@ def client() -> TestClient:
 
 @pytest.fixture(autouse=True)
 def reset_demo_state(monkeypatch) -> None:
-    """Every test starts with clean demo flight overrides, an empty AI memory cache
-    and no demo cache file."""
+    """Every test starts in flight mock mode (tests opt into "live" themselves), with clean
+    demo flight overrides, an empty AI memory cache and no demo cache file."""
+    monkeypatch.setattr(config, "FLIGHT_MODE", "mock")   # never spend live API quota in tests
     monkeypatch.delenv("DEMO_MODE", raising=False)
     monkeypatch.delenv("DEMO_RECORD", raising=False)
     flights.clear_demo_overrides()
