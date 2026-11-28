@@ -38,13 +38,13 @@ export default function ScanScreen() {
 
   if (!permission.granted) {
     return (
-      <View className="flex-1 justify-center gap-4 bg-surface px-5">
-        <Text className="text-2xl font-bold text-ink">Camera access</Text>
-        <Text className="text-base text-muted">
+      <View className="flex-1 justify-center gap-4 bg-bg px-5">
+        <Text className="font-inter-extrabold text-[26px] text-ink">Camera access</Text>
+        <Text className="font-inter text-[15px] text-text2">
           BUD Buddy needs the camera to read the barcode on your boarding pass.
         </Text>
-        <Button title="Allow camera" onPress={requestPermission} />
-        <Button title="Cancel" variant="secondary" onPress={() => router.back()} />
+        <Button variant="blue" title="Allow camera" width="full" onPress={requestPermission} />
+        <Button variant="white" title="Cancel" width="full" onPress={() => router.back()} />
       </View>
     );
   }
@@ -67,10 +67,10 @@ export default function ScanScreen() {
       <View className="absolute left-0 right-0 items-center px-5" style={{ bottom: insets.bottom + 32 }}>
         <View className="items-center gap-2 rounded-card bg-ink/70 px-5 py-4">
           {reading ? <ActivityIndicator color="white" /> : null}
-          <Text className="text-center text-base text-white">
+          <Text className="text-center font-inter text-[15px] text-white">
             {reading ? "Reading your ticket…" : "Point the camera at the barcode on your boarding pass"}
           </Text>
-          {error ? <Text className="text-center text-sm text-danger-soft">{error}</Text> : null}
+          {error ? <Text className="text-center font-inter text-[13px] text-red-soft">{error}</Text> : null}
         </View>
       </View>
     </View>

@@ -1,42 +1,36 @@
 import { Pressable, Text, View } from "react-native";
 
-import { isOpenNow } from "@/format";
-import type { Place } from "@/types";
+import { CATEGORY_LOOKS, CategoryIcon } from "@/components/CategoryIcon";
+import { PlaceInfo } from "@/components/PlaceInfo";
+import type { PlaceItem } from "@/places";
 
 interface PlaceRowProps {
-  place: Place;
-  minutes: number | null;
+  place: PlaceItem;
   onPress?: () => void;
 }
 
-function placeSubtitle(place: Place): string {
-  if (place.description) {
-    return place.description;
-  }
-  if (place.floor === 2) {
-    return "Upper floor";
-  }
-  return "Ground floor";
-}
-
-export function PlaceRow({ place, minutes, onPress }: PlaceRowProps) {
-  const open = isOpenNow(place.hours);
-  const minutesText = minutes === null ? "–" : `${Math.round(minutes)}′`;
-
+export function PlaceRow({ place, onPress }: PlaceRowProps) {
+  const look = CATEGORY_LOOKS[place.kind];
   return (
-    <Pressable onPress={onPress} className="flex-row items-center gap-4 rounded-card bg-bg p-4 active:opacity-80">
-      <View className="h-12 w-12 items-center justify-center rounded-xl bg-primary-soft">
-        <Text className="text-base font-bold text-primary">{minutesText}</Text>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${place.name}, ${place.walkMinutes} min`}
+      className="flex-row items-center gap-3 rounded-[18px] border border-line bg-card px-3 py-2.5 active:opacity-80"
+    >
+      <View className={`h-10 w-10 items-center justify-center rounded-[13px] ${look.bgClass}`}>
+        <CategoryIcon kind={place.kind} size={20} />
       </View>
       <View className="flex-1">
-        <Text className="text-lg font-semibold text-ink">{place.name}</Text>
-        <Text className="text-sm text-muted" numberOfLines={1}>
-          {placeSubtitle(place)}
+        <Text className="font-inter-bold text-[15px] text-ink" numberOfLines={1}>
+          {place.name}
         </Text>
+        <PlaceInfo place={place} />
       </View>
-      <Text className={`text-sm font-semibold ${open ? "text-success-text" : "text-muted"}`}>
-        {open ? "Open" : "Closed"}
-      </Text>
+      <View className="items-center">
+        <Text className="font-inter-extrabold text-[17px] text-ink">{place.walkMinutes}</Text>
+        <Text className="font-mono text-[9px] text-muted">MIN</Text>
+      </View>
     </Pressable>
   );
 }

@@ -2,51 +2,82 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
-import { getFlight, sendChat } from "@/api";
+import { getFlight, sendChat, toggleMockGatePhase } from "@/api";
+import { getFlightState, hasDeparted, type FlightState } from "@/flightState";
+import { addMinutes, localIsoDate, minutesBetween } from "@/format";
 import type { FlightStatus, Need, Ticket, UiChatMessage } from "@/types";
 
 export type Lang = "en" | "uk" | "hu" | "sk";
-export type Mode = "home" | "airport" | "disruption";
+export type Mode = "home" | "airport" | "delayed" | "disruption";
+export type ReportedStatus = "delayed" | "cancelled" | "missed";
 
 export const LANGUAGES: Lang[] = ["en", "uk", "hu", "sk"];
 
-const DISRUPTION_DELAY_MIN = 120;
+const REPORTED_DELAY_MIN = 145;
+const MISSED_MINUTES_AGO = 10;
+const MINUTE_MS = 60000;
 
-export function isDisrupted(flight: FlightStatus | null): boolean {
-  if (!flight) {
-    return false;
-  }
-  if (flight.status === "cancelled") {
-    return true;
-  }
-  const delay = flight.delay_min ?? 0;
-  return delay >= DISRUPTION_DELAY_MIN;
-}
-
-const DEPARTED_GRACE_MIN = 15;
-
-export function hasDeparted(flight: FlightStatus | null): boolean {
-  if (!flight || flight.status === "cancelled") {
-    return false;
-  }
-  if (flight.status === "departed") {
-    return true;
-  }
-  const departure = flight.estimated_dep ?? flight.scheduled_dep;
-  if (!departure) {
-    return false;
-  }
-  return Date.now() - new Date(departure).getTime() > DEPARTED_GRACE_MIN * 60000;
-}
-
-function pickMode(atAirport: boolean, flight: FlightStatus | null): Mode {
-  if (isDisrupted(flight) && !hasDeparted(flight)) {
+function pickMode(atAirport: boolean, flight: FlightStatus | null, boarded: boolean | null): Mode {
+  const state = getFlightState(flight, boarded);
+  if (state === "cancelled" || state === "missed") {
     return "disruption";
+  }
+  if (state === "delayed") {
+    return "delayed";
   }
   if (atAirport) {
     return "airport";
   }
   return "home";
+}
+
+function delayFlight(flight: FlightStatus, minutes: number): FlightStatus {
+  return {
+    ...flight,
+    status: "delayed",
+    delay_min: minutes,
+    estimated_dep: addMinutes(flight.scheduled_dep, minutes),
+    estimated_arr: addMinutes(flight.scheduled_arr, minutes),
+    boarding_start: addMinutes(flight.boarding_start, minutes),
+  };
+}
+
+function cancelFlight(flight: FlightStatus): FlightStatus {
+  return {
+    ...flight,
+    status: "cancelled",
+    delay_min: null,
+    estimated_dep: null,
+    estimated_arr: null,
+    boarding_start: null,
+    gate: null,
+  };
+}
+
+function departFlight(flight: FlightStatus): FlightStatus {
+  const departure = localIsoDate(Date.now() - MISSED_MINUTES_AGO * MINUTE_MS);
+  const flightLength = minutesBetween(flight.scheduled_dep, flight.scheduled_arr) ?? 0;
+  return {
+    ...flight,
+    status: "departed",
+    delay_min: null,
+    estimated_dep: departure,
+    actual_dep: departure,
+    estimated_arr: addMinutes(departure, flightLength),
+  };
+}
+
+function applyReport(flight: FlightStatus, reported: ReportedStatus | null): FlightStatus {
+  if (reported === "cancelled") {
+    return cancelFlight(flight);
+  }
+  if (reported === "delayed") {
+    return delayFlight(flight, REPORTED_DELAY_MIN);
+  }
+  if (reported === "missed") {
+    return departFlight(flight);
+  }
+  return flight;
 }
 
 function makeId(): string {
@@ -58,6 +89,8 @@ interface AppState {
   draftTicket: Ticket | null;
   atAirport: boolean;
   flight: FlightStatus | null;
+  reportedStatus: ReportedStatus | null;
+  boarded: boolean | null;
   locationNode: string | null;
   needs: Need[];
   lang: Lang;
@@ -67,13 +100,17 @@ interface AppState {
   chatLoading: boolean;
 
   setDraftTicket: (ticket: Ticket | null) => void;
-  confirmDraftTicket: () => void;
+  confirmDraftTicket: (flight: FlightStatus | null) => void;
+  answerBoarding: (boarded: boolean) => void;
   setAtAirport: (atAirport: boolean) => void;
   setLocationNode: (node: string | null) => void;
   toggleNeed: (need: Need) => void;
   setLang: (lang: Lang) => void;
   refreshFlight: () => Promise<void>;
+  reportFlightStatus: (state: FlightState) => Promise<void>;
+  toggleMockBoarding: () => Promise<void>;
   askBuddy: (text: string) => Promise<void>;
+  clearChat: () => void;
   reset: () => void;
 }
 
@@ -84,6 +121,8 @@ export const useStore = create<AppState>()(
       draftTicket: null,
       atAirport: false,
       flight: null,
+      reportedStatus: null,
+      boarded: null,
       locationNode: null,
       needs: [],
       lang: "en",
@@ -94,15 +133,28 @@ export const useStore = create<AppState>()(
 
       setDraftTicket: (ticket) => set({ draftTicket: ticket }),
 
-      confirmDraftTicket: () => {
+      confirmDraftTicket: (flight) => {
         const draft = get().draftTicket;
         if (!draft) {
           return;
         }
-        set({ ticket: draft, draftTicket: null, flight: null, chat: [], mode: pickMode(get().atAirport, null) });
+        const departed = hasDeparted(flight);
+        const boarded = departed ? false : null;
+        set({
+          ticket: draft,
+          draftTicket: null,
+          flight,
+          reportedStatus: null,
+          boarded,
+          chat: [],
+          mode: pickMode(get().atAirport, flight, boarded),
+        });
       },
 
-      setAtAirport: (atAirport) => set({ atAirport, mode: pickMode(atAirport, get().flight) }),
+      answerBoarding: (boarded) =>
+        set({ boarded, mode: pickMode(get().atAirport, get().flight, boarded) }),
+
+      setAtAirport: (atAirport) => set({ atAirport, mode: pickMode(atAirport, get().flight, get().boarded) }),
 
       setLocationNode: (node) => set({ locationNode: node }),
 
@@ -124,11 +176,28 @@ export const useStore = create<AppState>()(
         }
         set({ flightLoading: true });
         try {
-          const flight = await getFlight(ticket.flight_iata, ticket.date, { from: ticket.from, to: ticket.to });
-          set({ flight, mode: pickMode(get().atAirport, flight) });
+          const liveFlight = await getFlight(ticket.flight_iata, ticket.date);
+          const flight = applyReport(liveFlight, get().reportedStatus);
+          set({ flight, mode: pickMode(get().atAirport, flight, get().boarded) });
         } finally {
           set({ flightLoading: false });
         }
+      },
+
+      reportFlightStatus: async (state) => {
+        if (state === "on_time") {
+          set({ reportedStatus: null, boarded: null });
+        } else if (state === "missed") {
+          set({ reportedStatus: "missed", boarded: false });
+        } else {
+          set({ reportedStatus: state });
+        }
+        await get().refreshFlight();
+      },
+
+      toggleMockBoarding: async () => {
+        toggleMockGatePhase();
+        await get().refreshFlight();
       },
 
       askBuddy: async (text) => {
@@ -171,12 +240,16 @@ export const useStore = create<AppState>()(
         set({ chat: [...get().chat, reply], chatLoading: false });
       },
 
+      clearChat: () => set({ chat: [] }),
+
       reset: () =>
         set({
           ticket: null,
           draftTicket: null,
           atAirport: false,
           flight: null,
+          reportedStatus: null,
+          boarded: null,
           locationNode: null,
           needs: [],
           mode: "home",
@@ -189,6 +262,7 @@ export const useStore = create<AppState>()(
       partialize: (state) => ({
         ticket: state.ticket,
         atAirport: state.atAirport,
+        boarded: state.boarded,
         locationNode: state.locationNode,
         needs: state.needs,
         lang: state.lang,

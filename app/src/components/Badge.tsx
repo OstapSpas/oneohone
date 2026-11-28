@@ -1,42 +1,36 @@
 import { Text, View } from "react-native";
 
-export type BadgeTone = "success" | "danger" | "warning" | "primary" | "neutral";
+import { Ping } from "@/components/Ping";
+import type { FlightState } from "@/flightState";
 
-interface BadgeProps {
+interface BadgeStyle {
   label: string;
-  tone?: BadgeTone;
-  withDot?: boolean;
+  boxClass: string;
+  textClass: string;
+  dotClass: string;
+  pulse: boolean;
 }
 
-const BOX_CLASSES: Record<BadgeTone, string> = {
-  success: "bg-success-soft",
-  danger: "bg-danger-soft",
-  warning: "bg-warning-soft",
-  primary: "bg-primary-soft",
-  neutral: "bg-surface",
+const BADGE_STYLES: Record<FlightState, BadgeStyle> = {
+  on_time: { label: "ON TIME", boxClass: "bg-green-soft", textClass: "text-green-dark", dotClass: "bg-green", pulse: true },
+  delayed: { label: "DELAYED", boxClass: "bg-orange-soft", textClass: "text-orange-dark", dotClass: "bg-orange", pulse: true },
+  cancelled: { label: "CANCELLED", boxClass: "bg-red-soft", textClass: "text-red-text", dotClass: "bg-red", pulse: true },
+  missed: { label: "DEPARTED", boxClass: "bg-stone", textClass: "text-text2", dotClass: "bg-muted", pulse: false },
 };
 
-const TEXT_CLASSES: Record<BadgeTone, string> = {
-  success: "text-success-text",
-  danger: "text-danger",
-  warning: "text-warning",
-  primary: "text-primary",
-  neutral: "text-muted",
-};
+interface BadgeProps {
+  status: FlightState;
+}
 
-const DOT_CLASSES: Record<BadgeTone, string> = {
-  success: "bg-success",
-  danger: "bg-danger",
-  warning: "bg-warning",
-  primary: "bg-primary",
-  neutral: "bg-muted",
-};
-
-export function Badge({ label, tone = "neutral", withDot = false }: BadgeProps) {
+export function Badge({ status }: BadgeProps) {
+  const style = BADGE_STYLES[status];
   return (
-    <View className={`flex-row items-center gap-2 self-start rounded-full px-3 py-1 ${BOX_CLASSES[tone]}`}>
-      {withDot ? <View className={`h-2 w-2 rounded-full ${DOT_CLASSES[tone]}`} /> : null}
-      <Text className={`text-sm font-semibold ${TEXT_CLASSES[tone]}`}>{label}</Text>
+    <View className={`h-[30px] flex-row items-center gap-[7px] rounded-full px-3 ${style.boxClass}`}>
+      <View className="h-2 w-2">
+        {style.pulse ? <Ping className={`rounded-full ${style.dotClass}`} duration={1700} /> : null}
+        <View className={`h-2 w-2 rounded-full ${style.dotClass}`} />
+      </View>
+      <Text className={`font-mono text-[11px] tracking-[1px] ${style.textClass}`}>{style.label}</Text>
     </View>
   );
 }

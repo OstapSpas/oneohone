@@ -1,5 +1,3 @@
-import type { FlightStatus, Ticket } from "@/types";
-
 const AIRLINE_NAMES: Record<string, string> = {
   W6: "Wizz Air",
   FR: "Ryanair",
@@ -18,6 +16,13 @@ const CITY_NAMES: Record<string, string> = {
   VIE: "Vienna",
 };
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const LONG_MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
 export function airlineName(airlineIata: string): string {
   return AIRLINE_NAMES[airlineIata] ?? airlineIata;
 }
@@ -32,8 +37,11 @@ export function flightNumber(flightIata: string): string {
   return `${airline} ${number}`;
 }
 
-export function maskPnr(pnr: string): string {
-  return pnr.slice(0, 2) + "****";
+export function hidePnr(text: string, pnr: string): string {
+  if (!pnr) {
+    return text;
+  }
+  return text.split(pnr).join("[PNR]");
 }
 
 export function passengerShortName(fullName: string): string {
@@ -46,14 +54,10 @@ export function passengerShortName(fullName: string): string {
   return `${firstName} ${lastName.charAt(0)}.`;
 }
 
-export function passengerFullName(fullName: string): string {
+export function passengerFirstName(fullName: string): string {
   const parts = fullName.split("/");
-  if (parts.length < 2) {
-    return fullName;
-  }
-  const lastName = capitalize(parts[0]);
-  const firstName = capitalize(parts[1]);
-  return `${firstName} ${lastName}`;
+  const firstName = parts.length < 2 ? parts[0] : parts[1];
+  return capitalize(firstName.trim());
 }
 
 function capitalize(word: string): string {
@@ -68,32 +72,74 @@ export function timeOf(isoDate: string | null | undefined): string {
   return isoDate.slice(11, 16);
 }
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
 export function shortDate(isoDate: string): string {
   const day = Number(isoDate.slice(8, 10));
   const month = MONTHS[Number(isoDate.slice(5, 7)) - 1];
   return `${day} ${month}`;
 }
 
-export function minutesUntil(isoDate: string | null | undefined): number | null {
+export function longDate(isoDate: string): string {
+  const day = Number(isoDate.slice(8, 10));
+  const month = LONG_MONTHS[Number(isoDate.slice(5, 7)) - 1];
+  const year = isoDate.slice(0, 4);
+  return `${day} ${month} ${year}`;
+}
+
+export function dayLabel(isoDate: string): string {
+  const date = new Date(`${isoDate.slice(0, 10)}T12:00:00Z`);
+  const weekday = WEEKDAYS[date.getUTCDay()];
+  return `${weekday} ${shortDate(isoDate)}`;
+}
+
+export function addMinutes(isoDate: string | null | undefined, minutes: number): string | null {
   if (!isoDate) {
     return null;
   }
-  const diffMs = new Date(isoDate).getTime() - Date.now();
+  const wallTime = isoDate.slice(0, 19);
+  const offset = isoDate.slice(19);
+  const shifted = new Date(new Date(`${wallTime}Z`).getTime() + minutes * 60000);
+  return shifted.toISOString().slice(0, 19) + offset;
+}
+
+function twoDigits(value: number): string {
+  return String(value).padStart(2, "0");
+}
+
+export function localIsoDate(timeMs: number): string {
+  const date = new Date(timeMs);
+  const offsetMinutes = -date.getTimezoneOffset();
+  const sign = offsetMinutes >= 0 ? "+" : "-";
+  const offsetHours = twoDigits(Math.floor(Math.abs(offsetMinutes) / 60));
+  const offsetRest = twoDigits(Math.abs(offsetMinutes) % 60);
+  const day = `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}`;
+  const time = `${twoDigits(date.getHours())}:${twoDigits(date.getMinutes())}:00`;
+  return `${day}T${time}${sign}${offsetHours}:${offsetRest}`;
+}
+
+export function minutesBetween(start: string | null | undefined, end: string | null | undefined): number | null {
+  if (!start || !end) {
+    return null;
+  }
+  const diffMs = new Date(end).getTime() - new Date(start).getTime();
   return Math.round(diffMs / 60000);
 }
 
-export function formatDuration(totalMinutes: number): string {
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
+export function minutesUntil(isoDate: string | null | undefined, now: number = Date.now()): number | null {
+  if (!isoDate) {
+    return null;
+  }
+  const diffMs = new Date(isoDate).getTime() - now;
+  return Math.round(diffMs / 60000);
+}
+
+export function shortDuration(totalMinutes: number): string {
+  const safeMinutes = Math.max(0, Math.round(totalMinutes));
+  const hours = Math.floor(safeMinutes / 60);
+  const minutes = safeMinutes % 60;
   if (hours === 0) {
-    return `${minutes} min`;
+    return `${minutes}m`;
   }
-  if (minutes === 0) {
-    return `${hours} h`;
-  }
-  return `${hours} h ${minutes} min`;
+  return `${hours}h ${String(minutes).padStart(2, "0")}m`;
 }
 
 export function minutesAgo(isoDate: string): string {
@@ -107,33 +153,34 @@ export function minutesAgo(isoDate: string): string {
   return `${Math.floor(minutes / 60)} h ago`;
 }
 
-export function isOpenNow(hours: string | null | undefined): boolean {
-  if (!hours) {
-    return false;
-  }
-  if (hours === "24/7") {
-    return true;
+export function closingTime(hours: string | null | undefined): string | null {
+  if (!hours || hours === "24/7") {
+    return null;
   }
   const parts = hours.split("-");
   if (parts.length !== 2) {
-    return false;
+    return null;
   }
-  const now = new Date();
-  const nowText = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-  return nowText >= parts[0] && nowText < parts[1];
+  return parts[1];
 }
 
-export function flightRouteText(ticket: Ticket, flight: FlightStatus | null): string {
-  const departure = timeOf(flight?.scheduled_dep);
-  return `${flightNumber(ticket.flight_iata)} · ${cityName(ticket.from)} → ${cityName(ticket.to)} · ${departure}`;
+export function kilometers(distanceKm: number): string {
+  const text = String(Math.round(distanceKm));
+  if (text.length <= 3) {
+    return text;
+  }
+  return `${text.slice(0, -3)} ${text.slice(-3)}`;
 }
 
-export function disruptionTitle(flight: FlightStatus | null): string {
-  if (flight?.status === "cancelled") {
-    return "Flight cancelled";
+export function compensationForDistance(distanceKm: number | null | undefined): number | null {
+  if (!distanceKm) {
+    return null;
   }
-  if (flight?.status === "delayed") {
-    return `Flight delayed ${formatDuration(flight.delay_min ?? 0)}`;
+  if (distanceKm <= 1500) {
+    return 250;
   }
-  return "Flight help";
+  if (distanceKm <= 3500) {
+    return 400;
+  }
+  return 600;
 }

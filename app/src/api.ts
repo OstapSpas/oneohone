@@ -1,7 +1,4 @@
 import chatMock from "@/mocks/chat.json";
-import complaintMock from "@/mocks/complaint.json";
-import flightCancelledMock from "@/mocks/flight-cancelled.json";
-import flightDelayedMock from "@/mocks/flight-delayed.json";
 import flightMock from "@/mocks/flight.json";
 import hotelsMock from "@/mocks/hotels.json";
 import locateMock from "@/mocks/locate.json";
@@ -9,6 +6,18 @@ import placesMock from "@/mocks/places.json";
 import rightsMock from "@/mocks/rights.json";
 import routeMock from "@/mocks/route.json";
 import ticketMock from "@/mocks/ticket.json";
+import walkMinutesMock from "@/mocks/walkMinutes.json";
+import {
+  airlineName,
+  cityName,
+  compensationForDistance,
+  flightNumber,
+  localIsoDate,
+  longDate,
+  minutesBetween,
+  shortDate,
+  shortDuration,
+} from "@/format";
 import type {
   ChatRequest,
   ChatResponse,
@@ -29,14 +38,12 @@ export const USE_MOCKS = process.env.EXPO_PUBLIC_USE_MOCKS !== "false";
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8000";
 
 const MOCK_DELAY_MS = 400;
+const MOCK_BOARDING_IN_MIN = 80;
+const MOCK_GATE_BOARDING_IN_MIN = 25;
+const MINUTE_MS = 60000;
 
-export type MockFlightScenario = "scheduled" | "delayed" | "cancelled";
-
-let mockFlightScenario: MockFlightScenario = "scheduled";
-
-export function setMockFlightScenario(scenario: MockFlightScenario) {
-  mockFlightScenario = scenario;
-}
+let mockBoardingAt = Date.now() + MOCK_BOARDING_IN_MIN * MINUTE_MS;
+let mockGatePhase = false;
 
 export interface UploadFile {
   uri: string;
@@ -98,14 +105,80 @@ async function postFile<T>(path: string, file: UploadFile): Promise<T> {
   return response.json();
 }
 
-function getMockFlight(): FlightStatus {
-  if (mockFlightScenario === "delayed") {
-    return flightDelayedMock as FlightStatus;
+export function toggleMockGatePhase() {
+  mockGatePhase = !mockGatePhase;
+  const minutes = mockGatePhase ? MOCK_GATE_BOARDING_IN_MIN : MOCK_BOARDING_IN_MIN;
+  mockBoardingAt = Date.now() + minutes * MINUTE_MS;
+}
+
+const MOCK_BOARDING_TO_DEPARTURE_MIN = minutesBetween(flightMock.boarding_start, flightMock.scheduled_dep) ?? 0;
+const MOCK_FLIGHT_LENGTH_MIN = minutesBetween(flightMock.scheduled_dep, flightMock.scheduled_arr) ?? 0;
+const DEPARTED_DEMO_FLIGHT = "W60000";
+const DEPARTED_DEMO_MINUTES_AGO = 10;
+
+function buildMockFlight(flightIata: string, boardingAt: number): FlightStatus {
+  const flight = flightMock as FlightStatus;
+  const departureAt = boardingAt + MOCK_BOARDING_TO_DEPARTURE_MIN * MINUTE_MS;
+  const arrivalAt = departureAt + MOCK_FLIGHT_LENGTH_MIN * MINUTE_MS;
+  return {
+    ...flight,
+    flight_iata: flightIata,
+    boarding_start: localIsoDate(boardingAt),
+    scheduled_dep: localIsoDate(departureAt),
+    estimated_dep: localIsoDate(departureAt),
+    scheduled_arr: localIsoDate(arrivalAt),
+    estimated_arr: localIsoDate(arrivalAt),
+    updated_at: new Date().toISOString(),
+  };
+}
+
+function getMockDepartedFlight(flightIata: string): FlightStatus {
+  const departedAt = Date.now() - DEPARTED_DEMO_MINUTES_AGO * MINUTE_MS;
+  const boardingAt = departedAt - MOCK_BOARDING_TO_DEPARTURE_MIN * MINUTE_MS;
+  const flight = buildMockFlight(flightIata, boardingAt);
+  return { ...flight, status: "Departed", actual_dep: flight.scheduled_dep };
+}
+
+function getMockFlight(flightIata: string): FlightStatus {
+  if (flightIata === DEPARTED_DEMO_FLIGHT) {
+    return getMockDepartedFlight(flightIata);
   }
-  if (mockFlightScenario === "cancelled") {
-    return flightCancelledMock as FlightStatus;
+  return buildMockFlight(flightIata, mockBoardingAt);
+}
+
+function disruptionSentence(flight: FlightStatus): string {
+  if (flight.status === "cancelled") {
+    return "was cancelled on the day of departure";
   }
-  return flightMock as FlightStatus;
+  const delay = shortDuration(flight.delay_min ?? 0);
+  return `was delayed by ${delay}`;
+}
+
+function getMockComplaint(request: ComplaintRequest): ComplaintResponse {
+  const { ticket, flight } = request;
+  const airline = airlineName(ticket.airline_iata);
+  const number = flightNumber(ticket.flight_iata);
+  const date = longDate(ticket.date);
+  const amount = compensationForDistance(flight.distance_km) ?? 400;
+  const from = `${cityName(ticket.from)} (${ticket.from})`;
+  const to = `${cityName(ticket.to)} (${ticket.to})`;
+  const body = [
+    `Dear ${airline} Customer Relations,`,
+    "",
+    `My flight ${number} from ${from} to ${to} on ${date}, booking [PNR], ${disruptionSentence(flight)}.`,
+    "",
+    `Under Regulation (EC) No 261/2004, Articles 5 and 7, I request compensation of EUR ${amount}, and reimbursement of my meal and hotel costs under Article 9 (receipts attached).`,
+    "",
+    "Please reply within 14 days.",
+    "",
+    "Kind regards,",
+    "[Full name]",
+  ].join("\n");
+  return {
+    subject: `Compensation claim under EC 261/2004 — flight ${number}, ${shortDate(ticket.date)} ${ticket.date.slice(0, 4)}`,
+    body,
+    to_email: null,
+  };
 }
 
 function getMockChatReply(message: string): ChatResponse {
@@ -133,20 +206,11 @@ export function parseTicketRaw(raw: string): Promise<Ticket> {
   return postJson("/api/ticket/parse-raw", { raw });
 }
 
-export interface FlightRoute {
-  from?: string;
-  to?: string;
-}
-
-export function getFlight(flightIata: string, date?: string, route?: FlightRoute): Promise<FlightStatus> {
+export function getFlight(flightIata: string, date?: string): Promise<FlightStatus> {
   if (USE_MOCKS) {
-    return waitAndReturn(getMockFlight());
+    return waitAndReturn(getMockFlight(flightIata));
   }
-  return getJson(`/api/flight/${encodeURIComponent(flightIata)}`, {
-    date,
-    from: route?.from || undefined,
-    to: route?.to || undefined,
-  });
+  return getJson(`/api/flight/${encodeURIComponent(flightIata)}`, { date });
 }
 
 export function getPlaces(category?: PlaceCategory): Promise<Place[]> {
@@ -158,6 +222,18 @@ export function getPlaces(category?: PlaceCategory): Promise<Place[]> {
   return getJson("/api/places", { category });
 }
 
+function mockWalkMinutes(place: Place, distance: number): number {
+  const knownMinutes: Record<string, number> = walkMinutesMock;
+  const minutes = knownMinutes[place.id];
+  if (minutes !== undefined) {
+    return minutes;
+  }
+  if (place.walk_minutes) {
+    return place.walk_minutes;
+  }
+  return Math.max(1, Math.round(distance / 60));
+}
+
 function getMockRoute(to: string): Route {
   const route = routeMock as Route;
   const places = placesMock as Place[];
@@ -167,7 +243,7 @@ function getMockRoute(to: string): Route {
   }
   const start = route.path[0];
   const distance = Math.hypot(target.x - start.x, target.y - start.y);
-  const minutes = Math.max(1, Math.round(distance / 60));
+  const minutes = mockWalkMinutes(target, distance);
   return {
     ...route,
     to_node: target.node_id,
@@ -214,23 +290,15 @@ export function getRights(flightIata: string): Promise<RightsResponse> {
 
 export function writeComplaint(request: ComplaintRequest): Promise<ComplaintResponse> {
   if (USE_MOCKS) {
-    return waitAndReturn(complaintMock as ComplaintResponse);
+    return waitAndReturn(getMockComplaint(request));
   }
   return postJson("/api/complaint", request);
 }
 
-// Schengen comes from the backend (destination airport). Older backends don't send it:
-// then the pier tells us — Pier A gates are Schengen, Pier B gates need passport control.
-export function isSchengenFlight(flight: FlightStatus): boolean {
-  if (typeof flight.schengen === "boolean") {
-    return flight.schengen;
-  }
-  return !(flight.gate ?? "").toUpperCase().startsWith("B");
-}
-
 export function findTicketByFlightNumber(flightIata: string): Promise<Ticket> {
   if (USE_MOCKS) {
-    return waitAndReturn(ticketMock as Ticket);
+    const ticket: Ticket = { ...(ticketMock as Ticket), flight_iata: flightIata, airline_iata: flightIata.slice(0, 2) };
+    return waitAndReturn(ticket);
   }
   return getFlight(flightIata).then((flight) => {
     const ticket: Ticket = {
@@ -238,11 +306,11 @@ export function findTicketByFlightNumber(flightIata: string): Promise<Ticket> {
       pnr: "",
       flight_iata: flight.flight_iata,
       airline_iata: flight.flight_iata.slice(0, 2),
-      from: flight.origin ?? "BUD",
-      to: flight.destination ?? "",
+      from: "BUD",
+      to: "",
       date: flight.scheduled_dep.slice(0, 10),
       seat: null,
-      schengen: isSchengenFlight(flight),
+      schengen: true,
     };
     return ticket;
   });

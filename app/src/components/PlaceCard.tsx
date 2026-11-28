@@ -1,0 +1,51 @@
+import { Text, View } from "react-native";
+
+import { CATEGORY_LOOKS, CategoryIcon } from "@/components/CategoryIcon";
+import { PlaceInfo } from "@/components/PlaceInfo";
+import { PressScale } from "@/components/PressScale";
+import type { PlaceFit } from "@/placeFit";
+import type { PlaceItem } from "@/places";
+
+const BADGE_TEXT_CLASS = "font-mono text-[9.5px] uppercase tracking-[0.8px]";
+
+function FitBadge({ placeFit }: { placeFit: PlaceFit }) {
+  if (placeFit.fit === "no") {
+    return null;
+  }
+  const isFit = placeFit.fit === "fits";
+  const text = isFit ? `✓ Fits · ${placeFit.totalMinutes} min` : `⏱ Tight · ${placeFit.totalMinutes} min`;
+  const colorClass = isFit ? "text-green-dark" : "text-orange-dark";
+  return (
+    <View className="absolute left-2.5 top-2.5 rounded-[9px] bg-card px-2 py-1">
+      <Text className={`${BADGE_TEXT_CLASS} ${colorClass}`}>{text}</Text>
+    </View>
+  );
+}
+
+interface PlaceCardProps {
+  place: PlaceItem;
+  placeFit: PlaceFit | null;
+  onPress: () => void;
+}
+
+export function PlaceCard({ place, placeFit, onPress }: PlaceCardProps) {
+  const look = CATEGORY_LOOKS[place.kind];
+  return (
+    <PressScale scale={0.98} onPress={onPress} className="w-[196px]" accessibilityLabel={`${place.name}, ${place.walkMinutes} min`}>
+      <View className={`h-[112px] items-center justify-center overflow-hidden rounded-[20px] ${look.bgClass}`}>
+        <View className="absolute -bottom-5 -right-4 opacity-15">
+          <CategoryIcon kind={place.kind} size={100} />
+        </View>
+        <CategoryIcon kind={place.kind} size={40} />
+        {placeFit ? <FitBadge placeFit={placeFit} /> : null}
+        <View className="absolute bottom-2.5 right-2.5 rounded-[9px] bg-ink px-2 py-1">
+          <Text className={`${BADGE_TEXT_CLASS} text-white`}>{`${place.walkMinutes} min`}</Text>
+        </View>
+      </View>
+      <Text className="mt-2 font-inter-bold text-[15px] text-ink" numberOfLines={1}>
+        {place.name}
+      </Text>
+      <PlaceInfo place={place} />
+    </PressScale>
+  );
+}

@@ -2,6 +2,7 @@ import { Redirect } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 
+import colors from "@/colors";
 import { useStore } from "@/store";
 
 export default function Index() {
@@ -15,8 +16,8 @@ export default function Index() {
 
   if (!hydrated) {
     return (
-      <View className="flex-1 items-center justify-center bg-surface">
-        <ActivityIndicator />
+      <View className="flex-1 items-center justify-center bg-bg">
+        <ActivityIndicator color={colors.blue} />
       </View>
     );
   }

@@ -1,4 +1,7 @@
-export type FlightStatusCode = "scheduled" | "boarding" | "delayed" | "cancelled" | "departed";
+export type FlightStatusCode =
+  | "scheduled" | "boarding" | "delayed" | "cancelled" | "departed"
+  | "Unknown" | "Expected" | "CheckIn" | "Boarding" | "GateClosed" | "Delayed" | "Canceled" | "CanceledUncertain"
+  | "Departed" | "EnRoute" | "Approaching" | "Landed" | "Arrived" | "Diverted";
 export type Confidence = "high" | "medium" | "low";
 
 export interface Ticket {
@@ -18,6 +21,9 @@ export interface FlightStatus {
   status: FlightStatusCode;
   scheduled_dep: string;
   estimated_dep?: string | null;
+  actual_dep?: string | null;
+  scheduled_arr?: string | null;
+  estimated_arr?: string | null;
   delay_min?: number | null;
   gate?: string | null;
   terminal?: string | null;
@@ -25,15 +31,12 @@ export interface FlightStatus {
   distance_km?: number | null;
   source: string;
   updated_at: string;
-  origin?: string | null;
-  destination?: string | null;
-  schengen?: boolean | null;
 }
 
 export type PlaceCategory =
   | "food" | "cafe" | "toilet" | "pharmacy" | "gate" | "info" | "prm_assist" | "atm"
   | "shop" | "lounge" | "seating" | "security" | "passport" | "exit"
-  | "luggage_storage" | "medical";
+  | "luggage_storage" | "medical" | "kids" | "charge" | "bakery";
 
 export type Zone = "landside" | "airside_schengen" | "airside_non_schengen";
 
@@ -44,23 +47,22 @@ export interface Place {
   node_id: string;
   x: number;
   y: number;
-  lat?: number | null;
-  lon?: number | null;
   floor: number;
   zone: Zone;
   hours?: string | null;
   accessible?: boolean | null;
   source: string;
   description?: string | null;
+  walk_minutes?: number | null;
+  on_route_to_gate?: boolean | null;
+  price_level?: 1 | 2 | 3 | null;
+  note?: string | null;
 }
 
 export interface PathPoint {
   x: number;
   y: number;
-  lat?: number | null;
-  lon?: number | null;
   floor: number;
-  node_id?: string;
 }
 
 export interface Route {
@@ -119,9 +121,6 @@ export interface LocateResponse {
   place_id?: string | null;
   read_text: string;
   confidence: Confidence;
-  lat?: number | null;
-  lon?: number | null;
-  floor?: number | null;
 }
 
 export interface RightsResponse {

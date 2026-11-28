@@ -1,0 +1,42 @@
+import { Text, View } from "react-native";
+
+import { Button } from "@/components/Button";
+import { MonoLabel } from "@/components/MonoLabel";
+import { Overlay } from "@/components/Overlay";
+import { SheetPanel } from "@/components/SheetPanel";
+import { hasJustDeparted } from "@/flightState";
+import { flightNumber } from "@/format";
+import { useStore } from "@/store";
+
+function doNothing() {}
+
+export function BoardedQuestionSheet() {
+  const ticket = useStore((state) => state.ticket);
+  const flight = useStore((state) => state.flight);
+  const boarded = useStore((state) => state.boarded);
+  const answerBoarding = useStore((state) => state.answerBoarding);
+
+  const visible = ticket !== null && boarded === null && hasJustDeparted(flight);
+
+  return (
+    <Overlay visible={visible} onClose={doNothing}>
+      {ticket ? (
+        <SheetPanel>
+          <View className="gap-2.5">
+            <MonoLabel className="mt-1.5">{`${flightNumber(ticket.flight_iata)} · ${ticket.from} → ${ticket.to}`}</MonoLabel>
+            <Text className="font-inter-extrabold text-[22px] tracking-[-0.4px] text-ink">
+              Did you board {flightNumber(ticket.flight_iata)}?
+            </Text>
+            <Text className="mb-3 font-inter text-[14px] leading-5 text-text2">
+              AeroDataBox says your plane has left. We can't see where you are, so tell us.
+            </Text>
+            <Button variant="blue" title="Yes, I'm on board" icon="plane" width="full" onPress={() => answerBoarding(true)} />
+            <View className="mt-1">
+              <Button variant="white" title="No, I missed it" width="full" height={52} radius={16} fontSize={15} onPress={() => answerBoarding(false)} />
+            </View>
+          </View>
+        </SheetPanel>
+      ) : null}
+    </Overlay>
+  );
+}

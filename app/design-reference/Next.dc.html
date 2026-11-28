@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>What's next?</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+a{color:#2557F5;text-decoration:none}
+button{font-family:inherit}
+@keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes drop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.in{animation:up .6s cubic-bezier(.2,.8,.2,1) both}
+.d1{animation-delay:.05s}.d2{animation-delay:.12s}.d3{animation-delay:.2s}.d4{animation-delay:.28s}.d5{animation-delay:.36s}.d6{animation-delay:.44s}.d7{animation-delay:.52s}.d8{animation-delay:.6s}
+.grow{transform-origin:left;animation:grow .9s cubic-bezier(.2,.8,.2,1) .4s both}
+.drop{animation:drop .2s ease both}
+.hs{scrollbar-width:none}.hs::-webkit-scrollbar{display:none}
+.circ{transition:transform .15s ease,box-shadow .15s ease}.cat:hover .circ{transform:translateY(-3px)}.cat:active .circ{transform:scale(.93)}
+.card{transition:transform .15s ease}.card:hover{transform:translateY(-3px)}.card:active{transform:scale(.98)}
+.chip{transition:transform .14s ease}.chip:active{transform:scale(.95)}
+.fbtn{transition:transform .14s ease,box-shadow .14s ease}.fbtn:active{transform:translateY(3px)}
+.route{transition:transform .14s ease}.route:hover{transform:translateY(-2px)}
+.pill{transition:background .15s ease}.pill:hover{background:#F7F6F2 !important}
+.tab{transition:background .2s ease}.tab:hover{background:#F2F0EB}
+</style>
+</helmet>
+<div style="width: 390px; height: 1290px; box-sizing: border-box; background: #F2F0EB; color: #161616; display: flex; flex-direction: column; overflow: hidden">
+  <div style="flex: 1; padding: 52px 20px 20px; display: flex; flex-direction: column">
+
+    <div class="in d1" style="display: flex; justify-content: space-between; align-items: center">
+      <a href="#" class="pill" style="display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 12px 0 10px; border-radius: 18px; background: #FFFFFF; border: 1px solid #E2DED6; color: #161616; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: 1px">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="#2557F5" stroke="#FFFFFF" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        SKYCOURT · LEVEL 1
+        <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#6F6B63" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </a>
+      <a href="#" class="pill" style="display: flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 18px; background: #FFFFFF; border: 1px solid #E2DED6; color: #161616; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: 1px">EN</a>
+    </div>
+
+    <div class="in d2" style="margin-top: 16px">
+      <h1 style="margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.8px; line-height: 1.05">You have 1h 20m</h1>
+      <div style="margin-top: 5px; font-size: 15px; color: #4A4740">Boarding 15:40 · Gate A12</div>
+    </div>
+
+    <div class="in d3" style="margin-top: 12px">
+      <div style="display: flex; gap: 3px; height: 10px">
+        <div class="grow" style="flex: 55; border-radius: 5px; background: #2557F5"></div>
+        <div class="grow" style="flex: 10; border-radius: 5px; background: #FFD23F"></div>
+        <div class="grow" style="flex: 15; border-radius: 5px; background: #D6D2C9"></div>
+      </div>
+      <div style="display: flex; justify-content: space-between; margin-top: 6px; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 600; letter-spacing: 0.8px; color: #6F6B63">
+        <span style="color: #2557F5">EAT & RELAX 55M</span><span style="color: #8A6500">WALK 7M</span><span>BUFFER 15M</span>
+      </div>
+    </div>
+
+    <a href="#" class="in d3 route" style="margin-top: 12px; display: flex; align-items: center; justify-content: space-between; height: 40px; padding: 0 12px; border-radius: 14px; background: #161616; color: #FFFFFF; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: 1px">
+      <span style="display: flex; align-items: center; gap: 8px"><span style="width: 8px; height: 8px; border-radius: 4px; background: #FFD23F"></span>7 MIN TO A12 · VIA LIFT</span>
+      <span style="display: flex; align-items: center; gap: 4px; color: #B8CBFF">MAP<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
+    </a>
+
+    <div class="in d4" style="margin-top: 16px; display: flex; gap: 8px">
+      <div style="flex: 1; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px; border-radius: 16px; background: #FFFFFF; border: 1px solid #E2DED6; color: #6F6B63; font-size: 14.5px">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        Food, shops, toilets…
+      </div>
+      <button onClick="{{toggleFilters}}" aria-label="Filters" aria-expanded="{{filtersOpen}}" class="fbtn" style="{{filterBtnStyle}}">
+        <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="9" cy="7" r="2.5" fill="currentColor"/><circle cx="15" cy="17" r="2.5" fill="currentColor"/></svg>
+      </button>
+    </div>
+    <sc-if value="{{filtersOpen}}" hint-placeholder-val="{{ false }}">
+      <div class="drop" style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px">
+        <sc-for list="{{filters}}" as="f" hint-placeholder-count="4">
+          <button onClick="{{f.toggle}}" aria-pressed="{{f.on}}" class="chip" style="{{f.style}}">{{f.label}}</button>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <div class="in d5 hs" style="display: flex; gap: 12px; margin: 16px -20px 0; padding: 4px 20px 4px; overflow-x: auto">
+      <button onClick="{{pick_all}}" aria-pressed="{{on_all}}" class="cat" style="flex-shrink: 0; width: 64px; display: flex; flex-direction: column; align-items: center; gap: 6px; border: none; background: transparent; padding: 0; cursor: pointer">
+        <span class="circ" style="{{circle_all}}"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></span>
+        <span style="{{label_all}}">All</span>
+      </button>
+      <button onClick="{{pick_food}}" aria-pressed="{{on_food}}" class="cat" style="flex-shrink: 0; width: 64px; display: flex; flex-direction: column; align-items: center; gap: 6px; border: none; background: transparent; padding: 0; cursor: pointer">
+        <span class="circ" style="{{circle_food}}"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#C2410C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/></svg></span>
+        <span style="{{label_food}}">Food</span>
+      </button>
+      <button onClick="{{pick_coffee}}" aria-pressed="{{on_coffee}}" class="cat" style="flex-shrink: 0; width: 64px; display: flex; flex-direction: column; align-items: center; gap: 6px; border: none; background: transparent; padding: 0; cursor: pointer">
+        <span class="circ" style="{{circle_coffee}}"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8A4B12" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg></span>
+        <span style="{{label_coffee}}">Coffee</span>
+      </button>
+      <button onClick="{{pick_shop}}" aria-pressed="{{on_shop}}" class="cat" style="flex-shrink: 0; width: 64px; display: flex; flex-direction: column; align-items: center; gap: 6px; border: none; background: transparent; padding: 0; cursor: pointer">
+        <span class="circ" style="{{circle_shop}}"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#BE185D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>
+        <span style="{{label_shop}}">Duty free</span>
+      </button>
+      <button onClick="{{pick_pharmacy}}" aria-pressed="{{on_pharmacy}}" class="cat" style="flex-shrink: 0; width: 64px; display: flex; flex-direction: column; align-items: center; gap: 6px; border: none; background: transparent; padding: 0; cursor: pointer">
+        <span class="circ" style="{{circle_pharmacy}}"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span>
+        <span style="{{label_pharmacy}}">Pharmacy</span>
+      </button>
+      <button onClick="{{pick_wc}}" aria-pressed="{{on_wc}}" class="cat" style="flex-shrink: 0; width: 64px; display: flex; flex-direction: column; align-items: center; gap: 6px; border: none; background: transparent; padding: 0; cursor: pointer">
+        <span class="circ" style="{{circle_wc}}"><span style="font-size: 14px; font-weight: 800; letter-spacing: -0.5px; color: #2557F5">WC</span></span>
+        <span style="{{label_wc}}">Toilets</span>
+      </button>
+      <button onClick="{{pick_assist}}" aria-pressed="{{on_assist}}" class="cat" style="flex-shrink: 0; width: 64px; display: flex; flex-direction: column; align-items: center; gap: 6px; border: none; background: transparent; padding: 0; cursor: pointer">
+        <span class="circ" style="{{circle_assist}}"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#6D28D9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="4" r="1"/><path d="m18 19 1-7-6 1"/><path d="m5 8 3-3 5.5 3-2.36 3.5"/><path d="M4.24 14.5a5 5 0 0 0 6.88 6"/><path d="M13.76 17.5a5 5 0 0 0-6.88-6"/></svg></span>
+        <span style="{{label_assist}}">Assistance</span>
+      </button>
+      <button onClick="{{pick_lounge}}" aria-pressed="{{on_lounge}}" class="cat" style="flex-shrink: 0; width: 64px; display: flex; flex-direction: column; align-items: center; gap: 6px; border: none; background: transparent; padding: 0; cursor: pointer">
+        <span class="circ" style="{{circle_lounge}}"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0369A1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3"/><path d="M2 11v5a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v2H6v-2a2 2 0 0 0-4 0z"/><path d="M4 18v2M20 18v2"/></svg></span>
+        <span style="{{label_lounge}}">Lounge</span>
+      </button>
+      <button onClick="{{pick_kids}}" aria-pressed="{{on_kids}}" class="cat" style="flex-shrink: 0; width: 64px; display: flex; flex-direction: column; align-items: center; gap: 6px; border: none; background: transparent; padding: 0; cursor: pointer">
+        <span class="circ" style="{{circle_kids}}"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8A6500" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2"/><path d="M9 22v-7l-2-1 2-6h6l2 6-2 1v7"/></svg></span>
+        <span style="{{label_kids}}">Kids</span>
+      </button>
+      <button onClick="{{pick_charge}}" aria-pressed="{{on_charge}}" class="cat" style="flex-shrink: 0; width: 64px; display: flex; flex-direction: column; align-items: center; gap: 6px; border: none; background: transparent; padding: 0; cursor: pointer">
+        <span class="circ" style="{{circle_charge}}"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#4A4740" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+        <span style="{{label_charge}}">Charging</span>
+      </button>
+    </div>
+
+    <section class="in d6" style="margin-top: 22px">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start">
+        <div><div style="font-size: 20px; font-weight: 800; letter-spacing: -0.4px">Near you</div></div>
+        <a href="#" style="display: flex; align-items: center; gap: 2px; font-size: 14px; font-weight: 700; color: #161616; padding-top: 3px">See all<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></a>
+      </div>
+      <div class="hs" style="display: flex; gap: 12px; margin: 12px -20px 0; padding: 0 20px 4px; overflow-x: auto">
+        <a href="#" class="card" style="flex-shrink: 0; width: 196px; color: #161616">
+          <div style="position: relative; height: 112px; border-radius: 20px; background: #F3E4D4; display: flex; align-items: center; justify-content: center; overflow: hidden">
+            <div style="position: absolute; right: -16px; bottom: -20px; opacity: 0.15"><svg aria-hidden="true" width="100" height="100" viewBox="0 0 24 24" fill="none" stroke="#8A4B12" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg></div>
+            <svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#8A4B12" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+            <span style="position: absolute; left: 10px; top: 10px; padding: 4px 8px; border-radius: 9px; background: #FFFFFF; color: #15803D; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 600; letter-spacing: 0.8px">✓ FITS · 20 MIN</span>
+            <span style="position: absolute; right: 10px; bottom: 10px; padding: 4px 8px; border-radius: 9px; background: #161616; color: #FFFFFF; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 600; letter-spacing: 0.8px">2 MIN</span>
+          </div>
+          <div style="margin-top: 8px; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">[Café]</div>
+          <div style="margin-top: 2px; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 600; letter-spacing: 0.6px; color: #6F6B63">OPEN TIL 21:00 · <span style="color: #6D28D9">STEP-FREE</span></div>
+        </a>
+        <a href="#" class="card" style="flex-shrink: 0; width: 196px; color: #161616">
+          <div style="position: relative; height: 112px; border-radius: 20px; background: #FFE6D9; display: flex; align-items: center; justify-content: center; overflow: hidden">
+            <div style="position: absolute; right: -16px; bottom: -20px; opacity: 0.15"><svg aria-hidden="true" width="100" height="100" viewBox="0 0 24 24" fill="none" stroke="#C2410C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/></svg></div>
+            <svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#C2410C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/></svg>
+            <span style="position: absolute; left: 10px; top: 10px; padding: 4px 8px; border-radius: 9px; background: #FFFFFF; color: #15803D; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 600; letter-spacing: 0.8px">✓ FITS · 45 MIN</span>
+            <span style="position: absolute; right: 10px; bottom: 10px; padding: 4px 8px; border-radius: 9px; background: #161616; color: #FFFFFF; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 600; letter-spacing: 0.8px">4 MIN</span>
+          </div>
+          <div style="margin-top: 8px; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">[Restaurant]</div>
+          <div style="margin-top: 2px; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 600; letter-spacing: 0.6px; color: #6F6B63">OPEN TIL 22:00 · <span style="color: #6D28D9">STEP-FREE</span></div>
+        </a>
+        <a href="#" class="card" style="flex-shrink: 0; width: 196px; color: #161616">
+          <div style="position: relative; height: 112px; border-radius: 20px; background: #DCFCE7; display: flex; align-items: center; justify-content: center; overflow: hidden">
+            <div style="position: absolute; right: -16px; bottom: -20px; opacity: 0.15"><svg aria-hidden="true" width="100" height="100" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></div>
+            <svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+            <span style="position: absolute; left: 10px; top: 10px; padding: 4px 8px; border-radius: 9px; background: #FFFFFF; color: #15803D; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 600; letter-spacing: 0.8px">✓ FITS · 15 MIN</span>
+            <span style="position: absolute; right: 10px; bottom: 10px; padding: 4px 8px; border-radius: 9px; background: #161616; color: #FFFFFF; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 600; letter-spacing: 0.8px">3 MIN</span>
+          </div>
+          <div style="margin-top: 8px; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">[Pharmacy]</div>
+          <div style="margin-top: 2px; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 600; letter-spacing: 0.6px; color: #6F6B63">OPEN TIL 20:00</div>
+        </a>
+      </div>
+    </section>
+    <section class="in d7" style="margin-top: 22px">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start">
+        <div><div style="font-size: 20px; font-weight: 800; letter-spacing: -0.4px">On your way to A12</div><div style="display: flex; align-items: center; gap: 5px; margin-top: 2px; font-size: 12.5px; color: #6F6B63"><span style="color: #2557F5">✦</span>No detour — you pass these anyway</div></div>
+        <a href="#" style="display: flex; align-items: center; gap: 2px; font-size: 14px; font-weight: 700; color: #161616; padding-top: 3px">See all<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></a>
+      </div>
+      <div class="hs" style="display: flex; gap: 12px; margin: 12px -20px 0; padding: 0 20px 4px; overflow-x: auto">
+        <a href="#" class="card" style="flex-shrink: 0; width: 196px; color: #161616">
+          <div style="position: relative; height: 112px; border-radius: 20px; background: #FDE7F3; display: flex; align-items: center; justify-content: center; overflow: hidden">
+            <div style="position: absolute; right: -16px; bottom: -20px; opacity: 0.15"><svg aria-hidden="true" width="100" height="100" viewBox="0 0 24 24" fill="none" stroke="#BE185D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></div>
+            <svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#BE185D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+            <span style="position: absolute; left: 10px; top: 10px; padding: 4px 8px; border-radius: 9px; background: #FFFFFF; color: #15803D; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 600; letter-spacing: 0.8px">✓ FITS · 20 MIN</span>
+            <span style="position: absolute; right: 10px; bottom: 10px; padding: 4px 8px; border-radius: 9px; background: #161616; color: #FFFFFF; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 600; letter-spacing: 0.8px">1 MIN</span>
+          </div>
+          <div style="margin-top: 8px; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">[Duty free]</div>
+          <div style="margin-top: 2px; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 600; letter-spacing: 0.6px; color: #6F6B63">ON THE ROUTE · NO DETOUR</div>
+        </a>
+        <a href="#" class="card" style="flex-shrink: 0; width: 196px; color: #161616">
+          <div style="position: relative; height: 112px; border-radius: 20px; background: #FFEBC2; display: flex; align-items: center; justify-content: center; overflow: hidden">
+            <div style="position: absolute; right: -16px; bottom: -20px; opacity: 0.15"><svg aria-hidden="true" width="100" height="100" viewBox="0 0 24 24" fill="none" stroke="#A16207" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15a8 8 0 0 1 16 0v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M9 11v4M12 10v5M15 11v4"/></svg></div>
+            <svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#A16207" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15a8 8 0 0 1 16 0v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M9 11v4M12 10v5M15 11v4"/></svg>
+            <span style="position: absolute; left: 10px; top: 10px; padding: 4px 8px; border-radius: 9px; background: #FFFFFF; color: #15803D; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 600; letter-spacing: 0.8px">✓ FITS · 10 MIN</span>
+            <span style="position: absolute; right: 10px; bottom: 10px; padding: 4px 8px; border-radius: 9px; background: #161616; color: #FFFFFF; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 600; letter-spacing: 0.8px">2 MIN</span>
+          </div>
+          <div style="margin-top: 8px; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">[Bakery]</div>
+          <div style="margin-top: 2px; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 600; letter-spacing: 0.6px; color: #6F6B63">NEXT TO PIER A</div>
+        </a>
+        <a href="#" class="card" style="flex-shrink: 0; width: 196px; color: #161616">
+          <div style="position: relative; height: 112px; border-radius: 20px; background: #E7E4DD; display: flex; align-items: center; justify-content: center; overflow: hidden">
+            <div style="position: absolute; right: -16px; bottom: -20px; opacity: 0.15"><svg aria-hidden="true" width="100" height="100" viewBox="0 0 24 24" fill="none" stroke="#4A4740" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+            <svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#4A4740" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span style="position: absolute; left: 10px; top: 10px; padding: 4px 8px; border-radius: 9px; background: #FFFFFF; color: #15803D; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 600; letter-spacing: 0.8px">✓ FITS · 5 MIN</span>
+            <span style="position: absolute; right: 10px; bottom: 10px; padding: 4px 8px; border-radius: 9px; background: #161616; color: #FFFFFF; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 600; letter-spacing: 0.8px">1 MIN</span>
+          </div>
+          <div style="margin-top: 8px; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Charging point</div>
+          <div style="margin-top: 2px; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 600; letter-spacing: 0.6px; color: #6F6B63">FREE · USB-C & PLUGS</div>
+        </a>
+      </div>
+    </section>
+    <section class="in d8" style="margin-top: 22px">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start">
+        <div><div style="font-size: 20px; font-weight: 800; letter-spacing: -0.4px">Recommended for you</div><div style="display: flex; align-items: center; gap: 5px; margin-top: 2px; font-size: 12.5px; color: #6F6B63"><span style="color: #2557F5">✦</span>Based on your flight, time and step-free needs</div></div>
+        <a href="#" style="display: flex; align-items: center; gap: 2px; font-size: 14px; font-weight: 700; color: #161616; padding-top: 3px">See all<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></a>
+      </div>
+      <div class="hs" style="display: flex; gap: 12px; margin: 12px -20px 0; padding: 0 20px 4px; overflow-x: auto">
+        <a href="#" class="card" style="flex-shrink: 0; width: 196px; color: #161616">
+          <div style="position: relative; height: 112px; border-radius: 20px; background: #E0F2FE; display: flex; align-items: center; justify-content: center; overflow: hidden">
+            <div style="position: absolute; right: -16px; bottom: -20px; opacity: 0.15"><svg aria-hidden="true" width="100" height="100" viewBox="0 0 24 24" fill="none" stroke="#0369A1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3"/><path d="M2 11v5a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v2H6v-2a2 2 0 0 0-4 0z"/><path d="M4 18v2M20 18v2"/></svg></div>
+            <svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#0369A1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3"/><path d="M2 11v5a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v2H6v-2a2 2 0 0 0-4 0z"/><path d="M4 18v2M20 18v2"/></svg>
+            <span style="position: absolute; left: 10px; top: 10px; padding: 4px 8px; border-radius: 9px; background: #FFFFFF; color: #15803D; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 600; letter-spacing: 0.8px">✓ FITS · 50 MIN</span>
+            <span style="position: absolute; right: 10px; bottom: 10px; padding: 4px 8px; border-radius: 9px; background: #161616; color: #FFFFFF; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 600; letter-spacing: 0.8px">3 MIN</span>
+          </div>
+          <div style="margin-top: 8px; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">[Quiet lounge]</div>
+          <div style="margin-top: 2px; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 600; letter-spacing: 0.6px; color: #6F6B63">QUIET SEATS · <span style="color: #6D28D9">STEP-FREE</span></div>
+        </a>
+        <a href="#" class="card" style="flex-shrink: 0; width: 196px; color: #161616">
+          <div style="position: relative; height: 112px; border-radius: 20px; background: #FFE6D9; display: flex; align-items: center; justify-content: center; overflow: hidden">
+            <div style="position: absolute; right: -16px; bottom: -20px; opacity: 0.15"><svg aria-hidden="true" width="100" height="100" viewBox="0 0 24 24" fill="none" stroke="#C2410C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/></svg></div>
+            <svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#C2410C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/></svg>
+            <span style="position: absolute; left: 10px; top: 10px; padding: 4px 8px; border-radius: 9px; background: #FFFFFF; color: #B45309; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 600; letter-spacing: 0.8px">⏱ TIGHT · 60 MIN</span>
+            <span style="position: absolute; right: 10px; bottom: 10px; padding: 4px 8px; border-radius: 9px; background: #161616; color: #FFFFFF; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 600; letter-spacing: 0.8px">9 MIN</span>
+          </div>
+          <div style="margin-top: 8px; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">[Restaurant 2]</div>
+          <div style="margin-top: 2px; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 600; letter-spacing: 0.6px; color: #6F6B63">BIGGER MEALS · FAR</div>
+        </a>
+      </div>
+    </section>
+
+  </div>
+
+  <nav style="height: 78px; background: #FFFFFF; border-top: 1px solid #E2DED6; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 8px 10px 12px; box-sizing: border-box">
+    <a href="Flight.dc.html" class="tab" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 16px; color: #6F6B63; font-size: 12px; font-weight: 500">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>Flight
+    </a>
+    <a href="Next.dc.html" aria-current="page" class="tab" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 16px; background: #EAF0FF; color: #2557F5; font-size: 12px; font-weight: 700">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>What's next?
+    </a>
+    <a href="#" class="tab" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 16px; color: #6F6B63; font-size: 12px; font-weight: 500">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>Map
+    </a>
+    <a href="Assistant.dc.html" class="tab" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 16px; color: #6F6B63; font-size: 12px; font-weight: 500">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7.5l.9 1.9 1.9.9-1.9.9-.9 1.9-.9-1.9-1.9-.9 1.9-.9z"/></svg>Assistant
+    </a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1290}}'>
+const CATS = [["all", "#FFFFFF", "#161616"], ["food", "#FFE6D9", "#C2410C"], ["coffee", "#F3E4D4", "#8A4B12"], ["shop", "#FDE7F3", "#BE185D"], ["pharmacy", "#DCFCE7", "#15803D"], ["wc", "#EAF0FF", "#2557F5"], ["assist", "#EFEAFE", "#6D28D9"], ["lounge", "#E0F2FE", "#0369A1"], ["kids", "#FFF1BF", "#8A6500"], ["charge", "#E7E4DD", "#4A4740"]];
+const FILTERS = [['open', 'Open now'], ['fits', 'Fits my time'], ['step', 'Step-free'], ['price', '€ Budget']];
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { cat: 'all', filtersOpen: false, filters: { open: true, fits: true, step: true, price: false } }; }
+  renderVals() {
+    const vals = {};
+    CATS.forEach(([key, bg, fg]) => {
+      const on = this.state.cat === key;
+      const isAll = key === 'all';
+      vals['on_' + key] = on;
+      vals['pick_' + key] = () => this.setState({ cat: key });
+      vals['circle_' + key] = 'width: 60px; height: 60px; border-radius: 30px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; '
+        + 'background: ' + (isAll && on ? '#161616' : bg) + '; color: ' + (isAll && on ? '#FFFFFF' : fg) + '; '
+        + (on ? 'border: 3px solid #2557F5; box-shadow: 0 0 0 4px #DCE5FF' : 'border: 1px solid #E2DED6');
+      vals['label_' + key] = 'font-size: 12px; white-space: nowrap; ' + (on ? 'font-weight: 700; color: #2557F5' : 'font-weight: 500; color: #161616');
+    });
+    vals.filters = FILTERS.map(([id, label]) => {
+      const on = !!this.state.filters[id];
+      return {
+        label: (on ? '✓ ' : '') + label, on,
+        toggle: () => this.setState({ filters: { ...this.state.filters, [id]: !on } }),
+        style: 'height: 34px; padding: 0 12px; border-radius: 17px; cursor: pointer; font-size: 13px; font-weight: 600; ' + (on ? 'background: #EAF0FF; color: #2557F5; border: 1.5px solid #B8CBFF' : 'background: #FFFFFF; color: #161616; border: 1px solid #E2DED6')
+      };
+    });
+    const open = this.state.filtersOpen;
+    vals.filtersOpen = open;
+    vals.toggleFilters = () => this.setState({ filtersOpen: !open });
+    vals.filterBtnStyle = 'width: 48px; height: 48px; border-radius: 16px; display: flex; align-items: center; justify-content: center; cursor: pointer; ' + (open ? 'background: #2557F5; color: #FFFFFF; border: 1px solid #2557F5; box-shadow: 0 3px 0 #1A3FC2' : 'background: #FFFFFF; color: #161616; border: 1px solid #E2DED6; box-shadow: 0 3px 0 #E2DED6');
+    return vals;
+  }
+}
+</script>
+</body>
+</html>

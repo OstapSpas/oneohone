@@ -1,66 +1,27 @@
 import * as DocumentPicker from "expo-document-picker";
 import { router } from "expo-router";
 import { useRef, useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View, type TextInputInstance } from "react-native";
+import { Alert, ScrollView, Text, TextInput, View, type TextInputInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { findTicketByFlightNumber, parseTicketFile } from "@/api";
+import colors from "@/colors";
 import { Button } from "@/components/Button";
 import { ConfirmFlightSheet } from "@/components/ConfirmFlightSheet";
+import { FadeInUp } from "@/components/FadeInUp";
 import { Icon } from "@/components/Icon";
-import { SectionLabel } from "@/components/SectionLabel";
-import { LANGUAGES, useStore, type Lang } from "@/store";
-import type { Need } from "@/types";
-
-const NEED_OPTIONS: { value: Need; label: string }[] = [
-  { value: "wheelchair", label: "Wheelchair" },
-  { value: "kids", label: "With kids" },
-  { value: "pet", label: "Pet" },
-  { value: "luggage", label: "Large luggage" },
-];
-
-interface LanguageChipProps {
-  lang: Lang;
-  selected: boolean;
-  onPress: () => void;
-}
-
-function LanguageChip({ lang, selected, onPress }: LanguageChipProps) {
-  const boxClass = selected ? "bg-primary border-primary" : "bg-bg border-border";
-  const textClass = selected ? "text-white" : "text-ink";
-  return (
-    <Pressable onPress={onPress} className={`h-14 flex-1 items-center justify-center rounded-btn border ${boxClass}`}>
-      <Text className={`text-lg font-semibold ${textClass}`}>{lang.toUpperCase()}</Text>
-    </Pressable>
-  );
-}
-
-interface NeedOptionProps {
-  label: string;
-  checked: boolean;
-  onPress: () => void;
-}
-
-function NeedOption({ label, checked, onPress }: NeedOptionProps) {
-  const boxClass = checked ? "border-2 border-primary bg-primary-soft" : "border border-border bg-bg";
-  const checkboxClass = checked ? "bg-primary border-primary" : "bg-bg border-muted";
-  const textClass = checked ? "text-primary" : "text-ink";
-  return (
-    <Pressable onPress={onPress} className={`h-16 flex-1 flex-row items-center gap-3 rounded-btn px-4 ${boxClass}`}>
-      <View className={`h-6 w-6 items-center justify-center rounded-md border-2 ${checkboxClass}`}>
-        {checked ? <Icon name="check" color="white" size={14} /> : null}
-      </View>
-      <Text className={`flex-1 text-base font-medium ${textClass}`}>{label}</Text>
-    </Pressable>
-  );
-}
+import { LanguagePill } from "@/components/LanguagePill";
+import { LogoBadge } from "@/components/LogoBadge";
+import { MonoLabel } from "@/components/MonoLabel";
+import { useStore } from "@/store";
+import type { FlightStatus } from "@/types";
 
 function OrDivider() {
   return (
-    <View className="my-4 flex-row items-center gap-3">
-      <View className="h-px flex-1 bg-border" />
-      <Text className="text-muted">or</Text>
-      <View className="h-px flex-1 bg-border" />
+    <View className="mt-1 flex-row items-center gap-3">
+      <View className="h-px flex-1 bg-line" />
+      <MonoLabel>Or</MonoLabel>
+      <View className="h-px flex-1 bg-line" />
     </View>
   );
 }
@@ -71,18 +32,14 @@ function normalizeFlightNumber(text: string): string {
 
 export default function OnboardingScreen() {
   const insets = useSafeAreaInsets();
-  const lang = useStore((state) => state.lang);
-  const setLang = useStore((state) => state.setLang);
-  const needs = useStore((state) => state.needs);
-  const toggleNeed = useStore((state) => state.toggleNeed);
   const draftTicket = useStore((state) => state.draftTicket);
   const setDraftTicket = useStore((state) => state.setDraftTicket);
   const confirmDraftTicket = useStore((state) => state.confirmDraftTicket);
 
   const [flightInput, setFlightInput] = useState("");
+  const [inputFocused, setInputFocused] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [searching, setSearching] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const flightInputRef = useRef<TextInputInstance>(null);
 
   async function handleUploadPdf() {
@@ -92,7 +49,6 @@ export default function OnboardingScreen() {
     }
     const file = result.assets[0];
     setUploading(true);
-    setError(null);
     try {
       const ticket = await parseTicketFile({
         uri: file.uri,
@@ -101,7 +57,7 @@ export default function OnboardingScreen() {
       });
       setDraftTicket(ticket);
     } catch {
-      setError("Could not read the ticket. Try scanning it or type your flight number.");
+      Alert.alert("Could not read the ticket", "Try scanning it or type your flight number.");
     } finally {
       setUploading(false);
     }
@@ -110,24 +66,23 @@ export default function OnboardingScreen() {
   async function handleFindFlight() {
     const flightNumber = normalizeFlightNumber(flightInput);
     if (flightNumber.length < 3) {
-      setError("Enter your flight number, for example W6 2269.");
+      Alert.alert("Enter your flight number", "For example W6 2269.");
+      flightInputRef.current?.focus();
       return;
     }
     setSearching(true);
-    setError(null);
     try {
       const ticket = await findTicketByFlightNumber(flightNumber);
       setDraftTicket(ticket);
-    } catch (caught) {
-      const message = caught instanceof Error ? caught.message : "";
-      setError(message || "Flight not found. Check the flight number and try again.");
+    } catch {
+      Alert.alert("Flight not found", "Check the flight number and try again.");
     } finally {
       setSearching(false);
     }
   }
 
-  function handleConfirm() {
-    confirmDraftTicket();
+  function handleConfirm(flight: FlightStatus | null) {
+    confirmDraftTicket(flight);
     router.replace("/");
   }
 
@@ -136,86 +91,75 @@ export default function OnboardingScreen() {
     flightInputRef.current?.focus();
   }
 
+  const inputBorder = inputFocused ? "border-blue" : "border-line";
+
   return (
-    <View className="flex-1 bg-surface">
+    <View className="flex-1 bg-bg">
       <ScrollView
-        contentContainerClassName="flex-grow px-5"
-        contentContainerStyle={{ paddingTop: insets.top + 32, paddingBottom: insets.bottom + 24 }}
+        contentContainerClassName="flex-grow px-6"
+        contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 28 }}
         keyboardShouldPersistTaps="handled"
       >
-        <View className="flex-row items-center gap-4">
-          <View className="h-16 w-16 items-center justify-center rounded-btn bg-primary">
-            <Icon name="plane" color="white" size={30} />
-          </View>
-          <View>
-            <Text className="text-3xl font-bold text-ink">BUD Buddy</Text>
-            <Text className="text-base text-muted">The airport that answers</Text>
-          </View>
-        </View>
+        <FadeInUp index={0} className="flex-row items-center justify-between">
+          <MonoLabel>BUD · Terminal 2</MonoLabel>
+          <LanguagePill showArrow />
+        </FadeInUp>
 
-        <View className="mt-8">
-          <SectionLabel title="Language" />
-          <View className="flex-row gap-3">
-            {LANGUAGES.map((item) => (
-              <LanguageChip key={item} lang={item} selected={item === lang} onPress={() => setLang(item)} />
-            ))}
+        <View className="flex-1 justify-center gap-[30px] py-6">
+          <View className="items-center">
+            <FadeInUp index={1} className="mb-[26px]">
+              <LogoBadge size={96} radius={30} depth={8} iconSize={46} />
+            </FadeInUp>
+            <FadeInUp index={2} className="items-center">
+              <Text className="font-inter-extrabold text-[34px] leading-[38px] tracking-[-0.8px] text-ink">BUD Buddy</Text>
+              <Text className="mt-2 text-center font-inter text-[17px] leading-6 text-text2">
+                Your friendly guide through{"\n"}Budapest Airport
+              </Text>
+            </FadeInUp>
           </View>
-        </View>
 
-        <View className="mt-7">
-          <SectionLabel title="Special needs" />
-          <View className="gap-3">
-            <View className="flex-row gap-3">
-              <NeedOption label={NEED_OPTIONS[0].label} checked={needs.includes(NEED_OPTIONS[0].value)} onPress={() => toggleNeed(NEED_OPTIONS[0].value)} />
-              <NeedOption label={NEED_OPTIONS[1].label} checked={needs.includes(NEED_OPTIONS[1].value)} onPress={() => toggleNeed(NEED_OPTIONS[1].value)} />
+          <FadeInUp index={3}>
+            <View className="gap-4 rounded-[26px] border border-line bg-card px-[18px] pb-[22px] pt-5">
+              <MonoLabel className="text-center">Add your flight</MonoLabel>
+
+              <Button variant="blue" title="Scan boarding pass" icon="scan" width="full" height={58} fontSize={17} shine onPress={() => router.push("/scan")} />
+
+              <View className="mt-0.5">
+                <Button variant="white" title="Upload PDF" icon="file" width="full" height={52} loading={uploading} onPress={handleUploadPdf} />
+              </View>
+
+              <OrDivider />
+
+              <View className="flex-row gap-2.5">
+                <TextInput
+                  ref={flightInputRef}
+                  value={flightInput}
+                  onChangeText={setFlightInput}
+                  onFocus={() => setInputFocused(true)}
+                  onBlur={() => setInputFocused(false)}
+                  placeholder="Flight number · W6 2269"
+                  placeholderTextColor={colors.muted}
+                  autoCapitalize="characters"
+                  autoCorrect={false}
+                  returnKeyType="go"
+                  onSubmitEditing={handleFindFlight}
+                  accessibilityLabel="Flight number"
+                  className={`h-[52px] flex-1 rounded-btn border bg-field px-4 font-inter text-[16px] text-ink ${inputBorder}`}
+                />
+                <Button variant="ink" width={52} height={52} oneLayer loading={searching} onPress={handleFindFlight} accessibilityLabel="Find flight">
+                  <View className="flex-1 items-center justify-center">
+                    <Icon name="arrowRight" color="white" size={22} strokeWidth={2.2} />
+                  </View>
+                </Button>
+              </View>
             </View>
-            <View className="flex-row gap-3">
-              <NeedOption label={NEED_OPTIONS[2].label} checked={needs.includes(NEED_OPTIONS[2].value)} onPress={() => toggleNeed(NEED_OPTIONS[2].value)} />
-              <NeedOption label={NEED_OPTIONS[3].label} checked={needs.includes(NEED_OPTIONS[3].value)} onPress={() => toggleNeed(NEED_OPTIONS[3].value)} />
-            </View>
-          </View>
-          <Text className="mt-3 text-sm text-muted">
-            Changes routes (lifts) and AI answers. You can skip this.
-          </Text>
+          </FadeInUp>
         </View>
 
-        <View className="min-h-8 flex-1" />
-
-        <View className="mt-8">
-          <SectionLabel title="Your flight" />
-          <View className="gap-3">
-            <Button title="Scan ticket" icon="scan" onPress={() => router.push("/scan")} />
-            <Button title="Upload PDF" icon="file" variant="secondary" loading={uploading} onPress={handleUploadPdf} />
-          </View>
-
-          <OrDivider />
-
-          <View className="flex-row gap-3">
-            <TextInput
-              ref={flightInputRef}
-              value={flightInput}
-              onChangeText={(text) => {
-                setFlightInput(text);
-                setError(null);
-              }}
-              placeholder="Flight number, e.g. W6 2269"
-              autoCapitalize="characters"
-              autoCorrect={false}
-              returnKeyType="go"
-              onSubmitEditing={handleFindFlight}
-              className="h-14 flex-1 rounded-btn border border-border bg-bg px-4 text-lg text-ink"
-            />
-            <Pressable
-              onPress={handleFindFlight}
-              disabled={searching}
-              className={`h-14 w-14 items-center justify-center rounded-btn bg-ink ${searching ? "opacity-60" : ""}`}
-            >
-              <Icon name="arrowRight" color="white" />
-            </Pressable>
-          </View>
-
-          {error ? <Text className="mt-3 text-sm font-medium text-danger">{error}</Text> : null}
-        </View>
+        <FadeInUp index={5} className="flex-row items-center justify-center gap-2">
+          <Icon name="lock" color="muted" size={13} strokeWidth={2.2} />
+          <MonoLabel sizeClass="text-[10.5px] tracking-[1.2px]">Your ticket stays on this phone</MonoLabel>
+        </FadeInUp>
       </ScrollView>
 
       <ConfirmFlightSheet ticket={draftTicket} onConfirm={handleConfirm} onReject={handleReject} />

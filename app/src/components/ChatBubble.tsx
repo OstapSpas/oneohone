@@ -5,14 +5,19 @@ import Markdown from "react-native-markdown-display";
 import colors from "@/colors";
 import { Button } from "@/components/Button";
 import { ConfidenceLine } from "@/components/ConfidenceLine";
+import { Icon, type IconName } from "@/components/Icon";
 import { SourceChip } from "@/components/SourceChip";
 import type { Action, UiChatMessage } from "@/types";
 
 const markdownStyles = {
-  body: { color: colors.ink, fontSize: 17, lineHeight: 25 },
-  paragraph: { marginTop: 0, marginBottom: 0 },
-  strong: { fontWeight: "700" as const },
-  link: { color: colors.primary },
+  body: { color: colors.ink, fontSize: 15, lineHeight: 21, fontFamily: "Inter_400Regular" },
+  paragraph: { marginTop: 0, marginBottom: 6 },
+  strong: { fontFamily: "Inter_600SemiBold", fontWeight: "600" as const },
+  link: { color: colors.blue },
+  ordered_list: { marginBottom: 6 },
+  list_item: { color: colors.ink, fontSize: 14, lineHeight: 19, marginBottom: 4 },
+  ordered_list_icon: { color: colors.blue, fontFamily: "JetBrainsMono_600SemiBold", marginRight: 8 },
+  bullet_list_icon: { color: colors.blue, marginRight: 8 },
 };
 
 function runAction(action: Action) {
@@ -51,20 +56,45 @@ function actionTitle(action: Action): string {
   return "Open my flight";
 }
 
-function ActionButton({ action }: { action: Action }) {
-  const icon = action.type === "open_screen" && action.screen === "disruption" ? "warning" : "map";
-  return <Button title={actionTitle(action)} icon={icon} variant="soft" onPress={() => runAction(action)} />;
+function actionIcon(action: Action): IconName {
+  if (action.type === "open_screen" && action.screen === "disruption") {
+    return "warning";
+  }
+  if (action.type === "open_screen" && action.screen === "flight") {
+    return "plane";
+  }
+  return "map";
+}
+
+function BuddyAvatar() {
+  return (
+    <View className="h-[30px] w-[30px] items-center justify-center rounded-[10px] bg-blue">
+      <Icon name="plane" color="white" size={15} strokeWidth={2.2} />
+    </View>
+  );
+}
+
+function UserAvatar({ initial }: { initial: string }) {
+  return (
+    <View className="h-[30px] w-[30px] items-center justify-center rounded-full bg-ink">
+      <Text className="font-inter-bold text-[13px] text-white">{initial}</Text>
+    </View>
+  );
 }
 
 interface ChatBubbleProps {
   message: UiChatMessage;
+  userInitial: string;
 }
 
-export function ChatBubble({ message }: ChatBubbleProps) {
+export function ChatBubble({ message, userInitial }: ChatBubbleProps) {
   if (message.role === "user") {
     return (
-      <View className="max-w-[85%] self-end rounded-3xl rounded-br-md bg-primary px-4 py-3">
-        <Text className="text-lg text-white">{message.content}</Text>
+      <View className="flex-row items-end justify-end gap-2">
+        <View className="max-w-[78%] rounded-[20px] rounded-br-md bg-blue px-3.5 py-2.5">
+          <Text className="font-inter text-[15px] leading-[21px] text-white">{message.content}</Text>
+        </View>
+        <UserAvatar initial={userInitial} />
       </View>
     );
   }
@@ -73,27 +103,43 @@ export function ChatBubble({ message }: ChatBubbleProps) {
   const actions = message.actions ?? [];
 
   return (
-    <View className="max-w-[94%] gap-3 self-start rounded-3xl rounded-bl-md bg-bg p-4 shadow-sm">
-      <Markdown style={markdownStyles}>{message.content}</Markdown>
-      {sources.length > 0 ? (
-        <View className="flex-row flex-wrap gap-2">
-          {sources.map((source) => (
-            <SourceChip key={source.title} source={source} />
-          ))}
-        </View>
-      ) : null}
-      {message.confidence ? <ConfidenceLine confidence={message.confidence} /> : null}
-      {actions.map((action, index) => (
-        <ActionButton key={index} action={action} />
-      ))}
+    <View className="flex-row items-end gap-2">
+      <BuddyAvatar />
+      <View className="flex-1 gap-2 rounded-[20px] rounded-bl-md border border-line bg-card px-3.5 py-3">
+        <Markdown style={markdownStyles}>{message.content}</Markdown>
+        {sources.length > 0 || message.confidence ? (
+          <View className="flex-row flex-wrap items-center gap-1.5">
+            {sources.map((source) => (
+              <SourceChip key={source.title} source={source} />
+            ))}
+            {message.confidence ? <ConfidenceLine confidence={message.confidence} /> : null}
+          </View>
+        ) : null}
+        {actions.map((action, index) => (
+          <Button
+            key={index}
+            variant="soft"
+            title={actionTitle(action)}
+            icon={actionIcon(action)}
+            width="full"
+            height={42}
+            radius={14}
+            fontSize={14}
+            onPress={() => runAction(action)}
+          />
+        ))}
+      </View>
     </View>
   );
 }
 
 export function TypingBubble() {
   return (
-    <View className="self-start rounded-3xl rounded-bl-md bg-bg px-4 py-3 shadow-sm">
-      <Text className="text-lg text-muted">Thinking…</Text>
+    <View className="flex-row items-end gap-2">
+      <BuddyAvatar />
+      <View className="rounded-[20px] rounded-bl-md border border-line bg-card px-3.5 py-3">
+        <Text className="font-inter text-[15px] text-muted">Thinking…</Text>
+      </View>
     </View>
   );
 }

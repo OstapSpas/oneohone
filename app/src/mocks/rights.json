@@ -7,5 +7,8 @@
     "Arrival delay of 3 hours or more, or cancellation less than 14 days before departure",
     "Not caused by extraordinary circumstances such as bad weather or an air traffic control strike"
   ],
-  "sources": [{ "title": "Regulation (EC) No 261/2004", "url": "https://eur-lex.europa.eu/eli/reg/2004/261/oj" }]
+  "sources": [
+    { "title": "EUR-Lex 261/2004", "url": "https://eur-lex.europa.eu/eli/reg/2004/261/oj" },
+    { "title": "Your Europe", "url": "https://europa.eu/youreurope/citizens/travel/passenger-rights/air/index_en.htm" }
+  ]
 }
