@@ -7,7 +7,8 @@ export type IconName =
   | "close" | "shield" | "shieldAlert" | "gate" | "refresh" | "clock" | "warning" | "chevronRight"
   | "chevronDown" | "back" | "coffee" | "utensils" | "wheelchair" | "plus" | "luggage" | "briefcase"
   | "bed" | "bus" | "phone" | "info" | "mail" | "copy" | "camera" | "mic" | "edit" | "search"
-  | "logout" | "send" | "planeDeparture" | "navigate";
+  | "logout" | "send" | "planeDeparture" | "navigate" | "hotCoffee" | "grid" | "shopBag" | "sofa" | "kid" | "bolt"
+  | "bakery" | "sliders";
 
 const ICONS: Record<IconName, string[]> = {
   plane: [
@@ -43,6 +44,7 @@ const ICONS: Record<IconName, string[]> = {
   chevronDown: ["M6 9l6 6 6-6"],
   back: ["M15 18l-6-6 6-6"],
   coffee: ["M18 8h1a4 4 0 0 1 0 8h-1", "M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"],
+  hotCoffee: ["M18 8h1a4 4 0 0 1 0 8h-1", "M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z", "M6 1v3M10 1v3M14 1v3"],
   utensils: [
     "M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2",
     "M7 2v20",
@@ -90,6 +92,26 @@ const ICONS: Record<IconName, string[]> = {
     "M6.36 17.4 4 17l-2-4 1.1-.55a2 2 0 0 1 1.8 0l.17.1a2 2 0 0 0 1.8 0L8 12 5 6l.9-.45a2 2 0 0 1 2.09.2l4.02 3a2 2 0 0 0 2.1.2l4.19-2.06a2.41 2.41 0 0 1 1.73-.17L21 7a1.4 1.4 0 0 1 .87 1.99l-.38.76c-.23.46-.6.84-1.07 1.08L7.58 17.2a2 2 0 0 1-1.22.18Z",
   ],
   navigate: ["M3 11 22 2 13 21 11 13z"],
+  grid: [
+    "M5 3h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",
+    "M16 3h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",
+    "M5 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2z",
+    "M16 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2z",
+  ],
+  shopBag: ["M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z", "M3 6h18", "M16 10a4 4 0 0 1-8 0"],
+  sofa: [
+    "M20 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3",
+    "M2 11v5a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v2H6v-2a2 2 0 0 0-4 0z",
+    "M4 18v2M20 18v2",
+  ],
+  kid: ["M12 3a2 2 0 1 0 0 4a2 2 0 1 0 0-4z", "M9 22v-7l-2-1 2-6h6l2 6-2 1v7"],
+  bolt: ["M13 2 3 14h9l-1 8 10-12h-9l1-8z"],
+  bakery: ["M4 15a8 8 0 0 1 16 0v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z", "M9 11v4M12 10v5M15 11v4"],
+  sliders: ["M4 7h16", "M4 17h16"],
+};
+
+const FILLED_PARTS: Partial<Record<IconName, string[]>> = {
+  sliders: ["M9 4.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z", "M15 14.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z"],
 };
 
 export type IconColor = keyof typeof colors;
@@ -105,6 +127,7 @@ interface IconProps {
 export function Icon({ name, color = "ink", size = 22, strokeWidth = 2, filled = false }: IconProps) {
   const tint = colors[color];
   const paths = ICONS[name];
+  const filledParts = FILLED_PARTS[name] ?? [];
   return (
     <Svg
       width={size}
@@ -118,6 +141,9 @@ export function Icon({ name, color = "ink", size = 22, strokeWidth = 2, filled =
     >
       {paths.map((path) => (
         <Path key={path} d={path} />
+      ))}
+      {filledParts.map((path) => (
+        <Path key={path} d={path} fill={tint} />
       ))}
     </Svg>
   );
