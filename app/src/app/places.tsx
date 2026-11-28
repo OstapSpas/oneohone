@@ -76,11 +76,11 @@ export default function PlacesScreen() {
 
   useEffect(() => {
     setLoading(true);
-    loadPlaceItems(startNode, needsStepFree)
+    loadPlaceItems(startNode, needsStepFree, gate)
       .then(setPlaceItems)
       .catch(() => setPlaceItems([]))
       .finally(() => setLoading(false));
-  }, [startNode, needsStepFree]);
+  }, [startNode, needsStepFree, gate]);
 
   function goBack() {
     if (router.canGoBack()) {

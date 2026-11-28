@@ -31,6 +31,9 @@ export interface FlightStatus {
   distance_km?: number | null;
   source: string;
   updated_at: string;
+  origin?: string | null;
+  destination?: string | null;
+  schengen?: boolean | null;
 }
 
 export type PlaceCategory =
@@ -57,11 +60,15 @@ export interface Place {
   on_route_to_gate?: boolean | null;
   price_level?: 1 | 2 | 3 | null;
   note?: string | null;
+  lat?: number | null;
+  lon?: number | null;
 }
 
 export interface PathPoint {
-  x: number;
-  y: number;
+  x?: number;
+  y?: number;
+  lat?: number;
+  lon?: number;
   floor: number;
 }
 
@@ -121,6 +128,16 @@ export interface LocateResponse {
   place_id?: string | null;
   read_text: string;
   confidence: Confidence;
+  lat?: number | null;
+  lon?: number | null;
+  floor?: number | null;
+}
+
+export interface MapNode {
+  node_id: string;
+  lat: number;
+  lon: number;
+  floor: number;
 }
 
 export interface RightsResponse {

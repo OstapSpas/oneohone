@@ -280,14 +280,14 @@ export default function DisruptionScreen() {
       return;
     }
     setRightsLoading(true);
-    getRights(flightIata)
+    getRights(flightIata, ticket)
       .then(setRights)
       .catch(() => setRights(null))
       .finally(() => setRightsLoading(false));
     getHotels()
       .then(setHotels)
       .catch(() => setHotels([]));
-  }, [flightIata]);
+  }, [flightIata, ticket]);
 
   useEffect(() => {
     getRoute(startNode, AIRLINE_DESK_PLACE, accessible)

@@ -84,22 +84,32 @@ cp .env.example .env            # FLIGHT_MODE=mock by default
 ## Run everything locally (backend + AI + app)
 
 ```bash
-# 1. backend + AI  (backend/.env: LLM_API_KEY, LLM_BASE_URL; FLIGHT_MODE=mock)
-cd backend && ./run.sh                       # http://localhost:8000/docs
+# 1. backend + AI + map  (backend/.env: LLM_API_KEY, LLM_BASE_URL, FLIGHT_MODE, flight API keys)
+cd backend && ./run.sh                       # http://localhost:8000/docs · map page: /map/?airport=BUD
 
-# 2. app in the browser, against the real backend
+# 2. app (front 1, Expo) in the browser, against the real backend
 cd app && npm install
-EXPO_PUBLIC_USE_MOCKS=false EXPO_PUBLIC_API_URL=http://localhost:8000 npx expo start --web
-#    on a phone (Expo Go): use your laptop's LAN IP instead of localhost, same Wi-Fi
-#    EXPO_PUBLIC_API_URL=http://192.168.x.y:8000 npx expo start
+cp .env.example .env                         # EXPO_PUBLIC_USE_MOCKS=false, EXPO_PUBLIC_API_URL
+npx expo start --web -c                      # http://localhost:8081
+#    on a phone (Expo Go, same Wi-Fi): set EXPO_PUBLIC_API_URL to the laptop's LAN IP in app/.env,
+#    then `npx expo start -c` and scan the QR code. Do not run Expo with CI=1 (no hot reload).
 
-# 3. switch the demo flight
+# 3. test flight that costs no flight-API requests: type WR2345 on onboarding (see below)
+
+# 4. switch a flight's status (the app's ✕ → "Flight cancelled or delayed?" does the same)
 curl -X POST localhost:8000/api/demo/flight -H 'Content-Type: application/json' \
-     -d '{"flight_iata":"W62269","status":"cancelled"}'
+     -d '{"flight_iata":"WR2345","status":"cancelled"}'
+curl -X DELETE localhost:8000/api/demo/flight/WR2345      # back to the real status
 
-# 4. AI demo checks against the running code
+# 5. AI demo checks against the running code
 cd backend && python scripts/demo_check.py
 ```
+
+App ↔ backend: `app/src/api.ts` is the only place that calls the backend. The Map tab shows the
+backend's MapLibre page (`backend/web/map/index.html`) in a WebView on phones and in an `<iframe>`
+on the web (`app/src/components/AirportMap.tsx` / `AirportMap.web.tsx`); gates and OSM places get a
+route on the map, curated places that are not in the OSM package (info desks, cafés from bud.hu)
+show walking minutes and steps from `/api/route`.
 
 ## Data accuracy (places shown on the map and quoted by the AI)
 
@@ -128,7 +138,7 @@ curl -X POST localhost:8000/api/ticket/parse -F file=@tools/out/demo_bcbp.png
 ## Test flight WR2345 (no API requests)
 
 `WR2345` is an invented flight in `backend/data/test_flights.json`: **Budapest (BUD) → Madrid (MAD),
-20 Dec 2026, departure 14:30, boarding 13:55, gate A3, terminal 2A** (Schengen). It is served from that
+20 Dec 2026, departure 14:30, boarding 13:50, gate A3, terminal 2A** (Schengen). It is served from that
 file in any `FLIGHT_MODE` and never requested from AeroDataBox / AviationStack, so testing costs no
 flight-API quota (the AI chat still uses LLM tokens). Type `WR2345` on onboarding, or scan its ticket:
 

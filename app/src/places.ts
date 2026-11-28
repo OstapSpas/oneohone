@@ -57,8 +57,8 @@ async function walkMinutesTo(place: Place, startNode: string, accessible: boolea
   return Math.max(1, Math.round(route.minutes));
 }
 
-export async function loadPlaceItems(startNode: string, accessible: boolean): Promise<PlaceItem[]> {
-  const places = await getPlaces();
+export async function loadPlaceItems(startNode: string, accessible: boolean, gate: string | null): Promise<PlaceItem[]> {
+  const places = await getPlaces(undefined, { from: startNode, gate, accessible });
   const items: PlaceItem[] = [];
   for (const place of places) {
     const kind = placeKind(place.category);
