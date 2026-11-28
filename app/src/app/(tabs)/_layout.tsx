@@ -22,6 +22,7 @@ export default function TabsLayout() {
   return (
     <Tabs screenOptions={{ headerShown: false }}>
       <Tabs.Screen name="flight" options={{ title: "Flight" }} />
+      <Tabs.Screen name="next" options={{ title: "What's next?" }} />
     </Tabs>
   );
 }

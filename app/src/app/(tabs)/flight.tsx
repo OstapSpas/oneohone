@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -33,6 +34,7 @@ export default function FlightScreen() {
 
   function handleAtAirport() {
     setAtAirport(true);
+    router.navigate("/next");
   }
 
   if (!ticket) {

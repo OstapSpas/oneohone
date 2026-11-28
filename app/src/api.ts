@@ -149,9 +149,28 @@ export function getPlaces(category?: PlaceCategory): Promise<Place[]> {
   return getJson("/api/places", { category });
 }
 
+function getMockRoute(to: string): Route {
+  const route = routeMock as Route;
+  const places = placesMock as Place[];
+  const target = places.find((place) => place.id === to || place.node_id === to);
+  if (!target) {
+    return route;
+  }
+  const start = route.path[0];
+  const distance = Math.hypot(target.x - start.x, target.y - start.y);
+  const minutes = Math.max(1, Math.round(distance / 60));
+  return {
+    ...route,
+    to_node: target.node_id,
+    distance_m: Math.round(distance * 1.2),
+    minutes,
+    steps: [`Walk to ${target.name}`],
+  };
+}
+
 export function getRoute(from: string, to: string, accessible = false): Promise<Route> {
   if (USE_MOCKS) {
-    return waitAndReturn(routeMock as Route);
+    return waitAndReturn(getMockRoute(to));
   }
   return getJson("/api/route", { from, to, accessible });
 }
