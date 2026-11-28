@@ -1,7 +1,7 @@
 /**
  * Map screen — Frontend 2. Chrome implements the approved frames exactly:
  * header (88 px, back + title + mono eyebrow), filter chips (graphite active),
- * long-press hint + "I'm lost" action, camera entry (44×44 viewfinder glyph)
+ * camera entry (viewfinder glyph)
  * stacked above the collapsible floor selector (51:27), place sheet (9:2),
  * static route card (3:15 / 23:4 with the designed Start walking button),
  * active-guidance chrome (23:5: instruction banner + progress card + End /
@@ -533,47 +533,8 @@ export default function MapScreen() {
         pointerEvents="box-none"
         style={{ paddingBottom: bottomInset }}
       >
-        {/* hint + I'm lost + chips — the frame shows the chip scroll row
-            spanning the full width (PRM fully visible to x≈386) below the
-            controls; "I'm lost" re-enters manual positioning, and the updated
-            location recalculates a displayed route */}
+        {/* Filter chips remain directly above the card, when present. */}
           <View pointerEvents="box-none">
-            <View className="flex-row items-center" style={{ paddingRight: 88 }}>
-            <Text
-              numberOfLines={1}
-              style={{
-                fontFamily: MONO,
-                fontSize: 7,
-                letterSpacing: 0.8,
-                color: INK3,
-                marginBottom: 12,
-                flex: 1,
-              }}
-            >
-              USE CAMERA TO SET YOUR POSITION
-            </Text>
-            <Pressable
-              onPress={() => router.push("/locate")}
-              hitSlop={{ top: 2, bottom: 2 }}
-              className="rounded-full"
-              style={{
-                paddingHorizontal: 12,
-                height: 40,
-                minWidth: 44,
-                alignItems: "center",
-                justifyContent: "center",
-                marginBottom: 12,
-                marginLeft: 8,
-                backgroundColor: "#FFFFFF",
-                borderWidth: 1,
-                borderColor: HAIR,
-              }}
-            >
-              <Text style={{ fontFamily: MONO, fontSize: 12, letterSpacing: 0.8, color: INK }}>
-                I'M LOST
-              </Text>
-            </Pressable>
-          </View>
             {showFilters && <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
