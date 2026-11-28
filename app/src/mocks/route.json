@@ -1,0 +1,13 @@
+{
+  "from_node": "skycourt",
+  "to_node": "gate_a12",
+  "path": [
+    { "x": 800, "y": 380, "floor": 1 },
+    { "x": 700, "y": 300, "floor": 1 },
+    { "x": 700, "y": 210, "floor": 1 }
+  ],
+  "distance_m": 380,
+  "minutes": 5,
+  "steps": ["Leave SkyCourt heading west", "Follow signs for Gates A", "Gate A12 is on your right"],
+  "accessible": true
+}

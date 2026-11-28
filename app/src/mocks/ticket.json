@@ -1,0 +1,11 @@
+{
+  "passenger_name": "SMITH/ALEX",
+  "pnr": "AB12CD",
+  "flight_iata": "W62269",
+  "airline_iata": "W6",
+  "from": "BUD",
+  "to": "MAD",
+  "date": "2026-11-28",
+  "seat": "12A",
+  "schengen": true
+}

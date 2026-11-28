@@ -1,0 +1,12 @@
+[
+  { "id": "gate_a12", "name": "Gate A12", "category": "gate", "node_id": "gate_a12", "x": 700, "y": 210, "floor": 1, "zone": "airside_schengen", "hours": "24/7", "accessible": true, "source": "mock" },
+  { "id": "cafe_costa_skycourt", "name": "Costa Coffee", "category": "cafe", "node_id": "skycourt", "x": 780, "y": 360, "floor": 1, "zone": "airside_schengen", "hours": "04:30-22:00", "accessible": true, "source": "bud.hu", "description": "Coffee and snacks, SkyCourt" },
+  { "id": "food_negroni_pa", "name": "Negroni Bar & Bistro", "category": "food", "node_id": "pa2", "x": 505, "y": 285, "floor": 1, "zone": "airside_schengen", "hours": "05:00-21:00", "accessible": true, "source": "bud.hu", "description": "Pasta and salads, Pier A" },
+  { "id": "food_mezzanine", "name": "SkyCourt Food Court", "category": "food", "node_id": "mz_food", "x": 800, "y": 300, "floor": 2, "zone": "airside_schengen", "hours": "04:30-22:00", "accessible": true, "source": "bud.hu" },
+  { "id": "toilet_pa", "name": "Toilets (Pier A)", "category": "toilet", "node_id": "pa2", "x": 490, "y": 315, "floor": 1, "zone": "airside_schengen", "hours": "24/7", "accessible": true, "source": "OSM" },
+  { "id": "toilet_sky", "name": "Toilets (SkyCourt)", "category": "toilet", "node_id": "skycourt", "x": 760, "y": 395, "floor": 1, "zone": "airside_schengen", "hours": "24/7", "accessible": true, "source": "OSM" },
+  { "id": "pharmacy", "name": "Pharmacy (Patika)", "category": "pharmacy", "node_id": "pharm_n", "x": 800, "y": 600, "floor": 1, "zone": "landside", "hours": "07:00-21:00", "accessible": true, "source": "bud.hu" },
+  { "id": "info_sky", "name": "Information Desk (SkyCourt)", "category": "info", "node_id": "skycourt", "x": 820, "y": 375, "floor": 1, "zone": "airside_schengen", "hours": "24/7", "accessible": true, "source": "bud.hu" },
+  { "id": "prm_sky", "name": "PRM Point (SkyCourt)", "category": "prm_assist", "node_id": "skycourt", "x": 840, "y": 360, "floor": 1, "zone": "airside_schengen", "hours": "24/7", "accessible": true, "source": "bud.hu" },
+  { "id": "lounge_sky", "name": "Platinum Lounge", "category": "lounge", "node_id": "mz_esc", "x": 900, "y": 440, "floor": 2, "zone": "airside_schengen", "hours": "05:00-22:00", "accessible": true, "source": "bud.hu" }
+]
