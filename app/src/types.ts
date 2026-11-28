@@ -141,4 +141,4 @@ export interface UiChatMessage extends ChatMessage {
   actions?: Action[];
 }
 
-export type Need = "wheelchair" | "kids" | "pets" | "medical" | "first_time";
+export type Need = "wheelchair" | "kids" | "pet" | "luggage";

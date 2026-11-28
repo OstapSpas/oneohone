@@ -5,8 +5,10 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import { getFlight, sendChat } from "@/api";
 import type { FlightStatus, Need, Ticket, UiChatMessage } from "@/types";
 
-export type Lang = "en" | "uk" | "hu";
-export type Mode = "normal" | "disruption";
+export type Lang = "en" | "uk" | "hu" | "sk";
+export type Mode = "home" | "airport" | "disruption";
+
+export const LANGUAGES: Lang[] = ["en", "uk", "hu", "sk"];
 
 const DISRUPTION_DELAY_MIN = 120;
 
@@ -21,8 +23,14 @@ export function isDisrupted(flight: FlightStatus | null): boolean {
   return delay >= DISRUPTION_DELAY_MIN;
 }
 
-export function maskPnr(pnr: string): string {
-  return pnr.slice(0, 2) + "****";
+function pickMode(atAirport: boolean, flight: FlightStatus | null): Mode {
+  if (isDisrupted(flight)) {
+    return "disruption";
+  }
+  if (atAirport) {
+    return "airport";
+  }
+  return "home";
 }
 
 function makeId(): string {
@@ -31,6 +39,8 @@ function makeId(): string {
 
 interface AppState {
   ticket: Ticket | null;
+  draftTicket: Ticket | null;
+  atAirport: boolean;
   flight: FlightStatus | null;
   locationNode: string | null;
   needs: Need[];
@@ -40,7 +50,9 @@ interface AppState {
   flightLoading: boolean;
   chatLoading: boolean;
 
-  setTicket: (ticket: Ticket | null) => void;
+  setDraftTicket: (ticket: Ticket | null) => void;
+  confirmDraftTicket: () => void;
+  setAtAirport: (atAirport: boolean) => void;
   setLocationNode: (node: string | null) => void;
   toggleNeed: (need: Need) => void;
   setLang: (lang: Lang) => void;
@@ -53,16 +65,28 @@ export const useStore = create<AppState>()(
   persist(
     (set, get) => ({
       ticket: null,
+      draftTicket: null,
+      atAirport: false,
       flight: null,
       locationNode: null,
       needs: [],
       lang: "en",
-      mode: "normal",
+      mode: "home",
       chat: [],
       flightLoading: false,
       chatLoading: false,
 
-      setTicket: (ticket) => set({ ticket, flight: null, mode: "normal" }),
+      setDraftTicket: (ticket) => set({ draftTicket: ticket }),
+
+      confirmDraftTicket: () => {
+        const draft = get().draftTicket;
+        if (!draft) {
+          return;
+        }
+        set({ ticket: draft, draftTicket: null, flight: null, chat: [], mode: pickMode(get().atAirport, null) });
+      },
+
+      setAtAirport: (atAirport) => set({ atAirport, mode: pickMode(atAirport, get().flight) }),
 
       setLocationNode: (node) => set({ locationNode: node }),
 
@@ -85,8 +109,7 @@ export const useStore = create<AppState>()(
         set({ flightLoading: true });
         try {
           const flight = await getFlight(ticket.flight_iata, ticket.date);
-          const mode = isDisrupted(flight) ? "disruption" : "normal";
-          set({ flight, mode });
+          set({ flight, mode: pickMode(get().atAirport, flight) });
         } finally {
           set({ flightLoading: false });
         }
@@ -132,17 +155,29 @@ export const useStore = create<AppState>()(
         set({ chat: [...get().chat, reply], chatLoading: false });
       },
 
-      reset: () => set({ ticket: null, flight: null, locationNode: null, needs: [], mode: "normal", chat: [] }),
+      reset: () =>
+        set({
+          ticket: null,
+          draftTicket: null,
+          atAirport: false,
+          flight: null,
+          locationNode: null,
+          needs: [],
+          mode: "home",
+          chat: [],
+        }),
     }),
     {
       name: "bud-buddy",
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (state) => ({
         ticket: state.ticket,
+        atAirport: state.atAirport,
         locationNode: state.locationNode,
         needs: state.needs,
         lang: state.lang,
         chat: state.chat,
+        mode: state.mode,
       }),
     },
   ),

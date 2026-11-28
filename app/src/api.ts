@@ -190,3 +190,23 @@ export function writeComplaint(request: ComplaintRequest): Promise<ComplaintResp
   }
   return postJson("/api/complaint", request);
 }
+
+export function findTicketByFlightNumber(flightIata: string): Promise<Ticket> {
+  if (USE_MOCKS) {
+    return waitAndReturn(ticketMock as Ticket);
+  }
+  return getFlight(flightIata).then((flight) => {
+    const ticket: Ticket = {
+      passenger_name: "",
+      pnr: "",
+      flight_iata: flight.flight_iata,
+      airline_iata: flight.flight_iata.slice(0, 2),
+      from: "BUD",
+      to: "",
+      date: flight.scheduled_dep.slice(0, 10),
+      seat: null,
+      schengen: true,
+    };
+    return ticket;
+  });
+}
