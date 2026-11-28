@@ -5,7 +5,7 @@
  */
 import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useNav } from '../navigation';
@@ -191,7 +191,10 @@ export default function HomeScreen() {
 
           <Pressable
             onPress={() => {
-              void setTicket(null);
+              Alert.alert('Скинути квиток?', 'Дані рейсу й історія будуть видалені з цього пристрою.', [
+                { text: 'Скасувати', style: 'cancel' },
+                { text: 'Скинути', style: 'destructive', onPress: () => void setTicket(null) },
+              ]);
             }}
             style={styles.resetButton}
           >

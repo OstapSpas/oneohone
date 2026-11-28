@@ -5,6 +5,8 @@
  * а зайва бібліотека на хакатоні — це зайва точка відмови.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Device from 'expo-device';
+import { Platform } from 'react-native';
 import React, {
   createContext,
   useCallback,
@@ -150,6 +152,34 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const setPushToken = useCallback(async (token: string | null) => {
     setState((prev) => ({ ...prev, pushToken: token }));
   }, []);
+
+  // Реєстрація ExpoPushToken на фізичному пристрої. На браузері та емуляторі
+  // push недоступний — це лише пропускається, без помилок і з нульовим UX-впливом.
+  useEffect(() => {
+    if (!state.hydrated || !state.ticket) return;
+    if (Platform.OS === 'web' || !Device.isDevice) return;
+
+    void (async () => {
+      try {
+        const Notifications = await import('expo-notifications');
+        const current = await Notifications.getPermissionsAsync();
+        let granted = current.granted;
+        if (!granted) {
+          const asked = await Notifications.requestPermissionsAsync();
+          granted = asked.granted;
+        }
+        if (!granted) return;
+
+        const token = (await Notifications.getExpoPushTokenAsync()).data;
+        if (!token) return;
+        await setPushToken(token);
+        await api.registerPushToken(token, state.ticket!.flight_iata);
+      } catch {
+        // Push — бонусна функція: відсутній проєкт-id, сервер чи дозвіл не
+        // повинні ламати основний сценічний застосунок.
+      }
+    })();
+  }, [state.hydrated, state.ticket, setPushToken]);
 
   const pushChat = useCallback((message: ChatMessage) => {
     setState((prev) => ({ ...prev, chatHistory: [...prev.chatHistory, message] }));

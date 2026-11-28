@@ -5,7 +5,7 @@
  */
 import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import * as api from '../api/client';
@@ -327,8 +327,17 @@ export default function FlightScreen() {
         icon="trash-outline"
         variant="ghost"
         onPress={() => {
-          void setTicket(null);
-          nav.resetTo('home');
+          Alert.alert('Скинути квиток?', 'Дані рейсу й історія будуть видалені з цього пристрою.', [
+            { text: 'Скасувати', style: 'cancel' },
+            {
+              text: 'Скинути',
+              style: 'destructive',
+              onPress: () => {
+                void setTicket(null);
+                nav.resetTo('home');
+              },
+            },
+          ]);
         }}
         full
         style={{ marginTop: space.sm }}

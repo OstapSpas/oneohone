@@ -103,5 +103,5 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
     log.exception("Необроблена помилка: %s %s", request.method, request.url.path)
     return JSONResponse(
         status_code=500,
-        content={"detail": "Внутрішня помилка сервера. Спробуйте ще раз.", "error": str(exc)},
+        content={"detail": "Внутрішня помилка сервера. Спробуйте ще раз."},
     )
