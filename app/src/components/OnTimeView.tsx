@@ -67,6 +67,7 @@ interface OnTimeViewProps {
 
 export function OnTimeView({ ticket, flight, onClose }: OnTimeViewProps) {
   const setAtAirport = useStore((state) => state.setAtAirport);
+  const boarded = useStore((state) => state.boarded);
   const duration = minutesBetween(flight?.scheduled_dep, flight?.scheduled_arr);
 
   function handleAtAirport() {
@@ -134,9 +135,17 @@ export function OnTimeView({ ticket, flight, onClose }: OnTimeViewProps) {
       <FadeInUp index={3} className="mt-3.5">
         <WayToPlane flight={flight} />
       </FadeInUp>
-      <FadeInUp index={4} className="mt-[18px]">
-        <Button variant="ink" title="I'm at the airport" icon="pin" onPress={handleAtAirport} />
-      </FadeInUp>
+      {boarded === true ? (
+        <FadeInUp index={4} className="mt-6 items-center">
+          <MonoLabel sizeClass="text-[11px] tracking-[1.4px]" colorClass="text-green-dark">
+            Have a good flight ✈
+          </MonoLabel>
+        </FadeInUp>
+      ) : (
+        <FadeInUp index={4} className="mt-[18px]">
+          <Button variant="ink" title="I'm at the airport" icon="pin" onPress={handleAtAirport} />
+        </FadeInUp>
+      )}
     </View>
   );
 }
