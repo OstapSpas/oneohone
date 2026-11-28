@@ -1,5 +1,3 @@
-import type { Place } from "@/types";
-
 const AIRLINE_NAMES: Record<string, string> = {
   W6: "Wizz Air",
   FR: "Ryanair",
@@ -164,17 +162,6 @@ export function closingTime(hours: string | null | undefined): string | null {
     return null;
   }
   return parts[1];
-}
-
-export function openingText(place: Place): string {
-  if (place.hours === "24/7") {
-    return "Open 24/7";
-  }
-  const closes = closingTime(place.hours);
-  if (closes) {
-    return `Open until ${closes}`;
-  }
-  return "Hours unknown";
 }
 
 export function kilometers(distanceKm: number): string {
