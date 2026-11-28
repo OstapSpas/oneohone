@@ -4,7 +4,7 @@ import { createJSONStorage, persist } from "zustand/middleware";
 
 import { getFlight, sendChat, toggleMockGatePhase } from "@/api";
 import { getFlightState, hasDeparted, type FlightState } from "@/flightState";
-import { addMinutes } from "@/format";
+import { addMinutes, localIsoDate, minutesBetween } from "@/format";
 import type { FlightStatus, Need, Ticket, UiChatMessage } from "@/types";
 
 export type Lang = "en" | "uk" | "hu" | "sk";
@@ -14,7 +14,8 @@ export type ReportedStatus = "delayed" | "cancelled" | "missed";
 export const LANGUAGES: Lang[] = ["en", "uk", "hu", "sk"];
 
 const REPORTED_DELAY_MIN = 145;
-const MISSED_LATE_MIN = 12;
+const MISSED_MINUTES_AGO = 10;
+const MINUTE_MS = 60000;
 
 function pickMode(atAirport: boolean, flight: FlightStatus | null, boarded: boolean | null): Mode {
   const state = getFlightState(flight, boarded);
@@ -54,14 +55,15 @@ function cancelFlight(flight: FlightStatus): FlightStatus {
 }
 
 function departFlight(flight: FlightStatus): FlightStatus {
-  const departure = addMinutes(flight.scheduled_dep, MISSED_LATE_MIN);
+  const departure = localIsoDate(Date.now() - MISSED_MINUTES_AGO * MINUTE_MS);
+  const flightLength = minutesBetween(flight.scheduled_dep, flight.scheduled_arr) ?? 0;
   return {
     ...flight,
     status: "departed",
-    delay_min: MISSED_LATE_MIN,
+    delay_min: null,
     estimated_dep: departure,
     actual_dep: departure,
-    estimated_arr: addMinutes(flight.scheduled_arr, MISSED_LATE_MIN),
+    estimated_arr: addMinutes(departure, flightLength),
   };
 }
 
