@@ -1,0 +1,30 @@
+"""Конфігурація застосунку. Усі секрети — лише з .env."""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+# backend/app/config.py -> backend/
+BASE_DIR = Path(__file__).resolve().parent.parent
+DATA_DIR = BASE_DIR / "data"
+
+load_dotenv(BASE_DIR / ".env")
+
+# --- рейси ---
+FLIGHT_MODE: str = os.getenv("FLIGHT_MODE", "mock").strip().lower()
+AERODATABOX_KEY: str = os.getenv("AERODATABOX_KEY", "").strip()
+CACHE_TTL_SECONDS: int = int(os.getenv("CACHE_TTL_SECONDS", "420"))
+
+# --- квиток ---
+TICKET_YEAR: int = int(os.getenv("TICKET_YEAR", "2026"))
+
+# --- CORS ---
+CORS_ORIGINS: str = os.getenv("CORS_ORIGINS", "*").strip()
+
+
+def cors_origins() -> list[str]:
+    if CORS_ORIGINS == "*":
+        return ["*"]
+    return [o.strip() for o in CORS_ORIGINS.split(",") if o.strip()]

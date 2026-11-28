@@ -1,0 +1,52 @@
+{
+  "_comment": "Ребра графа проходів. meters — довжина, type — тип переходу. accessible=false виключається для маршрутів з візком. type=security / passport — обов'язковий контроль між зонами.",
+  "edges": [
+    {"from": "entry_a", "to": "land_a", "meters": 63, "type": "corridor", "accessible": true},
+    {"from": "entry_b", "to": "land_b", "meters": 63, "type": "corridor", "accessible": true},
+    {"from": "land_a", "to": "land_c", "meters": 122, "type": "corridor", "accessible": true},
+    {"from": "land_c", "to": "land_b", "meters": 122, "type": "corridor", "accessible": true},
+
+    {"from": "land_a", "to": "lug_n", "meters": 47, "type": "corridor", "accessible": true},
+    {"from": "land_a", "to": "toilet_l1", "meters": 35, "type": "corridor", "accessible": true},
+    {"from": "land_c", "to": "pharm_n", "meters": 42, "type": "corridor", "accessible": true},
+    {"from": "pharm_n", "to": "sec_entry", "meters": 7, "type": "corridor", "accessible": true},
+    {"from": "land_c", "to": "sec_entry", "meters": 35, "type": "corridor", "accessible": true},
+
+    {"from": "sec_entry", "to": "security", "meters": 42, "type": "security", "accessible": true},
+    {"from": "security", "to": "sec_exit", "meters": 21, "type": "security", "accessible": true},
+    {"from": "sec_exit", "to": "skycourt", "meters": 21, "type": "corridor", "accessible": true},
+
+    {"from": "skycourt", "to": "sky_west", "meters": 56, "type": "corridor", "accessible": true},
+    {"from": "skycourt", "to": "sky_east", "meters": 56, "type": "corridor", "accessible": true},
+
+    {"from": "sky_west", "to": "pa1", "meters": 21, "type": "corridor", "accessible": true},
+    {"from": "pa1", "to": "pa2", "meters": 49, "type": "corridor", "accessible": true},
+    {"from": "pa2", "to": "pa3", "meters": 49, "type": "corridor", "accessible": true},
+    {"from": "pa3", "to": "gate_a1", "meters": 32, "type": "corridor", "accessible": true},
+    {"from": "pa2", "to": "gate_a2", "meters": 34, "type": "corridor", "accessible": true},
+    {"from": "pa2", "to": "gate_a3", "meters": 38, "type": "corridor", "accessible": true},
+    {"from": "pa1", "to": "gate_a4", "meters": 39, "type": "corridor", "accessible": true},
+
+    {"from": "sky_east", "to": "passport", "meters": 18, "type": "passport", "accessible": true},
+    {"from": "passport", "to": "pb1", "meters": 34, "type": "corridor", "accessible": true},
+    {"from": "pb1", "to": "pb2", "meters": 53, "type": "corridor", "accessible": true},
+    {"from": "pb1", "to": "gate_b2", "meters": 38, "type": "corridor", "accessible": true},
+    {"from": "pb2", "to": "gate_b3", "meters": 32, "type": "corridor", "accessible": true},
+    {"from": "pb2", "to": "gate_b4", "meters": 50, "type": "corridor", "accessible": true},
+
+    {"from": "sky_west", "to": "lift1", "meters": 35, "type": "corridor", "accessible": true},
+    {"from": "lift1", "to": "mz_lift", "meters": 0, "type": "lift", "accessible": true, "floor_change": true},
+    {"from": "mz_lift", "to": "mz_food", "meters": 66, "type": "corridor", "accessible": true},
+
+    {"from": "sky_east", "to": "esc1", "meters": 35, "type": "corridor", "accessible": true},
+    {"from": "esc1", "to": "mz_esc", "meters": 0, "type": "escalator", "accessible": false, "floor_change": true},
+    {"from": "mz_esc", "to": "mz_food", "meters": 66, "type": "corridor", "accessible": true},
+
+    {"from": "sky_east", "to": "mz_esc", "meters": 0, "type": "stairs", "accessible": false, "floor_change": true},
+
+    {"from": "arr_bag", "to": "arr_hall", "meters": 70, "type": "corridor", "accessible": true},
+    {"from": "arr_hall", "to": "arr_exit", "meters": 46, "type": "corridor", "accessible": true},
+
+    {"from": "land_c", "to": "arr_hall", "meters": 0, "type": "lift", "accessible": true, "floor_change": true}
+  ]
+}

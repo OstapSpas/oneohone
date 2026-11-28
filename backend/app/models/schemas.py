@@ -18,6 +18,12 @@ class Ticket(BaseModel):
     model_config = {"populate_by_name": True}
 
 
+class TicketParseRaw(BaseModel):
+    """Фолбек: фронт прислав сирий BCBP-рядок замість файлу."""
+
+    raw: str
+
+
 class FlightStatus(BaseModel):
     flight_iata: str
     status: Literal["scheduled", "boarding", "delayed", "cancelled", "departed"]
@@ -30,6 +36,100 @@ class FlightStatus(BaseModel):
     distance_km: Optional[float] = None
     source: str
     updated_at: str
+
+
+class DemoFlightRequest(BaseModel):
+    """`POST /api/demo/flight` — перемикач стану рейсу для live demo."""
+
+    flight_iata: str
+    status: Literal["scheduled", "boarding", "delayed", "cancelled", "departed"]
+    delay_min: Optional[int] = None
+    gate: Optional[str] = None
+    terminal: Optional[str] = None
+    scheduled_dep: Optional[str] = None
+
+
+# --- Карта / місця / маршрути -----------------------------------------
+
+PlaceCategory = Literal[
+    "food", "cafe", "toilet", "pharmacy", "gate", "info", "prm_assist", "atm",
+    "shop", "lounge", "seating", "security", "passport", "exit",
+    "luggage_storage", "medical",
+]
+Zone = Literal["landside", "airside_schengen", "airside_non_schengen"]
+
+
+class Place(BaseModel):
+    id: str
+    name: str
+    category: PlaceCategory
+    node_id: str
+    x: float
+    y: float
+    floor: int = 1
+    zone: Zone = "airside_schengen"
+    hours: Optional[str] = None
+    accessible: Optional[bool] = None
+    source: str = "manual"
+    description: Optional[str] = None
+
+
+class PathPoint(BaseModel):
+    x: float
+    y: float
+    floor: int
+
+
+class Route(BaseModel):
+    from_node: str
+    to_node: str
+    path: list[PathPoint] = []
+    distance_m: float = 0.0
+    minutes: float = 0.0
+    steps: list[str] = []
+    accessible: bool = False
+
+
+class Hotel(BaseModel):
+    name: str
+    lat: float
+    lon: float
+    distance_km: float
+    url: Optional[str] = None
+    address: Optional[str] = None
+
+
+class Health(BaseModel):
+    status: str = "ok"
+    mode: str = "mock"
+    places: int = 0
+    nodes: int = 0
+    edges: int = 0
+
+
+# --- F9 (бонус) Транспорт ---------------------------------------------
+
+class TransitStop(BaseModel):
+    name: str
+    lat: float
+    lon: float
+    distance_km: float
+    next_departures: list[str] = []
+
+
+class TransitOption(BaseModel):
+    mode: Literal["bus", "taxi"]
+    title: str
+    description: str
+    price_huf: Optional[int] = None
+    duration_min: Optional[int] = None
+    nearest_stop: Optional[TransitStop] = None
+    url: Optional[str] = None
+
+
+class TransitResponse(BaseModel):
+    options: list[TransitOption] = []
+    updated_at: str = ""
 
 
 # --- AI ---------------------------------------------------------------

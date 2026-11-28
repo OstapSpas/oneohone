@@ -1,0 +1,51 @@
+{
+  "_comment": "Вузли графа проходів Terminals 2A/2B + SkyCourt. Координати — пікселі на плані (1600x1100). Це стартовий набір: Front 2 замінить/уточнить своєю розміткою, контракт не зміниться.",
+  "meta": {
+    "plan_width": 1600,
+    "plan_height": 1100,
+    "meters_per_pixel": 0.35,
+    "note": "floor 0 = arrivals, 1 = departures, 2 = mezzanine"
+  },
+  "nodes": [
+    {"id": "entry_a",    "x": 450,  "y": 900, "floor": 1, "zone": "landside",              "label": "Вхід 2A / Check-in"},
+    {"id": "entry_b",    "x": 1150, "y": 900, "floor": 1, "zone": "landside",              "label": "Вхід 2B / Check-in"},
+    {"id": "land_a",     "x": 450,  "y": 720, "floor": 1, "zone": "landside",              "label": "Конкорс 2A"},
+    {"id": "land_c",     "x": 800,  "y": 720, "floor": 1, "zone": "landside",              "label": "Центральний конкорс"},
+    {"id": "land_b",     "x": 1150, "y": 720, "floor": 1, "zone": "landside",              "label": "Конкорс 2B"},
+    {"id": "lug_n",      "x": 330,  "y": 780, "floor": 1, "zone": "landside",              "label": "Камера схову"},
+    {"id": "toilet_l1",  "x": 450,  "y": 620, "floor": 1, "zone": "landside",              "label": "Туалети (landside)"},
+    {"id": "pharm_n",    "x": 800,  "y": 600, "floor": 1, "zone": "landside",              "label": "Аптека"},
+    {"id": "sec_entry",  "x": 800,  "y": 620, "floor": 1, "zone": "landside",              "label": "Перед контролем безпеки"},
+    {"id": "security",   "x": 800,  "y": 500, "floor": 1, "zone": "landside",              "label": "Контроль безпеки"},
+    {"id": "sec_exit",   "x": 800,  "y": 440, "floor": 1, "zone": "airside_schengen",      "label": "Після безпеки"},
+
+    {"id": "skycourt",   "x": 800,  "y": 380, "floor": 1, "zone": "airside_schengen",      "label": "SkyCourt атріум"},
+    {"id": "sky_west",   "x": 640,  "y": 380, "floor": 1, "zone": "airside_schengen",      "label": "SkyCourt захід"},
+    {"id": "sky_east",   "x": 960,  "y": 380, "floor": 1, "zone": "airside_schengen",      "label": "SkyCourt схід"},
+
+    {"id": "pa1",        "x": 640,  "y": 320, "floor": 1, "zone": "airside_schengen",      "label": "Pier A — початок"},
+    {"id": "pa2",        "x": 500,  "y": 300, "floor": 1, "zone": "airside_schengen",      "label": "Pier A — середина"},
+    {"id": "pa3",        "x": 360,  "y": 300, "floor": 1, "zone": "airside_schengen",      "label": "Pier A — кінець"},
+    {"id": "gate_a1",    "x": 360,  "y": 210, "floor": 1, "zone": "airside_schengen",      "label": "Gate A1"},
+    {"id": "gate_a2",    "x": 460,  "y": 210, "floor": 1, "zone": "airside_schengen",      "label": "Gate A2"},
+    {"id": "gate_a3",    "x": 560,  "y": 210, "floor": 1, "zone": "airside_schengen",      "label": "Gate A3"},
+    {"id": "gate_a4",    "x": 660,  "y": 210, "floor": 1, "zone": "airside_schengen",      "label": "Gate A4"},
+
+    {"id": "passport",   "x": 1010, "y": 380, "floor": 1, "zone": "airside_non_schengen",  "label": "Паспортний контроль (не-Шенген)"},
+    {"id": "pb1",        "x": 1100, "y": 340, "floor": 1, "zone": "airside_non_schengen",  "label": "Pier B — початок"},
+    {"id": "pb2",        "x": 1250, "y": 340, "floor": 1, "zone": "airside_non_schengen",  "label": "Pier B — середина"},
+    {"id": "gate_b2",    "x": 1160, "y": 250, "floor": 1, "zone": "airside_non_schengen",  "label": "Gate B2"},
+    {"id": "gate_b3",    "x": 1260, "y": 250, "floor": 1, "zone": "airside_non_schengen",  "label": "Gate B3"},
+    {"id": "gate_b4",    "x": 1360, "y": 250, "floor": 1, "zone": "airside_non_schengen",  "label": "Gate B4"},
+
+    {"id": "lift1",      "x": 700,  "y": 460, "floor": 1, "zone": "airside_schengen",      "label": "Ліфт на мезонін"},
+    {"id": "esc1",       "x": 900,  "y": 460, "floor": 1, "zone": "airside_schengen",      "label": "Ескалатор на мезонін"},
+    {"id": "mz_lift",    "x": 700,  "y": 460, "floor": 2, "zone": "airside_schengen",      "label": "Мезонін (ліфт)"},
+    {"id": "mz_esc",     "x": 900,  "y": 460, "floor": 2, "zone": "airside_schengen",      "label": "Мезонін (ескалатор)"},
+    {"id": "mz_food",    "x": 800,  "y": 300, "floor": 2, "zone": "airside_schengen",      "label": "Мезонін — фуд-корт"},
+
+    {"id": "arr_bag",    "x": 600,  "y": 900, "floor": 0, "zone": "landside",              "label": "Видача багажу"},
+    {"id": "arr_hall",   "x": 800,  "y": 900, "floor": 0, "zone": "landside",              "label": "Зал прибуття"},
+    {"id": "arr_exit",   "x": 800,  "y": 1020,"floor": 0, "zone": "landside",              "label": "Вихід до транспорту"}
+  ]
+}
