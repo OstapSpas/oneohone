@@ -231,7 +231,7 @@ export function OnTimeView({ ticket, flight, onClose }: OnTimeViewProps) {
       <View className="flex-row items-center gap-4 px-5 pb-3 pt-3.5">
         <View>
           <TicketFieldLabel title="Gate" />
-          <GateBox gate={gate ?? "—"} large pulse={phase === "gate"} />
+          <GateBox gate={gate ?? "—"} large pulse={phase === "gate"} onPress={openGateRoute} />
         </View>
         <View className="flex-1">
           <TicketFieldLabel title="Boarding" />
@@ -261,7 +261,13 @@ export function OnTimeView({ ticket, flight, onClose }: OnTimeViewProps) {
         {flight ? <SourceLine source={flight.source} updatedAt={flight.updated_at} /> : null}
       </FadeInUp>
       <FadeInUp index={3} className="mt-3.5">
-        <WayToPlane flight={flight} phase={phase} minutesToBoarding={minutesToBoarding} minutesToGate={minutesToGate} />
+        <WayToPlane
+          flight={flight}
+          phase={phase}
+          minutesToBoarding={minutesToBoarding}
+          minutesToGate={minutesToGate}
+          onGatePress={openGateRoute}
+        />
       </FadeInUp>
       <MainAction
         phase={phase}

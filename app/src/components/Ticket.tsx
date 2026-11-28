@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { DashedLine } from "@/components/DashedLine";
+import { Icon } from "@/components/Icon";
 import { MonoLabel } from "@/components/MonoLabel";
 import { Ping } from "@/components/Ping";
 
@@ -77,11 +78,27 @@ interface GateBoxProps {
   gate: string;
   large?: boolean;
   pulse?: boolean;
+  onPress?: () => void;
 }
 
-export function GateBox({ gate, large = false, pulse = false }: GateBoxProps) {
+export function GateBox({ gate, large = false, pulse = false, onPress }: GateBoxProps) {
   const boxClass = large ? "mt-1 h-[42px] px-3.5" : "mt-1 py-0.5 px-2.5";
   const textClass = large ? "text-[26px]" : "text-[22px]";
+  if (onPress) {
+    const pressableBoxClass = large ? "mt-1 h-[42px] pl-3.5 pr-2.5" : "mt-1 py-0.5 pl-2.5 pr-1.5";
+    return (
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`Route to gate ${gate}`}
+        className={`flex-row items-center gap-1.5 self-start rounded-[10px] bg-gate active:opacity-80 ${pressableBoxClass}`}
+      >
+        {pulse ? <GateRing /> : null}
+        <Text className={`font-inter-extrabold tracking-[-0.5px] text-ink ${textClass}`}>{gate}</Text>
+        <Icon name="chevronRight" color="ink" size={14} strokeWidth={3} />
+      </Pressable>
+    );
+  }
   return (
     <View className={`flex-row items-center self-start rounded-[10px] bg-gate ${boxClass}`}>
       {pulse ? <GateRing /> : null}

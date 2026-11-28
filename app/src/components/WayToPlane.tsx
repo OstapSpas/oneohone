@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Animated, Text, View } from "react-native";
+import { Animated, Pressable, Text, View } from "react-native";
 
 import { EASE_OUT } from "@/animation";
 import { Icon, type IconName } from "@/components/Icon";
@@ -69,17 +69,36 @@ function StepCircle({ state, icon }: { state: StepState; icon: IconName }) {
   );
 }
 
-function StepColumn({ step, state }: { step: Step; state: StepState }) {
+interface StepColumnProps {
+  step: Step;
+  state: StepState;
+  onPress?: () => void;
+}
+
+function StepColumn({ step, state, onPress }: StepColumnProps) {
   const labelClass = state === "current" ? "font-inter-bold text-blue" : "font-inter-semibold text-ink";
   const detailClass = state === "current" ? "text-blue" : "text-muted";
   const detail = state === "done" ? "Done" : step.detail;
-  return (
-    <View className="flex-1 items-center gap-1.5">
+  const content = (
+    <>
       <StepCircle state={state} icon={step.icon} />
       <Text className={`text-[12px] ${labelClass}`}>{step.label}</Text>
       <Text className={`font-mono-medium text-[10px] uppercase ${detailClass}`}>{detail}</Text>
-    </View>
+    </>
   );
+  if (onPress) {
+    return (
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`Route to ${step.label}`}
+        className="-my-1 flex-1 items-center gap-1.5 rounded-[14px] py-1 active:bg-bg"
+      >
+        {content}
+      </Pressable>
+    );
+  }
+  return <View className="flex-1 items-center gap-1.5">{content}</View>;
 }
 
 function boardingText(phase: BoardingPhase, minutes: number | null): string {
@@ -100,9 +119,12 @@ interface WayToPlaneProps {
   phase: BoardingPhase;
   minutesToBoarding: number | null;
   minutesToGate: number | null;
+  onGatePress: () => void;
 }
 
-export function WayToPlane({ flight, phase, minutesToBoarding, minutesToGate }: WayToPlaneProps) {
+const GATE_STEP_INDEX = 2;
+
+export function WayToPlane({ flight, phase, minutesToBoarding, minutesToGate, onGatePress }: WayToPlaneProps) {
   const fill = useRef(new Animated.Value(0)).current;
   const gate = flight?.gate ?? null;
   const currentIndex = CURRENT_STEP[phase];
@@ -140,7 +162,12 @@ export function WayToPlane({ flight, phase, minutesToBoarding, minutesToGate }: 
           <Animated.View className="h-[3px] rounded-full bg-blue" style={{ width: fillWidth }} />
         </View>
         {steps.map((step, index) => (
-          <StepColumn key={step.label} step={step} state={stepStateFor(index, currentIndex)} />
+          <StepColumn
+            key={step.label}
+            step={step}
+            state={stepStateFor(index, currentIndex)}
+            onPress={index === GATE_STEP_INDEX ? onGatePress : undefined}
+          />
         ))}
       </View>
     </View>
