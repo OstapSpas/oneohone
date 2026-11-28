@@ -1,68 +1,53 @@
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Animated, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Animated, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { getPlaces, getRoute } from "@/api";
 import { EASE_OUT } from "@/animation";
 import colors from "@/colors";
-import { Button } from "@/components/Button";
+import { CategoryPicker } from "@/components/CategoryPicker";
 import { FadeInUp } from "@/components/FadeInUp";
+import { FilterChips } from "@/components/FilterChips";
 import { Icon } from "@/components/Icon";
 import { LanguagePill } from "@/components/LanguagePill";
-import { MiniMapCard } from "@/components/MiniMapCard";
 import { MonoLabel } from "@/components/MonoLabel";
-import { categoryLook, PlaceRow } from "@/components/PlaceRow";
+import { PlaceSectionRow } from "@/components/PlaceSectionRow";
+import { RouteRow } from "@/components/RouteRow";
+import { SearchBar } from "@/components/SearchBar";
 import { minutesUntil, shortDuration, timeOf } from "@/format";
+import { loadPlaceItems, type PlaceItem } from "@/places";
+import { buildSections, findPlaces, type CategoryChoice, type FilterId, type SectionId } from "@/placeSections";
 import { useStore } from "@/store";
-import type { Place, PlaceCategory } from "@/types";
+import type { Place } from "@/types";
+import { useNow } from "@/useNow";
 
 const DEFAULT_START_NODE = "skycourt";
 const DEFAULT_START_NAME = "SkyCourt";
-const FOOD_CATEGORIES: PlaceCategory[] = ["food", "cafe"];
-const PLACES_TO_SHOW = 3;
 const BUFFER_MIN = 15;
-
-interface Service {
-  label: string;
-  categories: PlaceCategory[];
-}
-
-const SERVICES: Service[] = [
-  { label: "Assistance", categories: ["prm_assist"] },
-  { label: "Food", categories: ["food", "cafe"] },
-  { label: "Pharmacy", categories: ["pharmacy"] },
-  { label: "Toilets", categories: ["toilet"] },
-  { label: "Luggage", categories: ["luggage_storage"] },
-];
-
-interface NearbyPlace {
-  place: Place;
-  minutes: number;
-}
 
 interface TimeBudget {
   title: string;
-  advice: string;
   eat: number;
   walk: number;
 }
 
 function timeBudget(minutesToBoarding: number | null, walk: number): TimeBudget {
   if (minutesToBoarding === null) {
-    return { title: "Boarding time not set", advice: "check the screens", eat: 0, walk };
+    return { title: "Boarding time not set", eat: 0, walk };
   }
   if (minutesToBoarding <= 0) {
-    return { title: "Boarding now", advice: "head to your gate", eat: 0, walk };
+    return { title: "Boarding now", eat: 0, walk };
   }
   const free = minutesToBoarding - walk - BUFFER_MIN;
-  let advice = "head to your gate";
-  if (free >= 30) {
-    advice = "time to eat";
-  } else if (free > 0) {
-    advice = "grab something quick";
+  return { title: `You have ${shortDuration(minutesToBoarding)}`, eat: Math.max(free, 0), walk };
+}
+
+function defaultFilters(needsStepFree: boolean): FilterId[] {
+  if (needsStepFree) {
+    return ["open", "fits", "step"];
   }
-  return { title: `You have ${shortDuration(minutesToBoarding)}`, advice, eat: Math.max(free, 0), walk };
+  return ["open", "fits"];
 }
 
 function locationText(places: Place[], node: string): string {
@@ -74,17 +59,6 @@ function locationText(places: Place[], node: string): string {
     return `${DEFAULT_START_NAME} · Level 1`;
   }
   return `${placeAtNode.name} · Level ${placeAtNode.floor}`;
-}
-
-async function loadNearbyFood(places: Place[], startNode: string, accessible: boolean): Promise<NearbyPlace[]> {
-  const foodPlaces = places.filter((place) => FOOD_CATEGORIES.includes(place.category));
-  const nearby: NearbyPlace[] = [];
-  for (const place of foodPlaces) {
-    const route = await getRoute(startNode, place.id, accessible);
-    nearby.push({ place, minutes: route.minutes });
-  }
-  nearby.sort((a, b) => a.minutes - b.minutes);
-  return nearby.slice(0, PLACES_TO_SHOW);
 }
 
 function BudgetBar({ budget }: { budget: TimeBudget }) {
@@ -112,99 +86,124 @@ function BudgetBar({ budget }: { budget: TimeBudget }) {
   );
 }
 
-function ServiceTile({ service, onPress }: { service: Service; onPress: () => void }) {
-  const look = categoryLook(service.categories[0]);
-  const isToilet = service.categories[0] === "toilet";
+function EmptyPlaces({ onClear }: { onClear: () => void }) {
   return (
-    <Button variant="white" width={78} height={86} radius={20} oneLayer onPress={onPress} accessibilityLabel={service.label}>
-      <View className="flex-1 items-center justify-center gap-[7px]">
-        <View className={`h-[38px] w-[38px] items-center justify-center rounded-[13px] ${look.boxClass}`}>
-          {isToilet ? <Text className="font-mono text-[12px] text-blue">WC</Text> : <Icon name={look.icon} color={look.color} size={20} />}
-        </View>
-        <Text className="font-inter-semibold text-[12px] text-ink">{service.label}</Text>
-      </View>
-    </Button>
+    <View className="mt-[22px] items-center gap-1.5 py-6">
+      <Text className="font-inter-bold text-[16px] text-ink">Nothing fits right now</Text>
+      <Pressable onPress={onClear} accessibilityRole="button" className="px-3 py-1.5 active:opacity-60">
+        <Text className="font-inter-bold text-[14px] text-blue">Clear filters</Text>
+      </Pressable>
+    </View>
   );
 }
 
 export default function NextScreen() {
   const insets = useSafeAreaInsets();
+  const now = useNow();
   const ticket = useStore((state) => state.ticket);
   const flight = useStore((state) => state.flight);
   const needs = useStore((state) => state.needs);
   const locationNode = useStore((state) => state.locationNode);
 
-  const [places, setPlaces] = useState<Place[]>([]);
-  const [nearby, setNearby] = useState<NearbyPlace[]>([]);
+  const needsStepFree = needs.includes("wheelchair");
+  const startNode = locationNode ?? DEFAULT_START_NODE;
+  const gate = flight?.gate ?? null;
+
+  const [rawPlaces, setRawPlaces] = useState<Place[]>([]);
+  const [placeItems, setPlaceItems] = useState<PlaceItem[]>([]);
   const [minutesToGate, setMinutesToGate] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<CategoryChoice>("all");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filters, setFilters] = useState<FilterId[]>(() => defaultFilters(needsStepFree));
 
-  const startNode = locationNode ?? DEFAULT_START_NODE;
-  const accessible = needs.includes("wheelchair");
-  const gate = flight?.gate ?? null;
+  useEffect(() => {
+    getPlaces()
+      .then(setRawPlaces)
+      .catch(() => setRawPlaces([]));
+  }, []);
 
   useEffect(() => {
     setLoading(true);
-    getPlaces()
-      .then(async (allPlaces) => {
-        setPlaces(allPlaces);
-        setNearby(await loadNearbyFood(allPlaces, startNode, accessible));
-      })
-      .catch(() => setNearby([]))
+    loadPlaceItems(startNode, needsStepFree)
+      .then(setPlaceItems)
+      .catch(() => setPlaceItems([]))
       .finally(() => setLoading(false));
-  }, [startNode, accessible]);
+  }, [startNode, needsStepFree]);
 
   useEffect(() => {
     if (!gate) {
       setMinutesToGate(null);
       return;
     }
-    getRoute(startNode, `gate_${gate.toLowerCase()}`, accessible)
+    getRoute(startNode, `gate_${gate.toLowerCase()}`, needsStepFree)
       .then((route) => setMinutesToGate(Math.round(route.minutes)))
       .catch(() => setMinutesToGate(null));
-  }, [startNode, gate, accessible]);
+  }, [startNode, gate, needsStepFree]);
 
-  function showPlacesOnMap(ids: string[]) {
-    router.navigate({ pathname: "/map", params: { places: ids.join(",") } });
+  function toggleFilter(id: FilterId) {
+    if (filters.includes(id)) {
+      setFilters(filters.filter((filter) => filter !== id));
+    } else {
+      setFilters([...filters, id]);
+    }
   }
 
-  function openService(service: Service) {
-    const ids = places.filter((place) => service.categories.includes(place.category)).map((place) => place.id);
-    showPlacesOnMap(ids);
+  function clearFilters() {
+    setFilters([]);
+    setQuery("");
+    setCategory("all");
+  }
+
+  function openPlace(placeId: string) {
+    router.navigate({ pathname: "/map", params: { routeTo: placeId } });
+  }
+
+  function openSection(sectionId: SectionId, freeMinutes: number) {
+    router.push({
+      pathname: "/places",
+      params: { section: sectionId, query, category, filters: filters.join(","), free: String(freeMinutes) },
+    });
   }
 
   if (!ticket) {
     return null;
   }
 
-  const budget = timeBudget(minutesUntil(flight?.boarding_start), minutesToGate ?? 0);
+  const minutesToBoarding = minutesUntil(flight?.boarding_start, now);
+  const budget = timeBudget(minutesToBoarding, minutesToGate ?? 0);
+  const showBar = minutesToBoarding !== null && minutesToBoarding > 0;
   const subtitleParts = [`Boarding ${timeOf(flight?.boarding_start)}`];
   if (gate) {
     subtitleParts.push(`Gate ${gate}`);
   }
-  subtitleParts.push(budget.advice);
-  const showBar = minutesUntil(flight?.boarding_start) !== null && budget.title !== "Boarding now";
+
+  const found = findPlaces(placeItems, { query, category, filters, freeMinutes: budget.eat, now });
+  const sections = buildSections(found, gate, needsStepFree).filter((section) => section.items.length > 0);
 
   return (
     <ScrollView
       className="flex-1 bg-bg"
       contentContainerClassName="px-5"
       contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: 24 }}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
     >
       <FadeInUp index={0} className="flex-row items-center justify-between">
         <View className="h-9 flex-row items-center gap-[7px] rounded-full border border-line bg-card pl-2.5 pr-3">
           <Icon name="pin" color="blue" size={16} />
           <MonoLabel colorClass="text-ink" sizeClass="text-[11px] tracking-[1px]">
-            {locationText(places, startNode)}
+            {locationText(rawPlaces, startNode)}
           </MonoLabel>
           <Icon name="chevronDown" color="muted" size={12} strokeWidth={2.5} />
         </View>
         <LanguagePill />
       </FadeInUp>
 
-      <FadeInUp index={1} className="mt-[18px]">
-        <Text className="font-inter-extrabold text-[32px] leading-[34px] tracking-[-0.8px] text-ink">{budget.title}</Text>
-        <Text className="mt-1.5 font-inter text-[15px] text-text2">{subtitleParts.join(" · ")}</Text>
+      <FadeInUp index={1} className="mt-4">
+        <Text className="font-inter-extrabold text-[30px] leading-[32px] tracking-[-0.8px] text-ink">{budget.title}</Text>
+        <Text className="mt-[5px] font-inter text-[15px] text-text2">{subtitleParts.join(" · ")}</Text>
       </FadeInUp>
 
       {showBar ? (
@@ -213,46 +212,41 @@ export default function NextScreen() {
         </FadeInUp>
       ) : null}
 
-      <FadeInUp index={3} className="mt-3.5">
-        <MiniMapCard gate={gate} minutesToGate={minutesToGate} stepFree={accessible} onPress={() => router.navigate("/map")} />
+      {gate ? (
+        <FadeInUp index={2} className="mt-3">
+          <RouteRow gate={gate} minutes={minutesToGate} viaLift={needsStepFree} onPress={() => router.navigate("/map")} />
+        </FadeInUp>
+      ) : null}
+
+      <FadeInUp index={3} className="mt-4">
+        <SearchBar
+          query={query}
+          onChangeQuery={setQuery}
+          filtersOpen={filtersOpen}
+          onToggleFilters={() => setFiltersOpen(!filtersOpen)}
+        />
+        {filtersOpen ? <FilterChips active={filters} onToggle={toggleFilter} /> : null}
       </FadeInUp>
 
-      <FadeInUp index={4} className="mt-[18px]">
-        <MonoLabel>Services</MonoLabel>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-5 mt-2.5" contentContainerClassName="gap-2.5 px-5">
-          {SERVICES.map((service) => (
-            <ServiceTile key={service.label} service={service} onPress={() => openService(service)} />
-          ))}
-        </ScrollView>
+      <FadeInUp index={4} className="mt-3">
+        <CategoryPicker selected={category} onSelect={setCategory} />
       </FadeInUp>
 
-      <FadeInUp index={5} className="mt-2">
-        <View className="flex-row items-baseline justify-between">
-          <MonoLabel>Near you</MonoLabel>
-          <Text
-            onPress={() => showPlacesOnMap(nearby.map((item) => item.place.id))}
-            className="font-inter-bold text-[13px] text-blue"
-            suppressHighlighting
-          >
-            See all
-          </Text>
-        </View>
-        {loading ? (
-          <ActivityIndicator className="my-6" color={colors.blue} />
-        ) : (
-          <View className="mt-2.5 gap-2">
-            {nearby.map((item) => (
-              <PlaceRow
-                key={item.place.id}
-                place={item.place}
-                minutes={item.minutes}
-                onPress={() => router.navigate({ pathname: "/map", params: { routeTo: item.place.id } })}
+      {loading ? <ActivityIndicator className="my-8" color={colors.blue} /> : null}
+
+      {!loading && sections.length === 0 ? <EmptyPlaces onClear={clearFilters} /> : null}
+
+      {!loading
+        ? sections.map((section, position) => (
+            <FadeInUp key={section.id} index={5 + position} className="mt-[22px]">
+              <PlaceSectionRow
+                section={section}
+                onSeeAll={() => openSection(section.id, budget.eat)}
+                onOpenPlace={openPlace}
               />
-            ))}
-            {nearby.length === 0 ? <Text className="font-inter text-[14px] text-muted">No places found nearby.</Text> : null}
-          </View>
-        )}
-      </FadeInUp>
+            </FadeInUp>
+          ))
+        : null}
     </ScrollView>
   );
 }
