@@ -52,11 +52,18 @@ def origin(name: str) -> str:
 
 # ---------------------------------------------------------------- flights
 
-def get_flight(flight_iata: str, date: str | None = None) -> dict | None:
+def get_flight(flight_iata: str, date: str | None = None, *, ticket: dict | None = None) -> dict | None:
+    """Flight status. With the passenger's ticket for the same flight, its date and route
+    (from/to) are used, so the AI sees the same flight as the app, not an invented route."""
+    origin = dest = None
+    t = ticket or {}
+    if (t.get("flight_iata") or "").upper() == (flight_iata or "").upper():
+        date = date or t.get("date") or None
+        origin, dest = t.get("from") or None, t.get("to") or None
     if not HAVE_BACKEND:
         return mocks.get_flight(flight_iata, date)
     try:
-        return _plain(_run_async(_flights.get_flight, flight_iata, date))
+        return _plain(_run_async(_flights.get_flight, flight_iata, date, origin, dest))
     except Exception as e:  # noqa: BLE001
         log.warning("get_flight(%s) failed: %s", flight_iata, e)
         return None
@@ -130,6 +137,14 @@ def get_place(place_id: str) -> dict | None:
         return mocks.get_place(place_id)
     p = _data.place_index().get(place_id)
     return _place_view(p) if p else None
+
+
+def airport_name(iata: str) -> str | None:
+    """'Lisbon Humberto Delgado' for 'LIS' (data/airports.json); None if unknown."""
+    if not HAVE_BACKEND or not iata:
+        return None
+    a = _data.airport(iata)
+    return a.get("name") if a else None
 
 
 def info_place_id() -> str:

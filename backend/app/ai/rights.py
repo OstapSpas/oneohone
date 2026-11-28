@@ -238,10 +238,10 @@ def assess(flight: dict, *, from_iata: str | None = None, to_iata: str | None = 
 
 def get_rights(flight_iata: str, *, ticket: dict | None = None, flight: dict | None = None,
                notice_days: int | None = None, prm: bool = False, lang: str = "en") -> RightsResponse:
-    f = back.get_flight(flight_iata) or flight
+    t = ticket or {}
+    f = back.get_flight(flight_iata, ticket={"flight_iata": flight_iata, **t} if t else None) or flight
     if not f:
         raise FlightNotFound(flight_iata)
-    t = ticket or {}
     resp = assess(f, from_iata=t.get("from"), to_iata=t.get("to"), airline_iata=t.get("airline_iata"),
                   notice_days=notice_days, prm=prm)
     return localize(resp, lang)

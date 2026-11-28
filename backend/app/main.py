@@ -36,6 +36,8 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s %(levelname)s %(name)s: %(message)s",
 )
+# httpx на INFO пише повний URL запиту, а AviationStack приймає ключ у query (?access_key=)
+logging.getLogger("httpx").setLevel(logging.WARNING)
 log = logging.getLogger("bud")
 
 

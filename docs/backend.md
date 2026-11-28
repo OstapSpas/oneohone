@@ -79,7 +79,7 @@ docker run -p 8000:8000 -e FLIGHT_MODE=mock bud-buddy-api
 ```
 
 `render.yaml` описує web-сервіс (Docker, health check `/health`). Ключі
-`AERODATABOX_KEY` / `GEMINI_API_KEY` задаються в дашборді, не в репозиторії.
+`AERODATABOX_KEY`, `AVIATIONSTACK_KEY`, `LLM_API_KEY`, `LLM_BASE_URL` задаються в дашборді, не в репозиторії.
 
 
 ## Ендпоінти

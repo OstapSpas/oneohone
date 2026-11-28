@@ -6,14 +6,24 @@ import logging
 from fastapi import APIRouter, HTTPException, Request, UploadFile
 
 from app.models.schemas import Ticket, TicketParseRaw
-from app.services import bcbp
+from app.services import bcbp, flights
 
 log = logging.getLogger("ticket")
 router = APIRouter(prefix="/api/ticket", tags=["ticket"])
 
 
+def _remember(ticket: Ticket) -> Ticket:
+    """Маршрут із квитка стає маршрутом рейсу для /api/flight, AI і rights."""
+    flights.remember_route(ticket.flight_iata, ticket.from_, ticket.to)
+    return ticket
+
+
 @router.post("/parse", response_model=Ticket, response_model_by_alias=True)
 async def parse_ticket(request: Request) -> Ticket:
+    return _remember(await _parse_ticket(request))
+
+
+async def _parse_ticket(request: Request) -> Ticket:
     """Приймає АБО multipart з полем `file`, АБО JSON `{"raw": "M1..."}`.
 
     Контракт README дозволяє обидва варіанти, тому розрізняємо за Content-Type.
@@ -74,6 +84,6 @@ async def parse_ticket(request: Request) -> Ticket:
 async def parse_raw(payload: TicketParseRaw) -> Ticket:
     """Зручний alias для тестів: тіло {"raw": "M1..."} без Content-Type-магії."""
     try:
-        return bcbp.parse_bcbp(payload.raw)
+        return _remember(bcbp.parse_bcbp(payload.raw))
     except bcbp.BCBPError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from None

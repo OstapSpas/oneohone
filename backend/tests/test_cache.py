@@ -87,7 +87,7 @@ def test_answer_with_flight_times_expires_when_times_change(monkeypatch):
     from types import SimpleNamespace as NS2
     flight = {"flight_iata": "W62269", "status": "scheduled", "gate": "B3", "delay_min": 0,
               "scheduled_dep": "T1", "boarding_start": "B1"}
-    monkeypatch.setattr(back, "get_flight", lambda code, date=None: dict(flight))
+    monkeypatch.setattr(back, "get_flight", lambda code, date=None, **kw: dict(flight))
     replies = iter([
         NS2(content=None, tool_calls=[NS2(id="c1", function=NS2(name="get_flight", arguments='{"flight_iata": "W62269"}'))]),
         NS2(content=json.dumps({"answer": "Boarding B1", "source_ids": ["S1"], "confidence": "medium"}), tool_calls=None),

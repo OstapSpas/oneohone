@@ -23,8 +23,24 @@ export function isDisrupted(flight: FlightStatus | null): boolean {
   return delay >= DISRUPTION_DELAY_MIN;
 }
 
+const DEPARTED_GRACE_MIN = 15;
+
+export function hasDeparted(flight: FlightStatus | null): boolean {
+  if (!flight || flight.status === "cancelled") {
+    return false;
+  }
+  if (flight.status === "departed") {
+    return true;
+  }
+  const departure = flight.estimated_dep ?? flight.scheduled_dep;
+  if (!departure) {
+    return false;
+  }
+  return Date.now() - new Date(departure).getTime() > DEPARTED_GRACE_MIN * 60000;
+}
+
 function pickMode(atAirport: boolean, flight: FlightStatus | null): Mode {
-  if (isDisrupted(flight)) {
+  if (isDisrupted(flight) && !hasDeparted(flight)) {
     return "disruption";
   }
   if (atAirport) {
@@ -108,7 +124,7 @@ export const useStore = create<AppState>()(
         }
         set({ flightLoading: true });
         try {
-          const flight = await getFlight(ticket.flight_iata, ticket.date);
+          const flight = await getFlight(ticket.flight_iata, ticket.date, { from: ticket.from, to: ticket.to });
           set({ flight, mode: pickMode(get().atAirport, flight) });
         } finally {
           set({ flightLoading: false });

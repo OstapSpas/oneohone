@@ -5,6 +5,7 @@
 Запуск (з теки backend/):
     python tools/gen_demo_ticket.py
     python tools/gen_demo_ticket.py --flight W62269 --from BUD --to LTN --date 2026-11-28
+    python tools/gen_demo_ticket.py --flight WR2345 --from BUD --to MAD --date 2026-12-20 --out test_wr2345
 
 Виводить:
     tools/out/demo_bcbp.txt   — сирий рядок (для POST /api/ticket/parse {"raw": ...})
@@ -100,6 +101,7 @@ def main() -> None:
     parser.add_argument("--flight", default=None, help="Зручно: W62269 (перекриває carrier/flight-no)")
     parser.add_argument("--date", default="2026-11-28")
     parser.add_argument("--seat", default="012A")
+    parser.add_argument("--out", default="demo_bcbp", help="Ім'я файлів у tools/out/ (без розширення)")
     args = parser.parse_args()
 
     carrier, flight_no = args.carrier, args.flight_no
@@ -123,7 +125,7 @@ def main() -> None:
     )
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    txt_path = OUT_DIR / "demo_bcbp.txt"
+    txt_path = OUT_DIR / f"{args.out}.txt"
     txt_path.write_text(raw + "\n", encoding="utf-8")
 
     print("=" * 70)
@@ -140,7 +142,7 @@ def main() -> None:
     print()
     print(f"💾 Рядок: {txt_path}")
 
-    png_path = OUT_DIR / "demo_bcbp.png"
+    png_path = OUT_DIR / f"{args.out}.png"
     if render_pdf417(raw, png_path):
         print(f"🖼  PDF417: {png_path}")
 

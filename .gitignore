@@ -29,3 +29,6 @@ task/
 # Бекапи .env (містять ключі)
 .env.*
 !.env.example
+
+# Saved live flight data (backend/app/services/flight_store.py)
+backend/.cache/

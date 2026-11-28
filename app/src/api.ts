@@ -24,7 +24,7 @@ import type {
   Ticket,
 } from "@/types";
 
-export const USE_MOCKS = process.env.EXPO_PUBLIC_USE_MOCKS === "true";
+export const USE_MOCKS = process.env.EXPO_PUBLIC_USE_MOCKS !== "false";
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -133,11 +133,20 @@ export function parseTicketRaw(raw: string): Promise<Ticket> {
   return postJson("/api/ticket/parse-raw", { raw });
 }
 
-export function getFlight(flightIata: string, date?: string): Promise<FlightStatus> {
+export interface FlightRoute {
+  from?: string;
+  to?: string;
+}
+
+export function getFlight(flightIata: string, date?: string, route?: FlightRoute): Promise<FlightStatus> {
   if (USE_MOCKS) {
     return waitAndReturn(getMockFlight());
   }
-  return getJson(`/api/flight/${encodeURIComponent(flightIata)}`, { date });
+  return getJson(`/api/flight/${encodeURIComponent(flightIata)}`, {
+    date,
+    from: route?.from || undefined,
+    to: route?.to || undefined,
+  });
 }
 
 export function getPlaces(category?: PlaceCategory): Promise<Place[]> {
@@ -173,74 +182,6 @@ export function getRoute(from: string, to: string, accessible = false): Promise<
     return waitAndReturn(getMockRoute(to));
   }
   return getJson("/api/route", { from, to, accessible });
-}
-
-// ---------------------------------------------------------------- карта 2.5D
-// Контракт пакета аеропорту — див. backend/app/routers/airport.py (map-2.5d.md §A4).
-
-export interface AirportInfo {
-  iata: string;
-  name: string;
-  center: [number, number]; // [lon, lat]
-  zoom: number;
-  bearing?: number;
-  default_floor: number;
-  attribution?: string;
-  license?: string;
-}
-
-export function getAirportInfo(airport = "BUD"): Promise<AirportInfo> {
-  if (USE_MOCKS) {
-    return waitAndReturn({
-      iata: airport,
-      name: "Budapest Ferenc Liszt International Airport",
-      center: [19.260569, 47.433118],
-      zoom: 16.6,
-      default_floor: 1,
-    });
-  }
-  return getJson(`/api/airport/${airport}/config`);
-}
-
-export function getAirportPlaces(airport = "BUD", floor?: number): Promise<Place[]> {
-  if (USE_MOCKS) {
-    return getPlaces();
-  }
-  return getJson<{ places: Place[] }>(`/api/airport/${airport}/places`, { floor }).then(
-    (payload) => payload.places,
-  );
-}
-
-export function getAirportRoute(
-  from: string,
-  to: string,
-  accessible = false,
-  airport = "BUD",
-): Promise<Route> {
-  if (USE_MOCKS) {
-    return waitAndReturn(getMockRoute(to));
-  }
-  return getJson(`/api/airport/${airport}/route`, { src: from, dst: to, accessible });
-}
-
-export interface NearestNode {
-  node_id: string;
-  lat: number;
-  lon: number;
-  floor: number;
-  distance_m: number;
-}
-
-export function getNearestNode(
-  lat: number,
-  lon: number,
-  floor?: number,
-  airport = "BUD",
-): Promise<NearestNode> {
-  if (USE_MOCKS) {
-    return waitAndReturn({ node_id: "skycourt", lat, lon, floor: floor ?? 1, distance_m: 0 });
-  }
-  return getJson(`/api/airport/${airport}/nearest`, { lat, lon, floor });
 }
 
 export function getHotels(maxKm = 10, limit = 5): Promise<Hotel[]> {
@@ -292,17 +233,13 @@ export function findTicketByFlightNumber(flightIata: string): Promise<Ticket> {
     return waitAndReturn(ticketMock as Ticket);
   }
   return getFlight(flightIata).then((flight) => {
-    if (!flight.destination) {
-      throw new Error("Flight found, but the route is unknown. Scan or upload your boarding pass instead.");
-    }
-
     const ticket: Ticket = {
       passenger_name: "",
       pnr: "",
       flight_iata: flight.flight_iata,
       airline_iata: flight.flight_iata.slice(0, 2),
-      from: "BUD",
-      to: flight.destination,
+      from: flight.origin ?? "BUD",
+      to: flight.destination ?? "",
       date: flight.scheduled_dep.slice(0, 10),
       seat: null,
       schengen: isSchengenFlight(flight),

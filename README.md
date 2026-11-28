@@ -125,6 +125,25 @@ cd backend
 curl -X POST localhost:8000/api/ticket/parse -F file=@tools/out/demo_bcbp.png
 ```
 
+## Test flight WR2345 (no API requests)
+
+`WR2345` is an invented flight in `backend/data/test_flights.json`: **Budapest (BUD) → Madrid (MAD),
+20 Dec 2026, departure 14:30, boarding 13:55, gate A3, terminal 2A** (Schengen). It is served from that
+file in any `FLIGHT_MODE` and never requested from AeroDataBox / AviationStack, so testing costs no
+flight-API quota (the AI chat still uses LLM tokens). Type `WR2345` on onboarding, or scan its ticket:
+
+```bash
+cd backend
+./.venv/bin/python tools/gen_demo_ticket.py --flight WR2345 --from BUD --to MAD --date 2026-12-20 --out test_wr2345
+# -> tools/out/test_wr2345.png (PDF417) and .txt (raw BCBP)
+
+# switch its status like any demo flight
+curl -X POST localhost:8000/api/demo/flight -H 'Content-Type: application/json' \
+     -d '{"flight_iata":"WR2345","status":"delayed","delay_min":150}'
+```
+
+Add more stubs to `test_flights.json` the same way.
+
 ## One-command disruption for the live demo
 
 ```bash

@@ -1,0 +1,18 @@
+{
+  "_comment": "Test flights (stubs): served from this file in any FLIGHT_MODE, never requested from AeroDataBox / AviationStack, so testing costs no API quota. Invented flight — not a real schedule. Status can still be switched with POST /api/demo/flight.",
+  "flights": {
+    "WR2345": {
+      "flight_iata": "WR2345",
+      "status": "scheduled",
+      "scheduled_dep": "2026-12-20T14:30+01:00",
+      "estimated_dep": "2026-12-20T14:30+01:00",
+      "delay_min": 0,
+      "gate": "A3",
+      "terminal": "2A",
+      "boarding_start": "2026-12-20T13:55+01:00",
+      "origin": "BUD",
+      "destination": "MAD",
+      "schengen": true
+    }
+  }
+}
