@@ -98,7 +98,7 @@ function SheetContent({ ticket, onConfirm, onReject }: SheetContentProps) {
   }, [ticket.flight_iata, ticket.date]);
 
   const hasPassenger = ticket.passenger_name !== "";
-  const flightState = getFlightState(flight, null);
+  const flightState = getFlightState(flight, false);
 
   const top = (
     <>

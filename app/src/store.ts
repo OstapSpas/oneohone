@@ -89,7 +89,6 @@ interface AppState {
   flight: FlightStatus | null;
   reportedStatus: ReportedStatus | null;
   boarded: boolean | null;
-  boardingAsked: boolean;
   locationNode: string | null;
   needs: Need[];
   lang: Lang;
@@ -122,7 +121,6 @@ export const useStore = create<AppState>()(
       flight: null,
       reportedStatus: null,
       boarded: null,
-      boardingAsked: false,
       locationNode: null,
       needs: [],
       lang: "en",
@@ -146,14 +144,13 @@ export const useStore = create<AppState>()(
           flight,
           reportedStatus: null,
           boarded,
-          boardingAsked: departed,
           chat: [],
           mode: pickMode(get().atAirport, flight, boarded),
         });
       },
 
       answerBoarding: (boarded) =>
-        set({ boarded, boardingAsked: true, mode: pickMode(get().atAirport, get().flight, boarded) }),
+        set({ boarded, mode: pickMode(get().atAirport, get().flight, boarded) }),
 
       setAtAirport: (atAirport) => set({ atAirport, mode: pickMode(atAirport, get().flight, get().boarded) }),
 
@@ -187,9 +184,9 @@ export const useStore = create<AppState>()(
 
       reportFlightStatus: async (state) => {
         if (state === "on_time") {
-          set({ reportedStatus: null, boarded: null, boardingAsked: false });
+          set({ reportedStatus: null, boarded: null });
         } else if (state === "missed") {
-          set({ reportedStatus: "missed", boarded: false, boardingAsked: true });
+          set({ reportedStatus: "missed", boarded: false });
         } else {
           set({ reportedStatus: state });
         }
@@ -251,7 +248,6 @@ export const useStore = create<AppState>()(
           flight: null,
           reportedStatus: null,
           boarded: null,
-          boardingAsked: false,
           locationNode: null,
           needs: [],
           mode: "home",
@@ -265,7 +261,6 @@ export const useStore = create<AppState>()(
         ticket: state.ticket,
         atAirport: state.atAirport,
         boarded: state.boarded,
-        boardingAsked: state.boardingAsked,
         locationNode: state.locationNode,
         needs: state.needs,
         lang: state.lang,

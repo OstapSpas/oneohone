@@ -36,7 +36,11 @@ export function getFlightState(flight: FlightStatus | null, boarded: boolean | n
   if (CANCELLED_STATUSES.includes(simpleStatus(flight))) {
     return "cancelled";
   }
-  if (hasDeparted(flight) && boarded !== true) {
+  if (hasDeparted(flight)) {
+    const waitingForAnswer = boarded === null && hasJustDeparted(flight);
+    if (boarded === true || waitingForAnswer) {
+      return "on_time";
+    }
     return "missed";
   }
   const delay = minutesBetween(flight.scheduled_dep, flight.estimated_dep) ?? 0;

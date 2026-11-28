@@ -13,10 +13,10 @@ function doNothing() {}
 export function BoardedQuestionSheet() {
   const ticket = useStore((state) => state.ticket);
   const flight = useStore((state) => state.flight);
-  const boardingAsked = useStore((state) => state.boardingAsked);
+  const boarded = useStore((state) => state.boarded);
   const answerBoarding = useStore((state) => state.answerBoarding);
 
-  const visible = ticket !== null && !boardingAsked && hasJustDeparted(flight);
+  const visible = ticket !== null && boarded === null && hasJustDeparted(flight);
 
   return (
     <Overlay visible={visible} onClose={doNothing}>
