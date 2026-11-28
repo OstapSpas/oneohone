@@ -81,6 +81,26 @@ cp .env.example .env            # FLIGHT_MODE=mock by default
 ./.venv/bin/python -m uvicorn app.main:app --reload --port 8000
 ```
 
+## Run everything locally (backend + AI + app)
+
+```bash
+# 1. backend + AI  (backend/.env: LLM_API_KEY, LLM_BASE_URL; FLIGHT_MODE=mock)
+cd backend && ./run.sh                       # http://localhost:8000/docs
+
+# 2. app in the browser, against the real backend
+cd app && npm install
+EXPO_PUBLIC_USE_MOCKS=false EXPO_PUBLIC_API_URL=http://localhost:8000 npx expo start --web
+#    on a phone (Expo Go): use your laptop's LAN IP instead of localhost, same Wi-Fi
+#    EXPO_PUBLIC_API_URL=http://192.168.x.y:8000 npx expo start
+
+# 3. switch the demo flight
+curl -X POST localhost:8000/api/demo/flight -H 'Content-Type: application/json' \
+     -d '{"flight_iata":"W62269","status":"cancelled"}'
+
+# 4. AI demo checks against the running code
+cd backend && python scripts/demo_check.py
+```
+
 ## Demo boarding pass (fake — never use a real one)
 
 ```bash

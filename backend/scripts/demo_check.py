@@ -75,7 +75,7 @@ def main() -> int:
     chat("3 food near my gate (UK)", "Де поїсти біля мого гейта?", conf={"medium"}, action="show_places")
 
     # 4. where am I? (photo)
-    for photo, expect in [("26_skycourt_direction.jpg", "skycourt"), ("11_gate_a3_screen.jpg", "gate_A3")]:
+    for photo, expect in [("26_skycourt_direction.jpg", "skycourt"), ("11_gate_a3_screen.jpg", "gate_a3")]:
         t0 = time.time()
         r = client.post("/api/locate", files={"file": (photo, (PHOTOS / photo).read_bytes(), "image/jpeg")}).json()
         check(f"4 where am I: {photo}", r["node_id"] == expect, f"{r['node_id']} [{r['confidence']}] “{r['read_text'][:50]}”", t0)

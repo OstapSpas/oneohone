@@ -85,6 +85,18 @@ def distance_km(from_iata: str, to_iata: str) -> float | None:
 
 # ---------------------------------------------------------------- places / routes
 
+def resolve_node(ref: str | None) -> str | None:
+    """Node id from what the model / app passes: 'gate_a1', 'A1', 'Gate A1', a place id..."""
+    if not ref or not HAVE_BACKEND:
+        return ref
+    ref = ref.strip()
+    for cand in (ref, ref.lower(), "gate_" + ref.lower().replace("gate", "").replace(" ", "")):
+        node = _graph.resolve_point(cand)
+        if node:
+            return node
+    return None
+
+
 def _place_view(p: dict) -> dict:
     hours = p.get("hours")
     return {
@@ -107,7 +119,7 @@ def find_places(category: str | None = None, near_node: str | None = None,
         items = [p for p in items if p.get("zone") == zone]
     if open_now:
         items = [p for p in items if _geo.is_open_now(p.get("hours"))]
-    node = _graph.resolve_point(near_node) if near_node else None
+    node = resolve_node(near_node)
     if node:  # nearest first, by walking distance on the terminal graph
         items.sort(key=lambda p: _graph.distance_between_nodes(node, p["node_id"]) or 10_000)
     return [_place_view(p) for p in items]
@@ -132,13 +144,13 @@ def info_place_id() -> str:
 def route_to(place_id: str, from_node: str | None = None, accessible: bool = False) -> dict | None:
     if not HAVE_BACKEND:
         return mocks.route_to(place_id, from_node=from_node, accessible=accessible)
-    start = from_node if from_node and _graph.resolve_point(from_node) else DEFAULT_START_NODE
+    start = resolve_node(from_node) or DEFAULT_START_NODE
     r = _graph.route_to(start, place_id, accessible=accessible)
     if r is None:
         return None
     out = _plain(r)
     out.pop("path", None)  # coordinates are for the map, not for the LLM
-    if start != from_node:
+    if not resolve_node(from_node):
         out["note"] = f"Passenger location unknown; route shown from {node_name(start)}."
     return out
 

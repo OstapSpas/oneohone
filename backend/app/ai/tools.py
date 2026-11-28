@@ -36,7 +36,8 @@ TOOL_SPECS = [
     _fn("find_places", "Find places at Budapest Airport by category (restaurants, cafes, shops, info "
         "counters, luggage storage, PRM assistance...). Returns name, area, today's opening hours, open_now.",
         {"category": {"type": "string", "enum": PLACE_CATEGORIES},
-         "near_node": {"type": "string", "description": "Map node to search near, e.g. the gate"},
+         "near_node": {"type": "string", "description": "Search near this point, e.g. the passenger's gate "
+                       "('A1') or a node id; omit to use the passenger's location"},
          "open_now": {"type": "boolean"}}, ["category"]),
     _fn("route_to", "Walking route to a place returned by find_places. Shows it on the passenger's map.",
         {"place_id": {"type": "string"},

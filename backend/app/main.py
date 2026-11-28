@@ -92,7 +92,7 @@ async def health() -> Health:
         places=len(data.places()),
         nodes=len(data.nodes()),
         edges=len(data.edges()),
-        ai_mode="gemini" if llm.available() else "fallback",
+        ai_mode="llm" if llm.available() else "fallback",
         knowledge=rag.stats().get("documents", 0),
     )
 
