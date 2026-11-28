@@ -1,0 +1,15 @@
+{
+  "flight_iata": "W62269",
+  "status": "cancelled",
+  "scheduled_dep": "2026-11-28T16:20:00+01:00",
+  "estimated_dep": null,
+  "delay_min": null,
+  "gate": null,
+  "terminal": "2A",
+  "boarding_start": null,
+  "distance_km": 1975,
+  "source": "mock",
+  "updated_at": "2026-11-28T13:00:00+01:00",
+  "destination": "MAD",
+  "schengen": true
+}

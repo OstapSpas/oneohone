@@ -1,0 +1,35 @@
+"""Shared test fixtures (backend + AI)."""
+from __future__ import annotations
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.ai import cache
+from app.main import app
+from app.services import flights
+
+DEMO_RAW = "M1HRECHKOVSKYI/IVAN   EDEMO123BUDLTNW6 02269332Y012A00011"
+
+
+@pytest.fixture(scope="session")
+def client() -> TestClient:
+    with TestClient(app) as c:
+        yield c
+
+
+@pytest.fixture(autouse=True)
+def reset_demo_state(monkeypatch) -> None:
+    """Every test starts with clean demo flight overrides, an empty AI memory cache
+    and no demo cache file."""
+    monkeypatch.delenv("DEMO_MODE", raising=False)
+    monkeypatch.delenv("DEMO_RECORD", raising=False)
+    flights.clear_demo_overrides()
+    cache.clear_memory()
+    yield
+    flights.clear_demo_overrides()
+    cache.clear_memory()
+
+
+@pytest.fixture
+def demo_raw() -> str:
+    return DEMO_RAW

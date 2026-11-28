@@ -1,0 +1,95 @@
+{
+ "_source": "OpenStreetMap contributors (ODbL), tourism=hotel within 6 km of Terminal 2, fetched 2026-11-28",
+ "hotels": [
+  {
+   "name": "ibis Styles - Budapest Airport Hotel",
+   "lat": 47.43024,
+   "lon": 19.26238,
+   "distance_km": 0.9,
+   "url": "https://all.accor.com/hotel/B0I7/index.en.shtml",
+   "stars": "3",
+   "osm": "https://www.openstreetmap.org/way/492211317"
+  },
+  {
+   "name": "TRIBE Budapest Airport Hotel",
+   "lat": 47.43068,
+   "lon": 19.26263,
+   "distance_km": 0.9,
+   "url": "https://all.accor.com/hotel/B925/index.en.shtml",
+   "stars": "4",
+   "osm": "https://www.openstreetmap.org/way/1393881523"
+  },
+  {
+   "name": "Sarokház Panzió",
+   "lat": 47.42141,
+   "lon": 19.23885,
+   "distance_km": 2.1,
+   "url": "https://www.sarokhazpanzio.hu/",
+   "stars": null,
+   "osm": "https://www.openstreetmap.org/way/449169719"
+  },
+  {
+   "name": "Hotel Ferihegy",
+   "lat": 47.42314,
+   "lon": 19.23359,
+   "distance_km": 2.3,
+   "url": "https://www.hotelferihegy.hu/",
+   "stars": null,
+   "osm": "https://www.openstreetmap.org/node/703392672"
+  },
+  {
+   "name": "Airport Hotel Budapest",
+   "lat": 47.41413,
+   "lon": 19.24434,
+   "distance_km": 2.7,
+   "url": "https://www.airporthotel.hu",
+   "stars": null,
+   "osm": "https://www.openstreetmap.org/node/1593535627"
+  },
+  {
+   "name": "Vándor fogadó",
+   "lat": 47.40926,
+   "lon": 19.27836,
+   "distance_km": 3.5,
+   "url": null,
+   "stars": null,
+   "osm": "https://www.openstreetmap.org/node/9120658620"
+  },
+  {
+   "name": "Károly centrál 75 Panzió",
+   "lat": 47.40902,
+   "lon": 19.27885,
+   "distance_km": 3.6,
+   "url": null,
+   "stars": null,
+   "osm": "https://www.openstreetmap.org/node/13481527696"
+  },
+  {
+   "name": "NOA Panzió",
+   "lat": 47.40481,
+   "lon": 19.2373,
+   "distance_km": 3.8,
+   "url": "https://noapanzio.hu/",
+   "stars": null,
+   "osm": "https://www.openstreetmap.org/node/13766714415"
+  },
+  {
+   "name": "Airport Hotel Stáció",
+   "lat": 47.4016,
+   "lon": 19.24552,
+   "distance_km": 4.0,
+   "url": null,
+   "stars": null,
+   "osm": "https://www.openstreetmap.org/way/236543240"
+  },
+  {
+   "name": "Budapest Airport Almáskert Panzió",
+   "lat": 47.4068,
+   "lon": 19.22746,
+   "distance_km": 4.0,
+   "url": null,
+   "stars": null,
+   "osm": "https://www.openstreetmap.org/way/1066611590"
+  }
+ ]
+}

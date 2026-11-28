@@ -1,0 +1,37 @@
+{
+  "replies": [
+    {
+      "keywords": ["coffee", "food", "eat", "cafe", "hungry"],
+      "response": {
+        "answer": "Closest to Gate A12 is **Negroni Bar & Bistro** in Pier A (open until 21:00). Costa Coffee is in SkyCourt, about 5 minutes away.",
+        "sources": [{ "title": "bud.hu — Shops & restaurants", "url": "https://www.bud.hu" }],
+        "confidence": "high",
+        "actions": [{ "type": "show_places", "place_ids": ["food_negroni_pa", "cafe_costa_skycourt"] }]
+      }
+    },
+    {
+      "keywords": ["gate", "where", "route", "way"],
+      "response": {
+        "answer": "Your gate is **A12** in Terminal 2A (Schengen). It's about a 5-minute walk from SkyCourt.",
+        "sources": [],
+        "confidence": "high",
+        "actions": [{ "type": "show_route", "to_place_id": "gate_a12" }]
+      }
+    },
+    {
+      "keywords": ["delay", "cancel", "compensation", "rights", "refund"],
+      "response": {
+        "answer": "Under EU261 you may get compensation if you arrive 3+ hours late or your flight is cancelled. Open the disruption screen to see your options.",
+        "sources": [{ "title": "Regulation (EC) No 261/2004", "url": "https://eur-lex.europa.eu/eli/reg/2004/261/oj" }],
+        "confidence": "medium",
+        "actions": [{ "type": "open_screen", "screen": "disruption" }]
+      }
+    }
+  ],
+  "fallback": {
+    "answer": "I'm your BUD Buddy. Ask me about your gate, food, toilets, or what to do if your flight is delayed.",
+    "sources": [],
+    "confidence": "low",
+    "actions": []
+  }
+}

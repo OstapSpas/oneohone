@@ -18,6 +18,12 @@ class Ticket(BaseModel):
     model_config = {"populate_by_name": True}
 
 
+class TicketParseRaw(BaseModel):
+    """Фолбек: фронт прислав сирий BCBP-рядок замість файлу."""
+
+    raw: str
+
+
 class FlightStatus(BaseModel):
     flight_iata: str
     status: Literal["scheduled", "boarding", "delayed", "cancelled", "departed"]
@@ -30,6 +36,112 @@ class FlightStatus(BaseModel):
     distance_km: Optional[float] = None
     source: str
     updated_at: str
+    # destination airport and whether it is in Schengen (passport control or not);
+    # optional — older clients ignore them
+    destination: Optional[str] = None
+    schengen: Optional[bool] = None
+
+
+class DemoFlightRequest(BaseModel):
+    """`POST /api/demo/flight` — перемикач стану рейсу для live demo."""
+
+    flight_iata: str
+    status: Literal["scheduled", "boarding", "delayed", "cancelled", "departed"]
+    delay_min: Optional[int] = None
+    gate: Optional[str] = None
+    terminal: Optional[str] = None
+    scheduled_dep: Optional[str] = None
+
+
+# --- Карта / місця / маршрути -----------------------------------------
+
+PlaceCategory = Literal[
+    "food", "cafe", "toilet", "pharmacy", "gate", "info", "prm_assist", "atm",
+    "shop", "lounge", "seating", "security", "passport", "exit",
+    "luggage_storage", "medical",
+]
+Zone = Literal["landside", "airside_schengen", "airside_non_schengen"]
+
+
+class Place(BaseModel):
+    id: str
+    name: str
+    category: PlaceCategory
+    node_id: str
+    x: float
+    y: float
+    floor: int = 1
+    zone: Zone = "airside_schengen"
+    hours: Optional[str] = None
+    accessible: Optional[bool] = None
+    source: str = "manual"
+    url: Optional[str] = None            # official page (e.g. bud.hu) the data comes from
+    description: Optional[str] = None
+    # реальні геокоординати з OSM (якщо є) — для зовнішніх карт і перевірки розмітки
+    lat: Optional[float] = None
+    lon: Optional[float] = None
+    osm_id: Optional[int] = None
+
+
+class PathPoint(BaseModel):
+    x: float
+    y: float
+    floor: int
+
+
+class Route(BaseModel):
+    from_node: str
+    to_node: str
+    path: list[PathPoint] = []
+    distance_m: float = 0.0
+    minutes: float = 0.0
+    steps: list[str] = []
+    accessible: bool = False
+
+
+class Hotel(BaseModel):
+    name: str
+    lat: float
+    lon: float
+    distance_km: float
+    url: Optional[str] = None
+    address: Optional[str] = None
+
+
+class Health(BaseModel):
+    status: str = "ok"
+    mode: str = "mock"
+    places: int = 0
+    nodes: int = 0
+    edges: int = 0
+    # діагностика AI (None = не запитували)
+    ai_mode: Optional[str] = None
+    knowledge: Optional[int] = None
+
+
+# --- F9 (бонус) Транспорт ---------------------------------------------
+
+class TransitStop(BaseModel):
+    name: str
+    lat: float
+    lon: float
+    distance_km: float
+    next_departures: list[str] = []
+
+
+class TransitOption(BaseModel):
+    mode: Literal["bus", "taxi"]
+    title: str
+    description: str
+    price_huf: Optional[int] = None
+    duration_min: Optional[int] = None
+    nearest_stop: Optional[TransitStop] = None
+    url: Optional[str] = None
+
+
+class TransitResponse(BaseModel):
+    options: list[TransitOption] = []
+    updated_at: str = ""
 
 
 # --- AI ---------------------------------------------------------------
@@ -102,11 +214,36 @@ class RightsResponse(BaseModel):
 class ComplaintRequest(BaseModel):
     ticket: Ticket
     flight: FlightStatus
-    lang: str = "en"
-    details: Optional[str] = None
+    lang: str = "en"                 # language of the explanation for the passenger
+    details: Optional[str] = None    # what happened, in the passenger's words
+    letter_lang: str = "en"          # language of the letter itself (English by default)
 
 
 class ComplaintResponse(BaseModel):
     subject: str
     body: str
     to_email: Optional[str] = None
+    claim_url: Optional[str] = None      # airline's official claim form (most airlines use forms, not e-mail)
+    explanation: Optional[str] = None    # what to do next, in the passenger's language
+    compensation_eur: Optional[int] = None
+
+
+# --- F12 (бонус) Push-сповіщення ---------------------------------------
+
+class PushRegisterRequest(BaseModel):
+    """`POST /api/push/register` — Expo push token + рейс для відстеження."""
+
+    expo_push_token: str
+    flight_iata: str
+
+
+class PushRegisterResponse(BaseModel):
+    registered: bool
+    flight_iata: str
+    watchers: int
+
+
+class PushSendResult(BaseModel):
+    sent: int = 0
+    failed: int = 0
+    tickets: list[dict] = []

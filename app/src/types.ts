@@ -1,0 +1,146 @@
+export type FlightStatusCode = "scheduled" | "boarding" | "delayed" | "cancelled" | "departed";
+export type Confidence = "high" | "medium" | "low";
+
+export interface Ticket {
+  passenger_name: string;
+  pnr: string;
+  flight_iata: string;
+  airline_iata: string;
+  from: string;
+  to: string;
+  date: string;
+  seat?: string | null;
+  schengen: boolean;
+}
+
+export interface FlightStatus {
+  flight_iata: string;
+  status: FlightStatusCode;
+  scheduled_dep: string;
+  estimated_dep?: string | null;
+  delay_min?: number | null;
+  gate?: string | null;
+  terminal?: string | null;
+  boarding_start?: string | null;
+  distance_km?: number | null;
+  source: string;
+  updated_at: string;
+  destination?: string | null;
+  schengen?: boolean | null;
+}
+
+export type PlaceCategory =
+  | "food" | "cafe" | "toilet" | "pharmacy" | "gate" | "info" | "prm_assist" | "atm"
+  | "shop" | "lounge" | "seating" | "security" | "passport" | "exit"
+  | "luggage_storage" | "medical";
+
+export type Zone = "landside" | "airside_schengen" | "airside_non_schengen";
+
+export interface Place {
+  id: string;
+  name: string;
+  category: PlaceCategory;
+  node_id: string;
+  x: number;
+  y: number;
+  floor: number;
+  zone: Zone;
+  hours?: string | null;
+  accessible?: boolean | null;
+  source: string;
+  description?: string | null;
+}
+
+export interface PathPoint {
+  x: number;
+  y: number;
+  floor: number;
+}
+
+export interface Route {
+  from_node: string;
+  to_node: string;
+  path: PathPoint[];
+  distance_m: number;
+  minutes: number;
+  steps: string[];
+  accessible: boolean;
+}
+
+export interface Hotel {
+  name: string;
+  lat: number;
+  lon: number;
+  distance_km: number;
+  url?: string | null;
+  address?: string | null;
+}
+
+export interface Source {
+  title: string;
+  url?: string | null;
+}
+
+export type Action =
+  | { type: "show_route"; to_place_id: string }
+  | { type: "open_screen"; screen: "flight" | "disruption" | "map" }
+  | { type: "show_places"; place_ids: string[] };
+
+export interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface ChatRequest {
+  message: string;
+  lang?: string;
+  ticket?: Ticket | null;
+  flight?: FlightStatus | null;
+  location_node?: string | null;
+  needs?: string[];
+  history?: ChatMessage[];
+}
+
+export interface ChatResponse {
+  answer: string;
+  sources: Source[];
+  confidence: Confidence;
+  actions: Action[];
+}
+
+export interface LocateResponse {
+  node_id?: string | null;
+  place_id?: string | null;
+  read_text: string;
+  confidence: Confidence;
+}
+
+export interface RightsResponse {
+  summary: string;
+  compensation_eur?: number | null;
+  care: string[];
+  conditions: string[];
+  sources: Source[];
+}
+
+export interface ComplaintRequest {
+  ticket: Ticket;
+  flight: FlightStatus;
+  lang?: string;
+  details?: string | null;
+}
+
+export interface ComplaintResponse {
+  subject: string;
+  body: string;
+  to_email?: string | null;
+}
+
+export interface UiChatMessage extends ChatMessage {
+  id: string;
+  sources?: Source[];
+  confidence?: Confidence;
+  actions?: Action[];
+}
+
+export type Need = "wheelchair" | "kids" | "pet" | "luggage";

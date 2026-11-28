@@ -1,0 +1,920 @@
+[
+ {
+  "kind": "restaurant",
+  "name": "Budapest Bakery Souvenir",
+  "area": "Terminal 2A",
+  "category": null,
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "04:30-20:30",
+   "tuesday": "04:30-20:30",
+   "wednesday": "04:30-20:30",
+   "thursday": "04:30-20:30",
+   "friday": "04:30-20:30",
+   "saturday": "04:30-20:30",
+   "sunday": "04:30-20:30"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/restaurants/budapest-bakery-souvenir-2.html"
+ },
+ {
+  "kind": "restaurant",
+  "name": "Fresh Corner",
+  "area": "Terminal 2B",
+  "category": null,
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "08:00-20:00",
+   "tuesday": "08:00-20:00",
+   "wednesday": "08:00-20:00",
+   "thursday": "08:00-20:00",
+   "friday": "08:00-20:00",
+   "saturday": "08:00-20:00",
+   "sunday": "08:00-20:00"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/restaurants/fresh-corner-2.html"
+ },
+ {
+  "kind": "restaurant",
+  "name": "Coffee Berry",
+  "area": "SkyCourt",
+  "category": "Cafe",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "00:00-23:59",
+   "tuesday": "00:00-23:59",
+   "wednesday": "00:00-23:59",
+   "thursday": "00:00-23:59",
+   "friday": "00:00-23:59",
+   "saturday": "00:00-23:59",
+   "sunday": "00:00-23:59"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/restaurants/coffee-berry.html"
+ },
+ {
+  "kind": "restaurant",
+  "name": "NE’O Kiosk - T2B",
+  "area": "Terminal 2B",
+  "category": null,
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "08:30-17:00",
+   "tuesday": "08:30-17:00",
+   "wednesday": "08:30-17:00",
+   "thursday": "08:30-17:00",
+   "friday": "08:30-17:00",
+   "saturday": "08:30-17:00",
+   "sunday": "08:30-17:00"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/restaurants/neo-kiosk-t2b.html"
+ },
+ {
+  "kind": "restaurant",
+  "name": "NE’O Kiosk - T2A",
+  "area": "Terminal 2A",
+  "category": null,
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "04:00-20:30",
+   "tuesday": "04:00-20:30",
+   "wednesday": "04:00-20:30",
+   "thursday": "04:00-20:30",
+   "friday": "04:00-20:30",
+   "saturday": "04:00-20:30",
+   "sunday": "04:00-20:30"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/restaurants/neo-kiosk-t2a.html"
+ },
+ {
+  "kind": "restaurant",
+  "name": "Frank’s Deli",
+  "area": "SkyCourt",
+  "category": "Fast food restaurant",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "04:30-21:00",
+   "tuesday": "04:30-21:00",
+   "wednesday": "04:30-21:00",
+   "thursday": "04:30-21:00",
+   "friday": "04:30-21:00",
+   "saturday": "04:30-21:00",
+   "sunday": "04:30-21:00"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/restaurants/franks-deli.html"
+ },
+ {
+  "kind": "restaurant",
+  "name": "Street Food @BUD",
+  "area": "Pier 1",
+  "category": null,
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "04:00-20:30",
+   "tuesday": "04:00-20:30",
+   "wednesday": "04:00-20:30",
+   "thursday": "04:00-20:30",
+   "friday": "04:00-20:30",
+   "saturday": "04:00-20:30",
+   "sunday": "04:00-20:30"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/restaurants/street-food-at-bud-2.html"
+ },
+ {
+  "kind": "restaurant",
+  "name": "ZEST&TWIST",
+  "area": "SkyCourt",
+  "category": null,
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "10:00-21:00",
+   "tuesday": "10:00-21:00",
+   "wednesday": "10:00-21:00",
+   "thursday": "10:00-21:00",
+   "friday": "10:00-21:00",
+   "saturday": "10:00-21:00",
+   "sunday": "10:00-21:00"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/restaurants/zesttwist-2.html"
+ },
+ {
+  "kind": "restaurant",
+  "name": "Paprika",
+  "area": "SkyCourt",
+  "category": null,
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "10:00-20:00",
+   "tuesday": "10:00-20:00",
+   "wednesday": "10:00-20:00",
+   "thursday": "10:00-20:00",
+   "friday": "10:00-20:00",
+   "saturday": "10:00-20:00",
+   "sunday": "10:00-20:00"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/restaurants/paprika-2.html"
+ },
+ {
+  "kind": "restaurant",
+  "name": "Levito",
+  "area": "SkyCourt",
+  "category": null,
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "04:00-22:00",
+   "tuesday": "04:00-22:00",
+   "wednesday": "04:00-22:00",
+   "thursday": "04:00-22:00",
+   "friday": "04:00-22:00",
+   "saturday": "04:00-22:00",
+   "sunday": "04:00-22:00"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/restaurants/levito-2.html"
+ },
+ {
+  "kind": "restaurant",
+  "name": "Dao Dao",
+  "area": "SkyCourt",
+  "category": null,
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "10:00-21:00",
+   "tuesday": "10:00-21:00",
+   "wednesday": "10:00-21:00",
+   "thursday": "10:00-21:00",
+   "friday": "10:00-21:00",
+   "saturday": "10:00-21:00",
+   "sunday": "10:00-21:00"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/restaurants/dao-dao-2.html"
+ },
+ {
+  "kind": "restaurant",
+  "name": "Starbucks - Skycourt",
+  "area": "SkyCourt",
+  "category": "Cafe",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "00:00-23:59",
+   "tuesday": "00:00-23:59",
+   "wednesday": "00:00-23:59",
+   "thursday": "00:00-23:59",
+   "friday": "00:00-23:59",
+   "saturday": "00:00-23:59",
+   "sunday": "00:00-23:59"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/restaurants/starbucks-skycourt.html"
+ },
+ {
+  "kind": "restaurant",
+  "name": "SOHO Coffee",
+  "area": "Terminal 2A",
+  "category": "Cafe",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "04:00-21:00",
+   "tuesday": "04:00-21:00",
+   "wednesday": "04:00-21:00",
+   "thursday": "04:00-21:00",
+   "friday": "04:00-21:00",
+   "saturday": "04:00-21:00",
+   "sunday": "04:00-21:00"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/restaurants/soho-coffee.html"
+ },
+ {
+  "kind": "restaurant",
+  "name": "Cafe Frei 2B",
+  "area": "Terminal 2B",
+  "category": "Cafe",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "04:00-20:00",
+   "tuesday": "04:00-20:00",
+   "wednesday": "04:00-20:00",
+   "thursday": "04:00-20:30",
+   "friday": "04:00-21:00",
+   "saturday": "04:00-21:00",
+   "sunday": "04:00-21:30"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/restaurants/cafe-frei-2b.html"
+ },
+ {
+  "kind": "restaurant",
+  "name": "Cafe Frei - Pier 1",
+  "area": "Pier 1",
+  "category": "Cafe",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "04:30-21:00",
+   "tuesday": "04:30-19:30",
+   "wednesday": "04:00-20:00",
+   "thursday": "04:30-21:00",
+   "friday": "04:30-21:00",
+   "saturday": "04:00-20:00",
+   "sunday": "04:30-20:30"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/restaurants/cafe-frei-pier-1.html"
+ },
+ {
+  "kind": "restaurant",
+  "name": "Soul&Grain",
+  "area": "SkyCourt",
+  "category": "Cafe",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "04:00-21:30",
+   "tuesday": "04:00-21:30",
+   "wednesday": "04:00-21:30",
+   "thursday": "04:00-21:30",
+   "friday": "04:00-21:30",
+   "saturday": "04:00-21:30",
+   "sunday": "04:00-21:30"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/restaurants/soulgrain.html"
+ },
+ {
+  "kind": "restaurant",
+  "name": "Bottega Prosecco Bar",
+  "area": "Terminal 2A",
+  "category": "Bistro",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "04:30-20:30",
+   "tuesday": "04:30-20:30",
+   "wednesday": "04:30-20:30",
+   "thursday": "04:30-20:30",
+   "friday": "04:30-20:30",
+   "saturday": "04:30-20:30",
+   "sunday": "04:30-20:30"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/restaurants/bottega-prosecco-bar.html"
+ },
+ {
+  "kind": "restaurant",
+  "name": "Upper Crust SkyCourt",
+  "area": "SkyCourt",
+  "category": "Bistro",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "00:00-23:59",
+   "tuesday": "00:00-23:59",
+   "wednesday": "00:00-23:59",
+   "thursday": "00:00-23:59",
+   "friday": "00:00-23:59",
+   "saturday": "00:00-23:59",
+   "sunday": "00:00-23:59"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/restaurants/upper-crust-skycourt.html"
+ },
+ {
+  "kind": "restaurant",
+  "name": "TA.SH.BA",
+  "area": "SkyCourt",
+  "category": "Cafe",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "00:00-23:59",
+   "tuesday": "00:00-23:59",
+   "wednesday": "00:00-23:59",
+   "thursday": "00:00-23:59",
+   "friday": "00:00-23:59",
+   "saturday": "00:00-23:59",
+   "sunday": "00:00-23:59"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/restaurants/tashba-2.html"
+ },
+ {
+  "kind": "restaurant",
+  "name": "Food for Flights Food Truck",
+  "area": "Pier 1",
+  "category": "Restaurants",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "04:00-20:30",
+   "tuesday": "04:00-20:30",
+   "wednesday": "04:00-20:30",
+   "thursday": "04:00-20:30",
+   "friday": "04:00-20:30",
+   "saturday": "04:00-20:30",
+   "sunday": "04:00-20:30"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/restaurants/food-for-flights-food-truck.html"
+ },
+ {
+  "kind": "restaurant",
+  "name": "Panopolis",
+  "area": "Terminal 2B",
+  "category": "Cafe",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "00:00-23:59",
+   "tuesday": "00:00-23:59",
+   "wednesday": "00:00-23:59",
+   "thursday": "00:00-23:59",
+   "friday": "00:00-23:59",
+   "saturday": "00:00-23:59",
+   "sunday": "00:00-23:59"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/restaurants/panolopis.html"
+ },
+ {
+  "kind": "restaurant",
+  "name": "Negroni 2B",
+  "area": "Terminal 2B",
+  "category": "Restaurants",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "00:00-23:59",
+   "tuesday": "00:00-23:59",
+   "wednesday": "00:00-23:59",
+   "thursday": "00:00-23:59",
+   "friday": "00:00-23:59",
+   "saturday": "00:00-23:59",
+   "sunday": "00:00-23:59"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/restaurants/negroni-2b.html"
+ },
+ {
+  "kind": "restaurant",
+  "name": "Leroy",
+  "area": "SkyCourt",
+  "category": "Restaurants",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "04:30-21:00",
+   "tuesday": "04:30-21:00",
+   "wednesday": "04:30-21:00",
+   "thursday": "04:30-21:00",
+   "friday": "04:30-21:00",
+   "saturday": "04:30-21:00",
+   "sunday": "04:30-21:00"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/restaurants/leroy-2.html"
+ },
+ {
+  "kind": "restaurant",
+  "name": "KFC",
+  "area": "SkyCourt",
+  "category": "Fast food restaurant",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "03:30-22:00",
+   "tuesday": "03:30-22:00",
+   "wednesday": "03:30-22:00",
+   "thursday": "03:30-22:00",
+   "friday": "03:30-22:00",
+   "saturday": "03:30-22:00",
+   "sunday": "03:30-22:00"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/restaurants/kfc.html"
+ },
+ {
+  "kind": "restaurant",
+  "name": "Flocafé",
+  "area": "Terminal 2B",
+  "category": "Cafe",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "00:00-23:59",
+   "tuesday": "00:00-23:59",
+   "wednesday": "00:00-23:59",
+   "thursday": "00:00-23:59",
+   "friday": "00:00-23:59",
+   "saturday": "00:00-23:59",
+   "sunday": "00:00-23:59"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/restaurants/flocafe.html"
+ },
+ {
+  "kind": "restaurant",
+  "name": "Bar Wings",
+  "area": "Terminal 2B",
+  "category": null,
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "08:00-21:00",
+   "tuesday": "08:00-21:00",
+   "wednesday": "08:00-21:00",
+   "thursday": "08:00-21:00",
+   "friday": "08:00-21:00",
+   "saturday": "08:00-21:00",
+   "sunday": "08:00-21:00"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/restaurants/bar-wings.html"
+ },
+ {
+  "kind": "restaurant",
+  "name": "O’ Learys",
+  "area": "SkyCourt",
+  "category": null,
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "04:30-22:00",
+   "tuesday": "04:30-22:00",
+   "wednesday": "04:30-22:00",
+   "thursday": "04:30-22:00",
+   "friday": "04:30-22:00",
+   "saturday": "04:30-22:00",
+   "sunday": "04:30-22:00"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/restaurants/o-learys.html"
+ },
+ {
+  "kind": "shop",
+  "name": "WHSmith 2A - Arrivals Hall",
+  "area": "Terminal 2A",
+  "category": "Gifts, Souvenirs",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "06:45-02:00",
+   "tuesday": "08:15-02:15",
+   "wednesday": "07:30-02:00",
+   "thursday": "08:00-01:30",
+   "friday": "06:45-02:00",
+   "saturday": "08:30-02:15",
+   "sunday": "07:30-02:00"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/shops/whsmith-2a-arrivals-hall.html"
+ },
+ {
+  "kind": "shop",
+  "name": "WHSmith 2B - Departure Hall",
+  "area": "Terminal 2B",
+  "category": "Gifts, Souvenirs",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "04:00-20:15",
+   "tuesday": "04:00-21:30",
+   "wednesday": "04:00-21:30",
+   "thursday": "04:00-20:30",
+   "friday": "04:00-20:45",
+   "saturday": "04:00-21:15",
+   "sunday": "04:00-21:45"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/shops/whsmith-2b-departure-hall.html"
+ },
+ {
+  "kind": "shop",
+  "name": "WHSmith - Pier 1",
+  "area": "Pier 1",
+  "category": "Gifts, Souvenirs",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "04:00-20:00",
+   "tuesday": "04:00-20:00",
+   "wednesday": "04:00-20:00",
+   "thursday": "04:00-20:00",
+   "friday": "04:00-20:00",
+   "saturday": "04:00-20:00",
+   "sunday": "04:00-20:00"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/shops/whsmith-pier-1.html"
+ },
+ {
+  "kind": "shop",
+  "name": "Heinemann Sunglasses Sport",
+  "area": "SkyCourt",
+  "category": "Fashion",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "04:30-21:45",
+   "tuesday": "04:30-21:30",
+   "wednesday": "04:30-21:45",
+   "thursday": "04:30-21:30",
+   "friday": "04:30-21:45",
+   "saturday": "04:30-21:45",
+   "sunday": "04:30-21:45"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/shops/heinemann-sunglasses-sport-2.html"
+ },
+ {
+  "kind": "shop",
+  "name": "Dorko",
+  "area": "Terminal 2A",
+  "category": "Fashion",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "04:30-20:30",
+   "tuesday": "04:30-20:30",
+   "wednesday": "04:30-20:30",
+   "thursday": "04:30-20:30",
+   "friday": "04:30-20:30",
+   "saturday": "04:30-20:30",
+   "sunday": "04:30-20:30"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/shops/dorko.html"
+ },
+ {
+  "kind": "shop",
+  "name": "OTP Travel",
+  "area": "Terminal 2B",
+  "category": null,
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "08:00-20:00",
+   "tuesday": "08:00-20:00",
+   "wednesday": "08:00-20:00",
+   "thursday": "08:00-20:00",
+   "friday": "08:00-20:00",
+   "saturday": "08:00-20:00",
+   "sunday": "08:00-20:00"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/shops/otp-travel-2.html"
+ },
+ {
+  "kind": "shop",
+  "name": "Telekom",
+  "area": "Terminal 2B",
+  "category": "Services",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "08:00-21:00",
+   "tuesday": "08:00-21:00",
+   "wednesday": "08:00-21:00",
+   "thursday": "08:00-21:00",
+   "friday": "08:00-21:00",
+   "saturday": "08:00-21:00",
+   "sunday": "08:00-21:00"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/shops/telekom.html"
+ },
+ {
+  "kind": "shop",
+  "name": "Rituals",
+  "area": "SkyCourt",
+  "category": null,
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "04:30-21:45",
+   "tuesday": "04:30-21:45",
+   "wednesday": "04:30-21:45",
+   "thursday": "04:30-21:45",
+   "friday": "04:30-21:45",
+   "saturday": "04:30-21:45",
+   "sunday": "04:30-21:45"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/shops/rituals-2.html"
+ },
+ {
+  "kind": "shop",
+  "name": "Heinemann Duty Free - Pier 1",
+  "area": "Pier 1",
+  "category": "Duty Free",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "04:30-21:00",
+   "tuesday": "04:30-21:00",
+   "wednesday": "04:00-21:00",
+   "thursday": "04:30-21:00",
+   "friday": "04:30-20:30",
+   "saturday": "04:00-20:30",
+   "sunday": "04:30-21:00"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/shops/heinemann-duty-free-pier-1.html"
+ },
+ {
+  "kind": "shop",
+  "name": "National Tobacco Shop",
+  "area": "Terminal 2A",
+  "category": null,
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "06:00-22:00",
+   "tuesday": "06:00-22:00",
+   "wednesday": "06:00-22:00",
+   "thursday": "06:00-22:00",
+   "friday": "06:00-22:00",
+   "saturday": "06:00-22:00",
+   "sunday": "06:00-22:00"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/shops/national-tobacco-shop.html"
+ },
+ {
+  "kind": "shop",
+  "name": "WHSmith - 2B",
+  "area": "Terminal 2B",
+  "category": "Gifts, Souvenirs",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "04:00-20:15",
+   "tuesday": "04:00-21:30",
+   "wednesday": "04:00-21:30",
+   "thursday": "04:00-20:30",
+   "friday": "04:00-20:45",
+   "saturday": "04:00-21:15",
+   "sunday": "04:00-21:45"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/shops/whsmith-2b-en.html"
+ },
+ {
+  "kind": "shop",
+  "name": "WHSmith - SkyCourt",
+  "area": "SkyCourt",
+  "category": "Gifts, Souvenirs",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "04:30-21:30",
+   "tuesday": "04:30-21:30",
+   "wednesday": "04:30-21:30",
+   "thursday": "04:30-21:30",
+   "friday": "04:30-21:30",
+   "saturday": "04:30-21:30",
+   "sunday": "04:30-21:30"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/shops/whsmith-skycourt.html"
+ },
+ {
+  "kind": "shop",
+  "name": "Szamos",
+  "area": "SkyCourt",
+  "category": "Gifts, Souvenirs",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "04:30-21:30",
+   "tuesday": "04:30-21:30",
+   "wednesday": "04:30-21:30",
+   "thursday": "04:30-21:30",
+   "friday": "04:30-21:30",
+   "saturday": "04:30-21:30",
+   "sunday": "04:30-21:30"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/shops/szamos-en.html"
+ },
+ {
+  "kind": "shop",
+  "name": "Spar",
+  "area": "Terminal 2B",
+  "category": "Gifts, Souvenirs",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "06:00-22:00",
+   "tuesday": "06:00-22:00",
+   "wednesday": "06:00-22:00",
+   "thursday": "06:00-22:00",
+   "friday": "06:00-22:00",
+   "saturday": "06:00-22:00",
+   "sunday": "06:00-22:00"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/shops/spar-en.html"
+ },
+ {
+  "kind": "shop",
+  "name": "Obsentum",
+  "area": "SkyCourt",
+  "category": "Beauty care, Perfume",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "04:00-21:45",
+   "tuesday": "04:30-21:30",
+   "wednesday": "04:30-21:45",
+   "thursday": "04:30-21:30",
+   "friday": "04:30-21:45",
+   "saturday": "04:30-21:45",
+   "sunday": "04:30-21:45"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/shops/obsentum-en.html"
+ },
+ {
+  "kind": "shop",
+  "name": "Memories of Hungary - Terminal 2B",
+  "area": "Terminal 2B",
+  "category": "Gifts, Souvenirs",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "04:00-21:30",
+   "tuesday": "04:00-21:30",
+   "wednesday": "04:00-21:30",
+   "thursday": "04:00-21:30",
+   "friday": "04:00-21:30",
+   "saturday": "04:00-21:30",
+   "sunday": "04:00-21:30"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/shops/memories-of-hungary-terminal-2b.html"
+ },
+ {
+  "kind": "shop",
+  "name": "Memories of Hungary - SkyCourt",
+  "area": "SkyCourt",
+  "category": "Gifts, Souvenirs",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "04:30-21:30",
+   "tuesday": "04:30-21:30",
+   "wednesday": "04:30-21:00",
+   "thursday": "04:30-21:30",
+   "friday": "04:30-21:30",
+   "saturday": "04:30-21:30",
+   "sunday": "04:30-21:30"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/shops/memories-of-hungary-en.html"
+ },
+ {
+  "kind": "shop",
+  "name": "Living Toys",
+  "area": "Terminal 2A",
+  "category": "Gifts, Souvenirs",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "04:30-21:00",
+   "tuesday": "04:30-20:00",
+   "wednesday": "04:30-20:00",
+   "thursday": "04:30-20:00",
+   "friday": "04:30-20:00",
+   "saturday": "04:30-20:00",
+   "sunday": "04:30-20:30"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/shops/living-toys-en.html"
+ },
+ {
+  "kind": "shop",
+  "name": "Individuel Geneve",
+  "area": "SkyCourt",
+  "category": "Beauty care, Perfume",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "04:30-21:30",
+   "tuesday": "04:30-21:30",
+   "wednesday": "04:30-21:30",
+   "thursday": "04:30-21:30",
+   "friday": "04:30-21:30",
+   "saturday": "04:30-21:30",
+   "sunday": "04:30-21:30"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/shops/individuel-geneve-en.html"
+ },
+ {
+  "kind": "shop",
+  "name": "Heinemann Sunglasses Shop",
+  "area": "SkyCourt",
+  "category": "Duty Free",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "04:30-21:45",
+   "tuesday": "04:30-21:30",
+   "wednesday": "04:30-21:45",
+   "thursday": "04:30-21:30",
+   "friday": "04:30-21:45",
+   "saturday": "04:30-21:45",
+   "sunday": "04:30-21:45"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/shops/heinemann-sunglasses-shop-en.html"
+ },
+ {
+  "kind": "shop",
+  "name": "Heinemann Duty Free - Terminal 2B",
+  "area": "Terminal 2B",
+  "category": "Duty Free",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "04:00-21:30",
+   "tuesday": "04:00-21:30",
+   "wednesday": "04:00-21:30",
+   "thursday": "04:00-21:30",
+   "friday": "04:00-21:30",
+   "saturday": "04:00-21:45",
+   "sunday": "04:00-21:30"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/shops/heinemann-duty-free-terminal-2b.html"
+ },
+ {
+  "kind": "shop",
+  "name": "Heinemann Duty Free - Terminal 2A",
+  "area": "Terminal 2A",
+  "category": "Duty Free",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "04:30-21:00",
+   "tuesday": "04:30-21:00",
+   "wednesday": "04:00-21:00",
+   "thursday": "04:30-21:00",
+   "friday": "04:30-20:30",
+   "saturday": "04:00-20:30",
+   "sunday": "04:30-21:00"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/shops/heinemann-duty-free-terminal-2a.html"
+ },
+ {
+  "kind": "shop",
+  "name": "Heinemann Duty Free - SkyCourt",
+  "area": "SkyCourt",
+  "category": "Duty Free",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "03:30-21:45",
+   "tuesday": "03:30-22:30",
+   "wednesday": "03:30-21:45",
+   "thursday": "03:30-21:30",
+   "friday": "03:30-21:45",
+   "saturday": "03:30-22:00",
+   "sunday": "03:30-22:45"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/shops/heinemann-duty-free-skycourt.html"
+ },
+ {
+  "kind": "shop",
+  "name": "Gratiae",
+  "area": "SkyCourt",
+  "category": "Beauty care, Perfume",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "04:30-21:30",
+   "tuesday": "04:30-21:30",
+   "wednesday": "04:30-21:30",
+   "thursday": "04:30-21:30",
+   "friday": "04:30-21:30",
+   "saturday": "04:30-21:30",
+   "sunday": "04:30-21:30"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/shops/gratiae-2.html"
+ },
+ {
+  "kind": "shop",
+  "name": "Candy to Go",
+  "area": "Terminal 2A",
+  "category": "Gifts, Souvenirs",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "04:30-21:00",
+   "tuesday": "04:30-20:00",
+   "wednesday": "04:30-20:00",
+   "thursday": "04:30-20:00",
+   "friday": "04:30-20:00",
+   "saturday": "04:30-20:00",
+   "sunday": "04:30-20:30"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/shops/candy-to-go-en.html"
+ },
+ {
+  "kind": "shop",
+  "name": "Budapest to Go Souvenir",
+  "area": "Terminal 2A",
+  "category": "Gifts, Souvenirs",
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "05:00-20:30",
+   "tuesday": "05:00-20:30",
+   "wednesday": "05:00-20:30",
+   "thursday": "05:00-20:30",
+   "friday": "05:00-21:00",
+   "saturday": "05:00-20:30",
+   "sunday": "05:00-20:30"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/shops/budapest-to-go-souvenir-en.html"
+ },
+ {
+  "kind": "shop",
+  "name": "Universal Airport HUB",
+  "area": "Terminal 2B",
+  "category": null,
+  "how_to_get_there": null,
+  "hours": {
+   "monday": "08:00-18:00",
+   "tuesday": "08:00-18:00",
+   "wednesday": "08:00-18:00",
+   "thursday": "08:00-18:00",
+   "friday": "08:00-18:00",
+   "saturday": "08:00-18:00",
+   "sunday": "08:00-18:00"
+  },
+  "url": "https://www.bud.hu/en/shopping-services/at-the-airport/shops/universal-airport-hub-en.html"
+ }
+]

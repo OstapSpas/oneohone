@@ -1,22 +1,107 @@
-from fastapi import FastAPI
+"""BUD Buddy — FastAPI application.
+
+Запуск (з теки backend/):
+    uvicorn app.main:app --reload --port 8000
+Документація:
+    http://127.0.0.1:8000/docs
+"""
+from __future__ import annotations
+
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
-from app.routers import ai
+from app import config
+from app.models.schemas import Health
+from app.routers import ai, demo, flight, hotels, places, push, route, ticket, transit
+from app.services import data, flights
 
-app = FastAPI(title="BUD Buddy API")
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+)
+log = logging.getLogger("bud")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    log.info(
+        "BUD Buddy стартує | FLIGHT_MODE=%s | places=%d nodes=%d edges=%d",
+        config.FLIGHT_MODE, len(data.places()), len(data.nodes()), len(data.edges()),
+    )
+    if config.FLIGHT_MODE == "live" and not config.AERODATABOX_KEY:
+        log.warning("FLIGHT_MODE=live, але AERODATABOX_KEY порожній -> працюватиме мок")
+    # прогрів демо-рейсу, щоб перший запит на сцені був швидким
+    await flights.get_flight("W62269")
+    yield
+
+
+app = FastAPI(
+    title="BUD Buddy API",
+    version="0.1.0",
+    description=(
+        "Аеропорт, який відповідає. Бекенд хакатон-проєкту BUD Buddy. "
+        "Контракт — розділ 6 README."
+    ),
+    lifespan=lifespan,
+)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=config.cors_origins(),
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+# --- backend routers (свої префікси /api/...) ---
+app.include_router(ticket.router)
+app.include_router(flight.router)
+app.include_router(demo.router)
+app.include_router(places.router)
+app.include_router(route.router)
+app.include_router(hotels.router)
+app.include_router(transit.router)
+app.include_router(push.router)
+
+# --- AI module (routers/ai.py має шляхи без префікса: /chat /locate /rights /complaint) ---
 app.include_router(ai.router, prefix="/api")
-# Backend routers (ticket, flight, places, route, hotels, demo) go here:
-# app.include_router(flight.router, prefix="/api")
 
 
-@app.get("/health")
-def health() -> dict:
-    return {"status": "ok"}
+@app.get("/", tags=["meta"])
+async def root() -> dict:
+    return {
+        "name": "BUD Buddy API",
+        "version": app.version,
+        "mode": config.FLIGHT_MODE,
+        "docs": "/docs",
+        "health": "/health",
+    }
+
+
+@app.get("/health", response_model=Health, tags=["meta"])
+async def health() -> Health:
+    from app.ai import llm, rag
+
+    return Health(
+        status="ok",
+        mode=config.FLIGHT_MODE,
+        places=len(data.places()),
+        nodes=len(data.nodes()),
+        edges=len(data.edges()),
+        ai_mode="llm" if llm.available() else "fallback",
+        knowledge=rag.stats().get("documents", 0),
+    )
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    """Ніколи не віддаємо голий 500 на сцені — зрозуміла помилка."""
+    log.exception("Необроблена помилка: %s %s", request.method, request.url.path)
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Внутрішня помилка сервера. Спробуйте ще раз."},
+    )

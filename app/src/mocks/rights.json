@@ -1,0 +1,11 @@
+{
+  "summary": "Your flight is disrupted. Under EU261 you may be owed €400 and the airline must look after you while you wait.",
+  "compensation_eur": 400,
+  "care": ["Meals and refreshments", "Two phone calls or emails", "Hotel and transfer if you have to stay overnight"],
+  "conditions": [
+    "Flight departs from an EU airport",
+    "Arrival delay of 3 hours or more, or cancellation less than 14 days before departure",
+    "Not caused by extraordinary circumstances such as bad weather or an air traffic control strike"
+  ],
+  "sources": [{ "title": "Regulation (EC) No 261/2004", "url": "https://eur-lex.europa.eu/eli/reg/2004/261/oj" }]
+}
