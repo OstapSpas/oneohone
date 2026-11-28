@@ -20,7 +20,6 @@ log = logging.getLogger(__name__)
 
 MAX_HISTORY = 6
 MAX_TOOL_ROUNDS = 5
-INFO_PLACE_ID = "info_skycourt"
 STALE_KINDS = {"place", "flight", "hotel"}  # sources whose data may be outdated -> at most "medium"
 
 
@@ -95,7 +94,7 @@ def _build_response(final: dict, ctx: ToolContext) -> ChatResponse:
     actions = list(ctx.actions)
     want = final.get("show_route_place_id")
     if confidence == "low" and not want:
-        want = INFO_PLACE_ID
+        want = back.info_place_id()
     if want and (want in ctx.places or back.get_place(want)):
         route = {"type": "show_route", "to_place_id": want}
         if route not in actions:
@@ -106,7 +105,7 @@ def _build_response(final: dict, ctx: ToolContext) -> ChatResponse:
 
 def _error_response(lang: str) -> ChatResponse:
     return ChatResponse(answer=FRIENDLY_ERROR.get(lang, FRIENDLY_ERROR["en"]), sources=[], confidence="low",
-                        actions=[{"type": "show_route", "to_place_id": INFO_PLACE_ID}])
+                        actions=[{"type": "show_route", "to_place_id": back.info_place_id()}])
 
 
 def _live_flight(req: ChatRequest) -> dict | None:
@@ -136,7 +135,7 @@ def _answer(req: ChatRequest) -> ChatResponse:
     )
     system = build_system_prompt(
         ticket=ctx.ticket, flight=ctx.flight, location=back.node_name(req.location_node),
-        needs=ctx.needs, lang=req.lang, wheelchair=ctx.wheelchair,
+        needs=ctx.needs, lang=req.lang, wheelchair=ctx.wheelchair, info_place_id=back.info_place_id(),
     )
     messages = [{"role": "system", "content": system}]
     messages += [{"role": m.role, "content": m.content} for m in req.history[-MAX_HISTORY:]]
@@ -144,7 +143,7 @@ def _answer(req: ChatRequest) -> ChatResponse:
 
     try:
         final = _run_loop(messages, ctx)
-    except llm.LLMUnavailable as e:
+    except Exception as e:  # noqa: BLE001 — any provider error -> friendly message, never a 500
         log.warning("chat failed: %s", e)
         return _error_response(req.lang)
     log.info("chat tools=%s sources=%d", ctx.calls, len(ctx.sources))

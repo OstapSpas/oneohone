@@ -29,7 +29,7 @@ Current local time in Budapest: {now}
    - "high": a direct, current source states it (official rule, regulation article)
    - "medium": a source exists but may be outdated (opening hours, cached flight status, mock data)
    - "low": no source -> say you are not sure and recommend the information counter
-     (place_id "info_skycourt", in the SkyCourt) — set "show_route_place_id": "info_skycourt"
+     (place_id "{info_place_id}") — set "show_route_place_id": "{info_place_id}"
 5. Rights: say "you may be entitled to", never "you will get". Mention extraordinary circumstances
    (e.g. weather, air traffic control strikes) can remove compensation but never the right to care.
 6. The passenger reads this on a phone: keep it SHORT — at most ~70 words, 2-4 short sentences or up to
@@ -72,10 +72,10 @@ def _context_lines(ticket: dict | None, flight: dict | None, location: str | Non
 
 
 def build_system_prompt(*, ticket: dict | None, flight: dict | None, location: str | None,
-                        needs: list[str], lang: str, wheelchair: bool) -> str:
+                        needs: list[str], lang: str, wheelchair: bool, info_place_id: str = "info_skycourt") -> str:
     now = dt.datetime.now(TZ).strftime("%A %Y-%m-%d %H:%M")
     return SYSTEM_TEMPLATE.format(
-        now=now, lang=lang,
+        now=now, lang=lang, info_place_id=info_place_id,
         context=_context_lines(ticket, flight, location, needs, lang),
         wheelchair_rule=WHEELCHAIR_RULE if wheelchair else "",
     )

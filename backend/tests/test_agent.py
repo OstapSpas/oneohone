@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.ai import agent, llm, mocks
+from app.ai import backend_bridge as back
 from app.ai.prompts import NUDGE_TOOLS
 from app.main import app
 from app.models.schemas import ChatRequest
@@ -59,7 +60,7 @@ def test_invented_source_ids_are_dropped_and_confidence_low(script):
     script(final(answer="Trust me.", source_ids=["S9"], confidence="high"))
     r = ask()
     assert r.sources == [] and r.confidence == "low"
-    assert r.actions[0].type == "show_route" and r.actions[0].to_place_id == "info_skycourt"
+    assert r.actions[0].type == "show_route" and r.actions[0].to_place_id == back.info_place_id()
 
 
 def test_opening_hours_cap_confidence_at_medium(script):
@@ -79,7 +80,7 @@ def test_route_tool_creates_show_route_action(script):
 
 
 def test_cancelled_flight_opens_disruption_screen(script):
-    mocks.set_demo_flight("W62269", status="cancelled")
+    back.set_demo_flight("W62269", status="cancelled")
     try:
         script(tool_call("get_flight", {"flight_iata": "W62269"}),
                final(answer="Cancelled.", source_ids=["S1"], confidence="high"))
@@ -87,7 +88,7 @@ def test_cancelled_flight_opens_disruption_screen(script):
         assert {"type": "open_screen", "screen": "disruption"} in [a.model_dump() for a in r.actions]
         assert r.confidence == "medium"  # mock flight data is never "high"
     finally:
-        mocks._FLIGHTS.clear()
+        back.clear_demo()
 
 
 def test_tool_error_is_returned_to_model_not_raised(script):
@@ -134,7 +135,7 @@ def test_chat_endpoint(script):
 
 
 def test_rights_amount_always_cites_articles(script):
-    mocks.set_demo_flight("W62269", status="cancelled")
+    back.set_demo_flight("W62269", status="cancelled")
     try:
         script(tool_call("get_rights", {"flight_iata": "W62269"}),
                final(answer="You may be entitled to €250.", source_ids=[], confidence="high"))
@@ -142,7 +143,7 @@ def test_rights_amount_always_cites_articles(script):
         titles = [s.title for s in r.sources]
         assert any("Article 7" in t for t in titles) and r.confidence == "high"
     finally:
-        mocks._FLIGHTS.clear()
+        back.clear_demo()
 
 
 def test_complaint_tool_does_not_leak_pnr_to_llm(script, monkeypatch):

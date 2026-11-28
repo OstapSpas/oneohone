@@ -12,6 +12,16 @@ from app.main import app
 PHOTOS = Path(__file__).parent / "vision_photos"
 
 
+@pytest.fixture
+def provisional(monkeypatch):
+    """Matcher logic against the provisional registry, independent of Backend's map data."""
+    from app.ai import backend_bridge
+    monkeypatch.setattr(backend_bridge, "HAVE_BACKEND", False)
+    vision.load_signs.cache_clear()
+    yield
+    vision.load_signs.cache_clear()
+
+
 def node(texts):
     m = vision.match(texts)
     return (m.sign.node_id if m.sign else None), m.confidence
@@ -33,27 +43,45 @@ def node(texts):
     (["Gate A porta"], None, "low"),                             # vehicle gate, no number
     (["4", "5"], None, "low"),                                   # closed Terminal 1
     (["Platinum Lounge"], None, "low"),                          # no longer exists
+    (["PLATINUM LOUNGE", "atrium"], None, "low"),                # no word-fragment matches
     ([], None, "low"),
 ])
-def test_match(texts, expected_node, expected_conf):
+def test_match(provisional, texts, expected_node, expected_conf):
     assert node(texts) == (expected_node, expected_conf)
 
 
-def test_place_id_returned_for_venues():
+def test_place_id_returned_for_venues(provisional):
     assert vision.match(["Starbucks"]).sign.place_id == "starbucks_skycourt"
 
 
-def test_registry_is_consistent():
+def test_registry_is_consistent(provisional):
     signs = vision.load_signs()
     ids = [s.node_id for s in signs]
     assert len(ids) == len(set(ids)) and len([s for s in signs if s.kind == "gate"]) > 40
 
 
+@pytest.mark.parametrize("texts, expected_node", [
+    (["Gate A3"], "gate_a3"),              # Backend graph id
+    (["A12"], None),                       # gate exists in OSM but not on our map -> no node
+    (["Budapest Ferihegy 2A"], "entry_a"),
+    (["Terminal 2B"], "entry_b"),
+    (["A1-A19", "B1-B19"], "skycourt"),
+    (["Útlevélkezelés", "Passport control"], "passport"),
+])
+def test_match_uses_backend_graph_nodes(texts, expected_node):
+    vision.load_signs.cache_clear()
+    from app.ai import backend_bridge
+    m = vision.match(texts)
+    nid = m.sign.node_id if m.sign else None
+    assert nid == expected_node
+    assert nid is None or backend_bridge.node_exists(nid)
+
+
 def test_locate_endpoint(monkeypatch):
-    monkeypatch.setattr(vision, "read_texts", lambda img, mime="image/jpeg": ["A19"])
+    monkeypatch.setattr(vision, "read_texts", lambda img, mime="image/jpeg": ["A3"])
     r = TestClient(app).post("/api/locate", files={"file": ("x.jpg", b"jpeg", "image/jpeg")})
     assert r.status_code == 200
-    assert r.json() == {"node_id": "gate_A19", "place_id": None, "read_text": "A19", "confidence": "high"}
+    assert r.json() == {"node_id": "gate_a3", "place_id": None, "read_text": "A3", "confidence": "high"}
 
 
 def test_locate_llm_down_is_low(monkeypatch):

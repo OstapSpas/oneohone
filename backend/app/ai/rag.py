@@ -263,3 +263,10 @@ if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
     v = build_embeddings(force=True)
     print(f"cached {v.shape[0]} vectors ({v.shape[1]}-d) -> {EMBED_CACHE}")
+
+
+def stats() -> dict:
+    """Corpus size for /health."""
+    chunks = _index().chunks
+    return {"documents": len(list(KNOWLEDGE_DIR.glob("*.md"))), "chunks": len(chunks),
+            "embeddings": EMBED_CACHE.exists()}

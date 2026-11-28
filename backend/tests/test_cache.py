@@ -3,6 +3,7 @@ import json
 from types import SimpleNamespace as NS
 
 from app.ai import agent, cache, llm, mocks
+from app.ai import backend_bridge as back
 from app.ai.prompts import NUDGE_TOOLS
 from app.models.schemas import ChatRequest
 
@@ -51,11 +52,11 @@ def test_flight_cancellation_invalidates(monkeypatch):
     calls = fake(monkeypatch, ["on time", "cancelled"])
     try:
         assert ask("status?", ticket=ticket).answer == "on time"
-        mocks.set_demo_flight("W62269", status="cancelled")
+        back.set_demo_flight("W62269", status="cancelled")
         assert ask("status?", ticket=ticket).answer == "cancelled"
         assert len(calls) == 2
     finally:
-        mocks._FLIGHTS.clear()
+        back.clear_demo()
 
 
 def test_outage_not_cached(monkeypatch):

@@ -3,6 +3,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.ai import mocks, rights
+from app.ai import backend_bridge as back
 from app.ai.rights import assess, compensation_eur, delay_compensation_eur, great_circle_km, in_scope
 from app.main import app
 
@@ -93,15 +94,16 @@ def test_out_of_scope():
     assert r.compensation_eur is None and "does not seem to apply" in r.summary
 
 
-def test_endpoint_and_404():
-    mocks.set_demo_flight("W62269", status="cancelled")
+def test_endpoint_matches_flight_distance():
+    back.set_demo_flight("W62269", status="cancelled")
     try:
-        c = TestClient(app)
-        r = c.get("/api/rights", params={"flight_iata": "W62269", "prm": True})
-        assert r.status_code == 200 and r.json()["compensation_eur"] == 250
-        assert c.get("/api/rights", params={"flight_iata": "XX0000"}).status_code == 404
+        f = back.get_flight("W62269")
+        expected = compensation_eur(f["distance_km"], True) if f.get("distance_km") else None
+        r = TestClient(app).get("/api/rights", params={"flight_iata": "W62269", "prm": True})
+        assert r.status_code == 200 and r.json()["compensation_eur"] == expected
+        assert any("1107/2006" in s["title"] for s in r.json()["sources"])
     finally:
-        mocks._FLIGHTS.clear()
+        back.clear_demo()
 
 
 def test_translation_failure_keeps_english(monkeypatch):

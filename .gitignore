@@ -7,6 +7,8 @@ env/
 venv/
 .venv/
 *.egg-info/
+.pytest_cache/
+.ruff_cache/
 # Node
 node_modules/
 /dist/
@@ -20,3 +22,6 @@ node_modules/
 task/
 # Secrets
 .env
+
+# Generated demo ticket artifacts (у будь-якій теці, напр. backend/tools/out/)
+**/tools/out/

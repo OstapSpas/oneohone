@@ -1,0 +1,354 @@
+"""Сервіс статусу рейсів: мок-режим (за замовчуванням), live-клієнт AeroDataBox,
+кеш із TTL і перемикач стану для live demo.
+
+Гарантія для сцени: сервіс НІКОЛИ не кидає виняток — при будь-якій проблемі
+зовнішнього API віддає мок або останній кеш.
+"""
+from __future__ import annotations
+
+import asyncio
+import logging
+from datetime import datetime, timedelta
+
+import httpx
+
+from app import config
+from app.models.schemas import DemoFlightRequest, FlightStatus
+from app.services.geo import BUDAPEST, airport_distance_km, iso, now_iso
+
+log = logging.getLogger("flights")
+
+_CACHE: dict[tuple[str, str], tuple[datetime, FlightStatus]] = {}
+_DEMO_OVERRIDES: dict[str, DemoFlightRequest] = {}
+_LOCK = asyncio.Lock()
+
+# Гейти, які реально є у схемі терміналу (data/places.json → node_id).
+_MOCK_GATES = ["A1", "A2", "A3", "A4"]
+
+
+# --------------------------------------------------------------------------- #
+#  Мок
+# --------------------------------------------------------------------------- #
+def _mock_base(flight_iata: str, dep_date: str | None = None) -> FlightStatus:
+    """Правдоподібний стартовий мок. Детермінований, щоб демо було стабільним."""
+    flight_iata = flight_iata.upper().strip()
+
+    if dep_date:
+        try:
+            day = datetime.fromisoformat(dep_date)
+        except ValueError:
+            day = datetime.now(BUDAPEST)
+    else:
+        day = datetime.now(BUDAPEST).replace(minute=0, second=0, microsecond=0)
+
+    # isoformat() може дати naive-дату (``2026-11-28``) — прив'язуємо до Будапешта,
+    # щоб арифметика з ``now()`` не падала на порівнянні naive/aware.
+    if day.tzinfo is None:
+        day = day.replace(tzinfo=BUDAPEST)
+
+    # детерміновано обираємо рейс BUD -> щось із моку
+    routes = [
+        ("BUD", "LTN"), ("BUD", "STN"), ("BUD", "BCN"), ("BUD", "CDG"),
+        ("BUD", "MXP"), ("BUD", "AMS"), ("BUD", "FRA"), ("BUD", "ATH"),
+    ]
+    frm, to = routes[sum(ord(c) for c in flight_iata) % len(routes)]
+
+    # Депо-час: 15:40 для стабільної демо-картинки. Якщо демо запускають
+    # увечері, цей слот уже минув би — тоді зсуваємо виліт на найближчі
+    # 2 год 10 хв уперед, щоб зворотний відлік виглядав правдоподібно.
+    # Для минулих дат нічого не зсуваємо: там рейс справді вже відлетів.
+    dep = day.replace(hour=15, minute=40)
+    today = datetime.now(BUDAPEST)
+    if dep.date() == today.date():
+        horizon = today + timedelta(hours=2, minutes=10)
+        if dep < horizon:
+            dep = horizon.replace(minute=(horizon.minute // 5) * 5, second=0, microsecond=0)
+    boarding = dep - timedelta(minutes=35)
+    distance = airport_distance_km(frm, to)
+
+    return FlightStatus(
+        flight_iata=flight_iata,
+        status="scheduled",
+        scheduled_dep=iso(dep),
+        estimated_dep=iso(dep),
+        delay_min=0,
+        # Гейт мусить існувати в графі терміналу (A1–A4, B2–B4), інакше
+        # «До гейта» не зможе прокласти маршрут. W6 літає з Pier A (Шенген).
+        gate=_MOCK_GATES[sum(ord(c) for c in flight_iata) % len(_MOCK_GATES)],
+        terminal="2A" if to in {"LTN", "STN", "BCN", "CDG", "MXP", "AMS", "FRA", "ATH"} else "2B",
+        boarding_start=iso(boarding),
+        distance_km=distance,
+        source="mock",
+        updated_at=now_iso(),
+    )
+
+
+def _apply_override(base: FlightStatus, ov: DemoFlightRequest) -> FlightStatus:
+    """Застосувати демо-перемикання до базового статусу."""
+    data = base.model_dump()
+    data["status"] = ov.status
+    if ov.delay_min is not None:
+        data["delay_min"] = ov.delay_min
+    if ov.gate is not None:
+        data["gate"] = ov.gate
+    if ov.terminal is not None:
+        data["terminal"] = ov.terminal
+    if ov.scheduled_dep is not None:
+        data["scheduled_dep"] = ov.scheduled_dep
+
+    # перерахувати estimated_dep / boarding_start з урахуванням затримки
+    if data.get("status") == "cancelled":
+        data["boarding_start"] = None
+        data["estimated_dep"] = None
+    else:
+        delay = data.get("delay_min") or 0
+        sched = data.get("scheduled_dep")
+        if sched:
+            try:
+                dep = datetime.fromisoformat(sched) + timedelta(minutes=delay)
+                data["estimated_dep"] = iso(dep)
+                data["boarding_start"] = iso(dep - timedelta(minutes=35))
+            except ValueError:
+                pass
+    data["source"] = "mock"
+    data["updated_at"] = now_iso()
+    return FlightStatus(**data)
+
+
+# --------------------------------------------------------------------------- #
+#  Live (AeroDataBox via RapidAPI) — основний
+# --------------------------------------------------------------------------- #
+_AERODATABOX_URL = "https://aerodatabox.p.rapidapi.com/flights/number/{flight}"
+
+_STATUS_MAP = {
+    "scheduled": "scheduled",
+    "boarding": "boarding",
+    "delayed": "delayed",
+    "canceled": "cancelled",
+    "cancelled": "cancelled",
+    "departed": "departed",
+    "enroute": "departed",
+    "checkin": "scheduled",
+    "gateclosed": "boarding",
+    "expected": "scheduled",
+    "arrived": "departed",
+    "diverted": "delayed",
+    "unknown": "scheduled",
+}
+
+
+async def _fetch_live(flight_iata: str, dep_date: str | None) -> FlightStatus | None:
+    """Запит до AeroDataBox. None — якщо ключа немає або щось пішло не так."""
+    if not config.AERODATABOX_KEY:
+        return None
+
+    url = _AERODATABOX_URL.format(flight=flight_iata)
+    params = {"withAircraftImage": "false", "withLocation": "false"}
+    if dep_date:
+        params["dateLocalRole"] = "Both"
+        params["fromLocal"] = dep_date
+        params["toLocal"] = dep_date
+    headers = {
+        "X-RapidAPI-Key": config.AERODATABOX_KEY,
+        "X-RapidAPI-Host": "aerodatabox.p.rapidapi.com",
+    }
+
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as client:
+            resp = await client.get(url, params=params, headers=headers)
+            if resp.status_code != 200:
+                log.warning("AeroDataBox %s -> HTTP %s", flight_iata, resp.status_code)
+                return None
+            payload = resp.json()
+    except (httpx.HTTPError, ValueError) as exc:
+        log.warning("AeroDataBox %s error: %s", flight_iata, exc)
+        return None
+
+    if not isinstance(payload, list) or not payload:
+        return None
+
+    dep = payload[0].get("departure", {}) or {}
+    sched_raw = (dep.get("scheduledTime") or {}).get("local") or ""
+    if not sched_raw:
+        return None
+    try:
+        sched = datetime.fromisoformat(sched_raw)
+    except ValueError:
+        return None
+
+    delay = dep.get("delay")
+    if delay is None:
+        delay = (dep.get("scheduledTimeUtc") and 0) or 0
+
+    status_raw = str(dep.get("status") or "scheduled").strip().lower()
+    status = _STATUS_MAP.get(status_raw, "scheduled")
+
+    gate = dep.get("gate") or None
+    terminal = dep.get("terminal") or None
+
+    est_raw = (dep.get("revisedTime") or {}).get("local")
+    estimated = None
+    if est_raw:
+        try:
+            estimated = iso(datetime.fromisoformat(est_raw))
+        except ValueError:
+            estimated = None
+    if not estimated:
+        estimated = iso(sched + timedelta(minutes=int(delay or 0)))
+
+    boarding = iso(datetime.fromisoformat(estimated) - timedelta(minutes=35))
+
+    frm = (payload[0].get("departure", {}).get("airport") or {}).get("iata") or "BUD"
+    to = (payload[0].get("arrival", {}).get("airport") or {}).get("iata") or ""
+
+    return FlightStatus(
+        flight_iata=payload[0].get("number") or flight_iata,
+        status=status,
+        scheduled_dep=iso(sched),
+        estimated_dep=estimated,
+        delay_min=int(delay or 0),
+        gate=gate,
+        terminal=terminal,
+        boarding_start=boarding,
+        distance_km=airport_distance_km(frm, to),
+        source="AeroDataBox",
+        updated_at=now_iso(),
+    )
+
+
+# --------------------------------------------------------------------------- #
+#  Live — запасний провайдер AviationStack (free-тариф лише HTTP, тільки бекенд)
+# --------------------------------------------------------------------------- #
+_AVIATIONSTACK_URL = "http://api.aviationstack.com/v1/flights"
+
+
+async def _fetch_aviationstack(flight_iata: str, dep_date: str | None) -> FlightStatus | None:
+    """Резервне джерело, якщо AeroDataBox не дав результату. None — не вдалось."""
+    if not config.AVIATIONSTACK_KEY:
+        return None
+
+    carrier = flight_iata[:2]
+    number = flight_iata[2:]
+    if not carrier or not number:
+        return None
+
+    params = {
+        "access_key": config.AVIATIONSTACK_KEY,
+        "airline_iata": carrier,
+        "flight_number": number,
+        "limit": 1,
+    }
+    if dep_date:
+        params["flight_date"] = dep_date
+
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as client:
+            resp = await client.get(_AVIATIONSTACK_URL, params=params)
+            if resp.status_code != 200:
+                log.warning("AviationStack %s -> HTTP %s", flight_iata, resp.status_code)
+                return None
+            payload = resp.json()
+    except (httpx.HTTPError, ValueError) as exc:
+        log.warning("AviationStack %s error: %s", flight_iata, exc)
+        return None
+
+    rows = (payload or {}).get("data") or []
+    if not rows:
+        return None
+
+    row = rows[0]
+    dep = row.get("departure") or {}
+    sched_raw = dep.get("scheduled") or ""
+    if not sched_raw:
+        return None
+    try:
+        sched = datetime.fromisoformat(sched_raw.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+    delay = dep.get("delay")
+    if delay is None:
+        delay = 0
+
+    status_raw = str(row.get("flight_status") or "scheduled").strip().lower()
+    status = _STATUS_MAP.get(status_raw, "scheduled")
+
+    frm = (dep.get("airport") or {}).get("iata") or "BUD"
+    to = ((row.get("arrival") or {}).get("airport") or {}).get("iata") or ""
+
+    est_raw = dep.get("estimated") or dep.get("actual")
+    estimated = iso(sched + timedelta(minutes=int(delay or 0)))
+    if est_raw:
+        try:
+            estimated = iso(datetime.fromisoformat(est_raw.replace("Z", "+00:00")))
+        except ValueError:
+            pass
+
+    return FlightStatus(
+        flight_iata=row.get("flight", {}).get("iata") or flight_iata,
+        status=status,
+        scheduled_dep=iso(sched),
+        estimated_dep=estimated,
+        delay_min=int(delay or 0),
+        gate=dep.get("gate") or None,
+        terminal=dep.get("terminal") or None,
+        boarding_start=iso(datetime.fromisoformat(estimated) - timedelta(minutes=35)),
+        distance_km=airport_distance_km(frm, to),
+        source="AviationStack",
+        updated_at=now_iso(),
+    )
+
+
+# --------------------------------------------------------------------------- #
+#  Публічний API
+# --------------------------------------------------------------------------- #
+async def get_flight(flight_iata: str, dep_date: str | None = None) -> FlightStatus:
+    """Головна точка входу. Ніколи не кидає виняток."""
+    flight_iata = (flight_iata or "").upper().strip() or "W62269"
+    key = (flight_iata, dep_date or "")
+
+    async with _LOCK:
+        cached = _CACHE.get(key)
+        if cached and (datetime.now() - cached[0]).total_seconds() < config.CACHE_TTL_SECONDS:
+            return cached[1]
+
+    result: FlightStatus | None = None
+    if config.FLIGHT_MODE == "live":
+        result = await _fetch_live(flight_iata, dep_date)
+        if result is None:
+            result = await _fetch_aviationstack(flight_iata, dep_date)
+
+    if result is None:
+        result = _mock_base(flight_iata, dep_date)
+
+    override = _DEMO_OVERRIDES.get(flight_iata)
+    if override:
+        result = _apply_override(result, override)
+
+    async with _LOCK:
+        _CACHE[key] = (datetime.now(), result)
+    return result
+
+
+def set_demo_flight(req: DemoFlightRequest) -> FlightStatus:
+    """`POST /api/demo/flight` — перемкнути рейс у cancelled/delayed для демо."""
+    flight_iata = req.flight_iata.upper().strip()
+    _DEMO_OVERRIDES[flight_iata] = req.model_copy(update={"flight_iata": flight_iata})
+
+    # скинути кеш для цього рейсу, щоб зміна застосувалась негайно
+    for key in list(_CACHE):
+        if key[0] == flight_iata:
+            _CACHE.pop(key, None)
+
+    base = _mock_base(flight_iata, req.scheduled_dep)
+    return _apply_override(base, _DEMO_OVERRIDES[flight_iata])
+
+
+def clear_demo_overrides() -> dict[str, int]:
+    _DEMO_OVERRIDES.clear()
+    _CACHE.clear()
+    return {"cleared": 1}
+
+
+def demo_overrides() -> dict[str, DemoFlightRequest]:
+    return dict(_DEMO_OVERRIDES)

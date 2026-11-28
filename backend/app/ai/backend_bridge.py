@@ -1,45 +1,32 @@
 """The only place where the AI module calls Backend code (direct import, not HTTP).
 
-Backend: implement these in app/services/ with these names and signatures and the
-agent picks them up automatically; until then app/ai/mocks.py is used.
+Uses Backend's real services when they exist (app.services.flights / data / graph / geo),
+otherwise falls back to app/ai/mocks.py (standalone AI development and tests).
 
-    app/services/flight.py   get_flight(flight_iata, date=None) -> FlightStatus | dict | None
-                             distance_km(from_iata, to_iata) -> float | None
-    app/services/places.py   find_places(category=None, near_node=None, open_now=False, zone=None) -> list[Place | dict]
-                             get_place(place_id) -> Place | dict | None
-    app/services/graph.py    route_to(place_id, from_node=None, accessible=False) -> Route | dict | None
-                             node_name(node_id) -> str | None      # "Gate A12", "SkyCourt security"
-    app/services/hotels.py   find_hotels() -> list[dict]
-
-Pydantic models are converted to dicts here, so the agent only ever sees JSON.
+Backend's flight service is async; the AI runs in FastAPI worker threads (sync handlers),
+so async calls go through anyio.from_thread (or asyncio.run in scripts/tests).
+Everything returned here is plain JSON-able dicts.
 """
 from __future__ import annotations
 
-import importlib
+import asyncio
 import logging
-from typing import Any, Callable
+from typing import Any
 
 from app.ai import mocks
 
 log = logging.getLogger(__name__)
 
-_SPEC = {
-    "get_flight": "app.services.flight",
-    "distance_km": "app.services.flight",
-    "find_places": "app.services.places",
-    "get_place": "app.services.places",
-    "route_to": "app.services.graph",
-    "node_name": "app.services.graph",
-    "find_hotels": "app.services.hotels",
-}
+try:  # Backend services
+    from app.services import data as _data
+    from app.services import flights as _flights
+    from app.services import geo as _geo
+    from app.services import graph as _graph
+    HAVE_BACKEND = True
+except ImportError:  # pragma: no cover - standalone AI branch
+    HAVE_BACKEND = False
 
-
-def _resolve(name: str) -> tuple[Callable, str]:
-    try:
-        fn = getattr(importlib.import_module(_SPEC[name]), name)
-        return fn, "backend"
-    except (ImportError, AttributeError):
-        return getattr(mocks, name), "mock"
+DEFAULT_START_NODE = "skycourt"   # route start when the passenger's location is unknown
 
 
 def _plain(x: Any) -> Any:
@@ -50,40 +37,139 @@ def _plain(x: Any) -> Any:
     return x
 
 
-def call(name: str, *args, **kwargs) -> Any:
-    fn, origin = _resolve(name)
-    return _plain(fn(*args, **kwargs))
+def _run_async(fn, *args):
+    try:
+        import anyio.from_thread
+        return anyio.from_thread.run(fn, *args)      # inside a FastAPI worker thread
+    except RuntimeError:
+        return asyncio.run(fn(*args))                 # scripts / plain tests
 
 
 def origin(name: str) -> str:
-    """'backend' or 'mock' — useful for confidence and debugging."""
-    return _resolve(name)[1]
+    """'backend' or 'mock' — used in confidence/about_sources."""
+    return "backend" if HAVE_BACKEND else "mock"
 
+
+# ---------------------------------------------------------------- flights
 
 def get_flight(flight_iata: str, date: str | None = None) -> dict | None:
-    return call("get_flight", flight_iata, date)
+    if not HAVE_BACKEND:
+        return mocks.get_flight(flight_iata, date)
+    try:
+        return _plain(_run_async(_flights.get_flight, flight_iata, date))
+    except Exception as e:  # noqa: BLE001
+        log.warning("get_flight(%s) failed: %s", flight_iata, e)
+        return None
+
+
+def set_demo_flight(flight_iata: str, **changes) -> dict:
+    """Same switch as POST /api/demo/flight (e.g. status='cancelled')."""
+    if not HAVE_BACKEND:
+        return mocks.set_demo_flight(flight_iata, **changes)
+    from app.models.schemas import DemoFlightRequest
+    req = DemoFlightRequest(flight_iata=flight_iata, status=changes.pop("status", "scheduled"), **changes)
+    return _plain(_flights.set_demo_flight(req))
+
+
+def clear_demo() -> None:
+    if HAVE_BACKEND:
+        _flights.clear_demo_overrides()
+    mocks._FLIGHTS.clear()
 
 
 def distance_km(from_iata: str, to_iata: str) -> float | None:
-    return call("distance_km", from_iata, to_iata)
+    if HAVE_BACKEND:
+        return _geo.airport_distance_km(from_iata, to_iata)
+    return mocks.distance_km(from_iata, to_iata)
+
+
+# ---------------------------------------------------------------- places / routes
+
+def _place_view(p: dict) -> dict:
+    hours = p.get("hours")
+    return {
+        "id": p["id"], "name": p["name"], "category": p.get("category"),
+        "area": p.get("description") or p.get("zone"), "zone": p.get("zone"), "floor": p.get("floor"),
+        "hours_today": hours, "open_now": _geo.is_open_now(hours) if hours else None,
+        "accessible": p.get("accessible"), "node_id": p.get("node_id"),
+        "source": p.get("source"), "url": p.get("url"),
+    }
 
 
 def find_places(category: str | None = None, near_node: str | None = None,
                 open_now: bool = False, zone: str | None = None) -> list[dict]:
-    return call("find_places", category=category, near_node=near_node, open_now=open_now, zone=zone)
+    if not HAVE_BACKEND:
+        return mocks.find_places(category=category, near_node=near_node, open_now=open_now, zone=zone)
+    items = list(_data.places())
+    if category:
+        items = [p for p in items if p.get("category") == category]
+    if zone:
+        items = [p for p in items if p.get("zone") == zone]
+    if open_now:
+        items = [p for p in items if _geo.is_open_now(p.get("hours"))]
+    node = _graph.resolve_point(near_node) if near_node else None
+    if node:  # nearest first, by walking distance on the terminal graph
+        items.sort(key=lambda p: _graph.distance_between_nodes(node, p["node_id"]) or 10_000)
+    return [_place_view(p) for p in items]
 
 
 def get_place(place_id: str) -> dict | None:
-    return call("get_place", place_id)
+    if not HAVE_BACKEND:
+        return mocks.get_place(place_id)
+    p = _data.place_index().get(place_id)
+    return _place_view(p) if p else None
+
+
+def info_place_id() -> str:
+    """The information counter the assistant routes to when it has no source."""
+    if not HAVE_BACKEND:
+        return "info_skycourt"
+    infos = [p for p in _data.places() if p.get("category") == "info"]
+    sky = next((p for p in infos if "sky" in p["id"].lower()), None)
+    return (sky or (infos[0] if infos else {"id": "info_skycourt"}))["id"]
 
 
 def route_to(place_id: str, from_node: str | None = None, accessible: bool = False) -> dict | None:
-    return call("route_to", place_id, from_node=from_node, accessible=accessible)
+    if not HAVE_BACKEND:
+        return mocks.route_to(place_id, from_node=from_node, accessible=accessible)
+    start = from_node if from_node and _graph.resolve_point(from_node) else DEFAULT_START_NODE
+    r = _graph.route_to(start, place_id, accessible=accessible)
+    if r is None:
+        return None
+    out = _plain(r)
+    out.pop("path", None)  # coordinates are for the map, not for the LLM
+    if start != from_node:
+        out["note"] = f"Passenger location unknown; route shown from {node_name(start)}."
+    return out
 
 
 def node_name(node_id: str | None) -> str | None:
-    return call("node_name", node_id) if node_id else None
+    if not node_id:
+        return None
+    if not HAVE_BACKEND:
+        return mocks.node_name(node_id)
+    n = _data.node_index().get(node_id)
+    if n:
+        return n.get("label") or node_id
+    p = _data.place_index().get(node_id)
+    return p["name"] if p else node_id
+
+
+def node_exists(node_id: str) -> bool:
+    return bool(HAVE_BACKEND and node_id in _data.node_index())
 
 
 def find_hotels() -> list[dict]:
-    return call("find_hotels")
+    if not HAVE_BACKEND:
+        return mocks.find_hotels()
+    bud = _data.airport("BUD") or {"lat": 47.4369, "lon": 19.2556}
+    out = []
+    for h in _data.hotels():
+        d = h.get("distance_km") or _geo.haversine_km(bud["lat"], bud["lon"], h["lat"], h["lon"])
+        out.append({**h, "distance_km": round(d, 1), "source": h.get("source", "OSM")})
+    return sorted(out, key=lambda h: h["distance_km"])
+
+
+def signs() -> list[dict]:
+    """Backend's sign registry ({node_id, expected_texts}) — real graph node ids."""
+    return list(_data.signs()) if HAVE_BACKEND else []

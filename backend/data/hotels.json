@@ -1,0 +1,60 @@
+{
+  "_comment": "Статичний кеш Overpass (tourism=hotel у радіусі ~10 км від BUD). На демо Overpass НЕ викликаємо. Джерело: OSM/Overpass + bud.hu",
+  "airport": {"iata": "BUD", "lat": 47.4369, "lon": 19.2556},
+  "hotels": [
+    {
+      "name": "Ibis Styles Budapest Airport",
+      "lat": 47.4386,
+      "lon": 19.2589,
+      "distance_km": 0.4,
+      "address": "Vecsés, Lőrinci út 59, 2220",
+      "url": "https://all.accor.com/hotel/9861/index.en.shtml",
+      "source": "OSM"
+    },
+    {
+      "name": "Airport Hotel Budapest",
+      "lat": 47.4276,
+      "lon": 19.2114,
+      "distance_km": 4.1,
+      "address": "Üllői út 809/B, 1184 Budapest",
+      "url": "https://www.airporthotel.hu",
+      "source": "OSM"
+    },
+    {
+      "name": "Budapest Airport Hotel Stáció Wellness & Konferencia",
+      "lat": 47.4233,
+      "lon": 19.1770,
+      "distance_km": 6.5,
+      "address": "Széchenyi u. 2, 2225 Üllő",
+      "url": "https://www.staciohotel.hu",
+      "source": "OSM"
+    },
+    {
+      "name": "Aero Hotel",
+      "lat": 47.4238,
+      "lon": 19.1900,
+      "distance_km": 6.0,
+      "address": "Gyömrői út 76, 2220 Vecsés",
+      "url": null,
+      "source": "OSM"
+    },
+    {
+      "name": "Hotel Ferihegy",
+      "lat": 47.4475,
+      "lon": 19.2253,
+      "distance_km": 2.6,
+      "address": "Ferihegy 2, 1185 Budapest",
+      "url": null,
+      "source": "OSM"
+    },
+    {
+      "name": "Green Hotel Budapest",
+      "lat": 47.4400,
+      "lon": 19.1700,
+      "distance_km": 6.6,
+      "address": "Almássy tér, 1184 Budapest",
+      "url": null,
+      "source": "OSM"
+    }
+  ]
+}

@@ -26,6 +26,7 @@ from rapidfuzz import fuzz
 
 import hashlib
 
+from app.ai import backend_bridge as back
 from app.ai import cache, llm
 from app.models.schemas import LocateResponse
 
@@ -64,15 +65,40 @@ def normalize(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip().upper()
 
 
+# provisional signs.json ids -> Backend graph nodes (Backend/Front 2 own the map)
+LANDMARK_TO_NODE = {"terminal_2a": "entry_a", "terminal_2b": "entry_b", "skycourt": "skycourt",
+                    "passport_control": "passport", "security": "security"}
+
+
+def _to_graph_node(node_id: str) -> str | None:
+    """Only return node ids that exist on the map, else the app can't draw them."""
+    if not back.HAVE_BACKEND:
+        return node_id
+    cand = node_id.lower() if node_id.startswith("gate_") else LANDMARK_TO_NODE.get(node_id, node_id)
+    return cand if back.node_exists(cand) else None
+
+
 @lru_cache(maxsize=1)
 def load_signs() -> list[Sign]:
-    raw = json.loads(SIGNS_FILE.read_text(encoding="utf-8"))
-    return [Sign(s["node_id"], s["kind"], s["name"], tuple(normalize(t) for t in s["expected_texts"]),
-                 s.get("place_id")) for s in raw]
+    """Backend's signs (real graph nodes) + provisional ones whose node exists on the map."""
+    merged: dict[str, dict] = {}
+
+    def add(node_id, kind, name, texts, place_id=None):
+        m = merged.setdefault(node_id, {"kind": kind, "name": name, "texts": [], "place_id": place_id})
+        m["texts"] += [normalize(t) for t in texts if normalize(t) not in m["texts"]]
+
+    for s in back.signs():
+        nid = s["node_id"]
+        add(nid, "gate" if nid.startswith("gate_") else "landmark", back.node_name(nid) or nid, s["expected_texts"])
+    for s in json.loads(SIGNS_FILE.read_text(encoding="utf-8")):
+        nid = _to_graph_node(s["node_id"])
+        if nid:
+            add(nid, s["kind"], s["name"], s["expected_texts"], s.get("place_id") if nid == s["node_id"] else None)
+    return [Sign(nid, m["kind"], m["name"], tuple(m["texts"]), m["place_id"]) for nid, m in merged.items()]
 
 
 def _gates() -> dict[str, Sign]:
-    return {s.node_id.removeprefix("gate_"): s for s in load_signs() if s.kind == "gate"}
+    return {s.node_id.removeprefix("gate_").upper(): s for s in load_signs() if s.kind == "gate"}
 
 
 # ---------------------------------------------------------------- reading
@@ -103,6 +129,18 @@ def _digit_tokens_ok(expected: str, read: str) -> bool:
     return need <= set(read.split())
 
 
+def _similarity(expected: str, read: str) -> float:
+    """Whole-string similarity, or the expected name matching a run of WHOLE words inside a
+    longer line ("BUDAPEST FERIHEGY 2A" ~ "FERIHEGY 2A"). Never a fragment of a word:
+    character-level partial matching made "ATRIUM" match "plATINUM"."""
+    best = fuzz.ratio(expected, read)
+    et, rt = expected.split(), read.split()
+    if len(rt) > len(et):
+        for i in range(len(rt) - len(et) + 1):
+            best = max(best, fuzz.ratio(expected, " ".join(rt[i:i + len(et)])))
+    return best
+
+
 def _fuzzy(read_texts_norm: list[str], kinds: set[str]) -> list[tuple[float, int, Sign]]:
     """-> [(score, matched_len, sign)], best first; longer (more specific) names win ties."""
     best: dict[str, tuple[float, int, Sign]] = {}
@@ -115,9 +153,7 @@ def _fuzzy(read_texts_norm: list[str], kinds: set[str]) -> list[tuple[float, int
             for read in read_texts_norm:
                 if len(read) < MIN_LEN or not _digit_tokens_ok(exp, read):
                     continue
-                # whole-string similarity, or the expected name contained in a longer line
-                score = max(fuzz.ratio(exp, read),
-                            fuzz.partial_ratio(exp, read) if len(exp) >= 6 and len(read) >= len(exp) else 0)
+                score = _similarity(exp, read)
                 if (score, len(exp)) > best.get(sign.node_id, (0, 0, None))[:2]:
                     best[sign.node_id] = (score, len(exp), sign)
     return sorted(best.values(), key=lambda x: (-x[0], -x[1]))
@@ -137,7 +173,7 @@ def _best_named(norm: list[str], kinds: set[str]) -> Match | None:
 
 
 def _neighbours(found: list[Sign], span: int = 3) -> bool:
-    codes = [s.node_id.removeprefix("gate_") for s in found]
+    codes = [s.node_id.removeprefix("gate_").upper() for s in found]
     nums = [int(c[1:]) for c in codes]
     return len({c[0] for c in codes}) == 1 and max(nums) - min(nums) <= span
 
@@ -184,8 +220,8 @@ def locate(image: bytes, mime: str = "image/jpeg") -> LocateResponse:
     if texts is None:
         try:
             texts = read_texts(image, mime)
-        except llm.LLMUnavailable as e:
-            log.warning("vision unavailable: %s", e)
+        except Exception as e:  # noqa: BLE001 — outage, rejected/corrupt image...: never a 500 on stage
+            log.warning("vision failed: %s", e)
             return LocateResponse(node_id=None, read_text="", confidence="low")
         cache.put(key, texts, label=f"locate: {' | '.join(texts)[:80]}")
     m = match(texts)

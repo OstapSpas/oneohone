@@ -13,6 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app.ai import agent, mocks  # noqa: E402
+from app.ai import backend_bridge as back
 from app.models.schemas import ChatMessage, ChatRequest  # noqa: E402
 
 TICKET = {"passenger_name": "DEMO/PASSENGER", "pnr": "XXXXXX", "flight_iata": "W62269", "airline_iata": "W6",
@@ -35,13 +36,13 @@ def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     pick = {int(a) for a in args} or set(range(1, len(QUESTIONS) + 1))
     if "--cancelled" in sys.argv or 3 in pick and len(pick) == 1:
-        mocks.set_demo_flight("W62269", status="cancelled")
+        back.set_demo_flight("W62269", status="cancelled")
     history = []
     for n, (q, needs) in enumerate(QUESTIONS, 1):
         if n not in pick:
             continue
         if n == 3:
-            mocks.set_demo_flight("W62269", status="cancelled")
+            back.set_demo_flight("W62269", status="cancelled")
         req = ChatRequest(message=q, lang="en", ticket=TICKET, location_node="skycourt_security",
                           needs=needs, history=history[-6:])
         t = time.time()

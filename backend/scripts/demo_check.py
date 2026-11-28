@@ -22,6 +22,7 @@ if "--record" in sys.argv:
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app.ai import mocks  # noqa: E402
+from app.ai import backend_bridge as back
 from app.main import app  # noqa: E402
 
 PHOTOS = ROOT / "tests" / "vision_photos"
@@ -63,7 +64,7 @@ def chat(name: str, message: str, *, conf: set[str], need_sources: bool = True, 
 
 
 def main() -> int:
-    mocks._FLIGHTS.clear()
+    back.clear_demo()
     print(f"DEMO_MODE={os.getenv('DEMO_MODE', '0')}  DEMO_RECORD={os.getenv('DEMO_RECORD', '0')}\n")
 
     # 2. flight screen question
@@ -84,7 +85,7 @@ def main() -> int:
          action="show_route")
 
     # 6. flight cancelled -> disruption mode
-    mocks.set_demo_flight("W62269", status="cancelled")
+    back.set_demo_flight("W62269", status="cancelled")
     chat("6 cancelled + wheelchair: help & rights", "My flight was cancelled and I use a wheelchair — where can I get "
          "help and what am I entitled to?", conf={"medium", "high"}, action="open_screen", source_has="Article 7")
     for lang in ("en", "uk"):
@@ -96,7 +97,7 @@ def main() -> int:
     chat("6 hotels nearby", "My new flight is tomorrow. Are there hotels near the airport?", conf={"medium"},
          source_has="Hotel")
     t0 = time.time()
-    flight = mocks.get_flight("W62269")
+    flight = back.get_flight("W62269")
     r = client.post("/api/complaint", json={"ticket": TICKET, "flight": flight, "lang": "uk",
                                             "details": "Рейс скасували біля гейта, я на візку."}).json()
     ok = "EUR 250" in r["body"] and "DEMO01" in r["body"] and r["claim_url"] and r["explanation"]
@@ -106,7 +107,7 @@ def main() -> int:
     chat("7 can I trust this?", "Can I trust this?", conf={"medium", "high"}, source_has="EUR-Lex")
 
     # other test questions from task/ai.md
-    mocks._FLIGHTS.clear()
+    back.clear_demo()
     chat("Q6 liquids", "How much liquid can I take?", conf={"high"})
     chat("Q7 luggage storage", "Where can I leave my luggage?", conf={"medium"}, action="show_route")
     chat("Q8 off-topic -> honest + info counter", "Who will win the Champions League this year?", conf={"low"},

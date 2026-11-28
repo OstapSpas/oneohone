@@ -128,3 +128,8 @@ def embed(texts: list[str], *, batch: int = 64) -> list[list[float]]:
             raise LLMUnavailable(str(e)) from e
         raise
     return out
+
+
+def available() -> bool:
+    """True when the LLM gateway is configured (used by /health)."""
+    return bool(os.getenv("LLM_API_KEY") and os.getenv("LLM_BASE_URL"))
