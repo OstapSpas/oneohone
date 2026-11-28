@@ -113,3 +113,20 @@ and replace the file.
 ```bash
 python scripts/eval_vision.py   # 16 labelled Wikimedia Commons photos (tests/vision_photos)
 ```
+
+## Passenger rights (`GET /api/rights?flight_iata=&lang=&prm=&notice_days=`)
+
+`backend/app/ai/rights.py` — **computed by code, not by the LLM** (the LLM only translates the
+finished text when `lang` ≠ `en`; a translation that changes any number is rejected).
+
+- Distance: `flight.distance_km` from Backend, else great-circle from `app/ai/data/airports.json`
+  (OurAirports, public domain, 4 000 airports with country).
+- EU261: scope (Art. 3), compensation €250 / €400 / €600 (Art. 7(1), intra-EU rule), 50 % re-routing
+  reduction (Art. 7(2)), cancellation notice rules (Art. 5), delay care thresholds 2 / 3 / 4 h and
+  5 h refund (Art. 6), arrival delay ≥ 3 h compensation, refund / re-routing (Art. 8), care (Art. 9),
+  extraordinary circumstances; `prm=true` adds EU 1107/2006 assistance and priority (Art. 11).
+- Every line names its article; `sources[]` link to EUR-Lex. Wording: "you may be entitled to".
+- 404 if the flight is unknown. The chat tool `get_rights` uses the same code.
+
+Demo note: W62269 BUD→LTN is ~1 492 km → **€250**. For €400 use a destination over 1 500 km
+(e.g. BCN 1 522 km, LIS 2 480 km).

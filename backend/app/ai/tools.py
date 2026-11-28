@@ -74,6 +74,7 @@ class ToolContext:
     places: dict[str, dict] = field(default_factory=dict)    # place_id -> place
     actions: list[dict] = field(default_factory=list)
     calls: list[str] = field(default_factory=list)
+    rights_source_ids: list[str] = field(default_factory=list)  # added to the answer if it quotes € amounts
 
     @property
     def wheelchair(self) -> bool:
@@ -153,8 +154,12 @@ def _get_rights(ctx: ToolContext, flight_iata: str | None = None) -> dict:
     code = ctx.flight_code(flight_iata)
     if not code:
         return {"error": "No flight number known."}
-    r = rights.get_rights(code).model_dump()
+    try:
+        r = rights.get_rights(code, ticket=ctx.ticket, flight=ctx.flight, prm=ctx.wheelchair).model_dump()
+    except rights.FlightNotFound:
+        return {"error": f"Flight {code} not found."}
     r["source_ids"] = [ctx.add_source(s["title"], s.get("url"), "law") for s in r.pop("sources", [])]
+    ctx.rights_source_ids = r["source_ids"]
     return r
 
 

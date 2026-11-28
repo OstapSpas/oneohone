@@ -72,6 +72,9 @@ def _run_loop(messages: list[dict], ctx: ToolContext) -> dict:
 
 def _build_response(final: dict, ctx: ToolContext) -> ChatResponse:
     ids = [i for i in dict.fromkeys(final.get("source_ids") or []) if i in ctx.sources]
+    if "€" in final.get("answer", "") and ctx.rights_source_ids:
+        # amounts come from the deterministic rights calculation: always show its articles
+        ids += [i for i in ctx.rights_source_ids if i not in ids]
     cited = [ctx.sources[i] for i in ids]
     sources = [Source(title=s["title"], url=s["url"]) for s in cited]
 

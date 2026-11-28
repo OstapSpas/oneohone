@@ -125,3 +125,15 @@ def test_chat_endpoint(script):
     script(final(answer="ok", source_ids=[], confidence="low"))
     r = TestClient(app).post("/api/chat", json={"message": "hi"})
     assert r.status_code == 200 and set(r.json()) == {"answer", "sources", "confidence", "actions"}
+
+
+def test_rights_amount_always_cites_articles(script):
+    mocks.set_demo_flight("W62269", status="cancelled")
+    try:
+        script(tool_call("get_rights", {"flight_iata": "W62269"}),
+               final(answer="You may be entitled to €250.", source_ids=[], confidence="high"))
+        r = ask("rights?")
+        titles = [s.title for s in r.sources]
+        assert any("Article 7" in t for t in titles) and r.confidence == "high"
+    finally:
+        mocks._FLIGHTS.clear()

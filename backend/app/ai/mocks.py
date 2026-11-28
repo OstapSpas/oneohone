@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import datetime as dt
 import json
-import math
 import re
 from functools import lru_cache
 from pathlib import Path
@@ -21,22 +20,10 @@ BUD_PRM_URL = "https://www.bud.hu/en/practical-experience/assistance/traveling-w
 
 # ---------------------------------------------------------------- flight
 
-AIRPORTS = {  # lat, lon — for distance_km
-    "BUD": (47.4369, 19.2556), "LTN": (51.8747, -0.3683), "STN": (51.8850, 0.2350),
-    "LHR": (51.4700, -0.4543), "CDG": (49.0097, 2.5479), "FRA": (50.0379, 8.5622),
-    "WAW": (52.1657, 20.9671), "BCN": (41.2974, 2.0833), "FCO": (41.8003, 12.2389),
-    "DXB": (25.2532, 55.3657), "JFK": (40.6413, -73.7781), "TLV": (32.0055, 34.8854),
-}
-
-
 def distance_km(from_iata: str, to_iata: str) -> float | None:
-    """Great-circle distance (EU261 Art. 7(4) uses the great circle route)."""
-    a, b = AIRPORTS.get(from_iata.upper()), AIRPORTS.get(to_iata.upper())
-    if not a or not b:
-        return None
-    lat1, lon1, lat2, lon2 = map(math.radians, (*a, *b))
-    h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
-    return round(2 * 6371.0 * math.asin(math.sqrt(h)), 1)
+    """Great-circle distance (EU261 Art. 7(4)), from the OurAirports dataset."""
+    from app.ai.rights import great_circle_km
+    return great_circle_km(from_iata, to_iata)
 
 
 def _demo_flight() -> dict:
