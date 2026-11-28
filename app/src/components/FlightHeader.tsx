@@ -3,7 +3,7 @@ import { Pressable, Text, View } from "react-native";
 import { Badge } from "@/components/Badge";
 import { Icon } from "@/components/Icon";
 import { MonoLabel } from "@/components/MonoLabel";
-import type { FlightState } from "@/store";
+import type { FlightState } from "@/flightState";
 
 interface FlightHeaderProps {
   label: string;

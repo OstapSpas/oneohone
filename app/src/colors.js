@@ -9,6 +9,9 @@ module.exports = {
   dash: "#CFCAC0",
   handle: "#D6D2C9",
   faded: "#A8A39A",
+  stone: "#E7E4DD",
+  graphite: "#3A3833",
+  black: "#000000",
   white: "#FFFFFF",
 
   blue: "#2557F5",

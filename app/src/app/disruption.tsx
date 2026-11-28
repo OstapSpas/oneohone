@@ -15,7 +15,8 @@ import { Icon, type IconColor, type IconName } from "@/components/Icon";
 import { MonoLabel } from "@/components/MonoLabel";
 import { SourceChip } from "@/components/SourceChip";
 import { airlineName, cityName, flightNumber, kilometers, minutesAgo, shortDate, shortDuration, timeOf } from "@/format";
-import { flightState, useStore } from "@/store";
+import { getFlightState } from "@/flightState";
+import { useStore } from "@/store";
 import type { FlightStatus, Hotel, RightsResponse, Ticket } from "@/types";
 
 const DEFAULT_START_NODE = "skycourt";
@@ -44,7 +45,7 @@ const CARE_ITEMS: CareItem[] = [
 
 function checklistSteps(ticket: Ticket, flight: FlightStatus | null): ChecklistStep[] {
   const airline = airlineName(ticket.airline_iata);
-  if (flightState(flight) === "cancelled") {
+  if (getFlightState(flight, null) === "cancelled") {
     return [
       { id: "desk", title: `Go to the ${airline} desk`, hint: `Gate area ${flight?.terminal ?? ""} · they rebook or refund`.trim() },
       { id: "choose", title: "Choose: new flight or refund", hint: "It is your choice, not the airline's" },
@@ -59,7 +60,7 @@ function checklistSteps(ticket: Ticket, flight: FlightStatus | null): ChecklistS
 }
 
 function statusLabel(flight: FlightStatus | null): string {
-  if (flightState(flight) === "cancelled") {
+  if (getFlightState(flight, null) === "cancelled") {
     return "Flight cancelled";
   }
   return `Flight delayed ${shortDuration(flight?.delay_min ?? 0)}`;
@@ -69,7 +70,7 @@ function introText(ticket: Ticket, flight: FlightStatus | null): string {
   const airline = airlineName(ticket.airline_iata);
   const departure = timeOf(flight?.scheduled_dep);
   const destination = cityName(ticket.to);
-  if (flightState(flight) === "cancelled") {
+  if (getFlightState(flight, null) === "cancelled") {
     return `${airline} cancelled your ${departure} flight to ${destination}. You have rights, and we'll walk you through them.`;
   }
   const delay = shortDuration(flight?.delay_min ?? 0);
@@ -138,7 +139,7 @@ interface RightsCardProps {
 }
 
 function RightsCard({ rights, loading, flight }: RightsCardProps) {
-  const cancelled = flightState(flight) === "cancelled";
+  const cancelled = getFlightState(flight, null) === "cancelled";
   const distance = flight?.distance_km ? ` · ~${kilometers(flight.distance_km)} km in the EU` : "";
 
   return (
@@ -312,7 +313,7 @@ export default function DisruptionScreen() {
 
   const steps = checklistSteps(ticket, flight);
   const doneCount = steps.filter((step) => done[step.id]).length;
-  const cancelled = flightState(flight) === "cancelled";
+  const cancelled = getFlightState(flight, null) === "cancelled";
   const airline = airlineName(ticket.airline_iata);
   const deskText = deskMinutes === null ? `Route to ${airline} desk` : `Route to ${airline} desk · ${deskMinutes} min`;
   const compensation = rights?.compensation_eur ?? null;

@@ -3,36 +3,22 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 import { getFlight, sendChat } from "@/api";
+import { getFlightState, hasDeparted, type FlightState } from "@/flightState";
 import { addMinutes } from "@/format";
 import type { FlightStatus, Need, Ticket, UiChatMessage } from "@/types";
 
 export type Lang = "en" | "uk" | "hu" | "sk";
 export type Mode = "home" | "airport" | "delayed" | "disruption";
-export type FlightState = "on_time" | "delayed" | "cancelled";
-export type ReportedStatus = "delayed" | "cancelled";
+export type ReportedStatus = "delayed" | "cancelled" | "missed";
 
 export const LANGUAGES: Lang[] = ["en", "uk", "hu", "sk"];
 
-const DELAY_THRESHOLD_MIN = 15;
 const REPORTED_DELAY_MIN = 145;
+const MISSED_LATE_MIN = 12;
 
-export function flightState(flight: FlightStatus | null): FlightState {
-  if (!flight) {
-    return "on_time";
-  }
-  if (flight.status === "cancelled") {
-    return "cancelled";
-  }
-  const delay = flight.delay_min ?? 0;
-  if (flight.status === "delayed" || delay >= DELAY_THRESHOLD_MIN) {
-    return "delayed";
-  }
-  return "on_time";
-}
-
-function pickMode(atAirport: boolean, flight: FlightStatus | null): Mode {
-  const state = flightState(flight);
-  if (state === "cancelled") {
+function pickMode(atAirport: boolean, flight: FlightStatus | null, boarded: boolean | null): Mode {
+  const state = getFlightState(flight, boarded);
+  if (state === "cancelled" || state === "missed") {
     return "disruption";
   }
   if (state === "delayed") {
@@ -67,12 +53,27 @@ function cancelFlight(flight: FlightStatus): FlightStatus {
   };
 }
 
+function departFlight(flight: FlightStatus): FlightStatus {
+  const departure = addMinutes(flight.scheduled_dep, MISSED_LATE_MIN);
+  return {
+    ...flight,
+    status: "departed",
+    delay_min: MISSED_LATE_MIN,
+    estimated_dep: departure,
+    actual_dep: departure,
+    estimated_arr: addMinutes(flight.scheduled_arr, MISSED_LATE_MIN),
+  };
+}
+
 function applyReport(flight: FlightStatus, reported: ReportedStatus | null): FlightStatus {
   if (reported === "cancelled") {
     return cancelFlight(flight);
   }
   if (reported === "delayed") {
     return delayFlight(flight, REPORTED_DELAY_MIN);
+  }
+  if (reported === "missed") {
+    return departFlight(flight);
   }
   return flight;
 }
@@ -87,6 +88,8 @@ interface AppState {
   atAirport: boolean;
   flight: FlightStatus | null;
   reportedStatus: ReportedStatus | null;
+  boarded: boolean | null;
+  boardingAsked: boolean;
   locationNode: string | null;
   needs: Need[];
   lang: Lang;
@@ -96,7 +99,8 @@ interface AppState {
   chatLoading: boolean;
 
   setDraftTicket: (ticket: Ticket | null) => void;
-  confirmDraftTicket: () => void;
+  confirmDraftTicket: (flight: FlightStatus | null) => void;
+  answerBoarding: (boarded: boolean) => void;
   setAtAirport: (atAirport: boolean) => void;
   setLocationNode: (node: string | null) => void;
   toggleNeed: (need: Need) => void;
@@ -116,6 +120,8 @@ export const useStore = create<AppState>()(
       atAirport: false,
       flight: null,
       reportedStatus: null,
+      boarded: null,
+      boardingAsked: false,
       locationNode: null,
       needs: [],
       lang: "en",
@@ -126,22 +132,29 @@ export const useStore = create<AppState>()(
 
       setDraftTicket: (ticket) => set({ draftTicket: ticket }),
 
-      confirmDraftTicket: () => {
+      confirmDraftTicket: (flight) => {
         const draft = get().draftTicket;
         if (!draft) {
           return;
         }
+        const departed = hasDeparted(flight);
+        const boarded = departed ? false : null;
         set({
           ticket: draft,
           draftTicket: null,
-          flight: null,
+          flight,
           reportedStatus: null,
+          boarded,
+          boardingAsked: departed,
           chat: [],
-          mode: pickMode(get().atAirport, null),
+          mode: pickMode(get().atAirport, flight, boarded),
         });
       },
 
-      setAtAirport: (atAirport) => set({ atAirport, mode: pickMode(atAirport, get().flight) }),
+      answerBoarding: (boarded) =>
+        set({ boarded, boardingAsked: true, mode: pickMode(get().atAirport, get().flight, boarded) }),
+
+      setAtAirport: (atAirport) => set({ atAirport, mode: pickMode(atAirport, get().flight, get().boarded) }),
 
       setLocationNode: (node) => set({ locationNode: node }),
 
@@ -165,7 +178,7 @@ export const useStore = create<AppState>()(
         try {
           const liveFlight = await getFlight(ticket.flight_iata, ticket.date);
           const flight = applyReport(liveFlight, get().reportedStatus);
-          set({ flight, mode: pickMode(get().atAirport, flight) });
+          set({ flight, mode: pickMode(get().atAirport, flight, get().boarded) });
         } finally {
           set({ flightLoading: false });
         }
@@ -173,7 +186,9 @@ export const useStore = create<AppState>()(
 
       reportFlightStatus: async (state) => {
         if (state === "on_time") {
-          set({ reportedStatus: null });
+          set({ reportedStatus: null, boarded: null, boardingAsked: false });
+        } else if (state === "missed") {
+          set({ reportedStatus: "missed", boarded: false, boardingAsked: true });
         } else {
           set({ reportedStatus: state });
         }
@@ -229,6 +244,8 @@ export const useStore = create<AppState>()(
           atAirport: false,
           flight: null,
           reportedStatus: null,
+          boarded: null,
+          boardingAsked: false,
           locationNode: null,
           needs: [],
           mode: "home",
@@ -241,6 +258,8 @@ export const useStore = create<AppState>()(
       partialize: (state) => ({
         ticket: state.ticket,
         atAirport: state.atAirport,
+        boarded: state.boarded,
+        boardingAsked: state.boardingAsked,
         locationNode: state.locationNode,
         needs: state.needs,
         lang: state.lang,

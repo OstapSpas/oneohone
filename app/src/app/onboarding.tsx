@@ -81,7 +81,7 @@ export default function OnboardingScreen() {
   }
 
   function handleConfirm() {
-    confirmDraftTicket();
+    confirmDraftTicket(null);
     router.replace("/");
   }
 

@@ -1,4 +1,7 @@
-export type FlightStatusCode = "scheduled" | "boarding" | "delayed" | "cancelled" | "departed";
+export type FlightStatusCode =
+  | "scheduled" | "boarding" | "delayed" | "cancelled" | "departed"
+  | "Unknown" | "Expected" | "CheckIn" | "Boarding" | "GateClosed" | "Delayed" | "Canceled" | "CanceledUncertain"
+  | "Departed" | "EnRoute" | "Approaching" | "Landed" | "Arrived" | "Diverted";
 export type Confidence = "high" | "medium" | "low";
 
 export interface Ticket {
@@ -18,6 +21,7 @@ export interface FlightStatus {
   status: FlightStatusCode;
   scheduled_dep: string;
   estimated_dep?: string | null;
+  actual_dep?: string | null;
   scheduled_arr?: string | null;
   estimated_arr?: string | null;
   delay_min?: number | null;

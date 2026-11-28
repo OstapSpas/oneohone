@@ -10,7 +10,8 @@ import { OnTimeView } from "@/components/OnTimeView";
 import { Overlay } from "@/components/Overlay";
 import { RemoveFlightPopup } from "@/components/RemoveFlightPopup";
 import { cityName, flightNumber } from "@/format";
-import { flightState, useStore, type FlightState } from "@/store";
+import { getFlightState, type FlightState } from "@/flightState";
+import { useStore } from "@/store";
 import type { FlightStatus, Ticket } from "@/types";
 
 type OverlayKind = "none" | "remove" | "problem";
@@ -18,11 +19,12 @@ type OverlayKind = "none" | "remove" | "problem";
 interface FlightContentProps {
   ticket: Ticket;
   flight: FlightStatus | null;
+  boarded: boolean | null;
   onClose: () => void;
 }
 
-function FlightContent({ ticket, flight, onClose }: FlightContentProps) {
-  const state = flightState(flight);
+function FlightContent({ ticket, flight, boarded, onClose }: FlightContentProps) {
+  const state = getFlightState(flight, boarded);
   if (flight && state === "cancelled") {
     return <CancelledView ticket={ticket} flight={flight} />;
   }
@@ -36,6 +38,7 @@ export default function FlightScreen() {
   const insets = useSafeAreaInsets();
   const ticket = useStore((state) => state.ticket);
   const flight = useStore((state) => state.flight);
+  const boarded = useStore((state) => state.boarded);
   const flightLoading = useStore((state) => state.flightLoading);
   const refreshFlight = useStore((state) => state.refreshFlight);
   const reportFlightStatus = useStore((state) => state.reportFlightStatus);
@@ -68,7 +71,7 @@ export default function FlightScreen() {
         contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: 24 }}
         refreshControl={<RefreshControl refreshing={flightLoading} onRefresh={refreshFlight} />}
       >
-        <FlightContent ticket={ticket} flight={flight} onClose={() => setOverlay("remove")} />
+        <FlightContent ticket={ticket} flight={flight} boarded={boarded} onClose={() => setOverlay("remove")} />
       </ScrollView>
 
       <Overlay visible={overlay !== "none"} onClose={() => setOverlay("none")}>

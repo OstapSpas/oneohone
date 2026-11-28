@@ -3,7 +3,7 @@ import { Pressable, Text, View } from "react-native";
 import { Icon, type IconColor, type IconName } from "@/components/Icon";
 import { MonoLabel } from "@/components/MonoLabel";
 import { SheetPanel } from "@/components/SheetPanel";
-import type { FlightState } from "@/store";
+import type { FlightState } from "@/flightState";
 
 interface ProblemOptionProps {
   title: string;
