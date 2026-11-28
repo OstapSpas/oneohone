@@ -42,3 +42,19 @@ cp .env.example .env   # add GEMINI_API_KEY
 uvicorn app.main:app --reload
 # http://localhost:8000/docs
 ```
+
+## AI knowledge base (RAG)
+
+`backend/app/ai/knowledge/` holds markdown docs built from official sources
+(bud.hu, EU 261/2004, EU 1107/2006, Your Europe). Each doc has `title` + `url` frontmatter,
+used as the answer's source. `bud_venues.json` is a structured list of all restaurants and
+shops with location and weekly opening hours (usable for `/api/places`).
+
+```bash
+cd backend
+python scripts/build_knowledge.py   # re-scrape sources (stdlib only)
+pytest -q tests                     # retrieval checks for the demo questions
+```
+
+Search: `from app.ai.rag import retrieve; retrieve("baggage storage", k=4)`
+→ `[{text, title, url, score}]` (BM25, no API calls; query in English).
