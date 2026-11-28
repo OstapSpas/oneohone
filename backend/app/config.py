@@ -22,6 +22,12 @@ CACHE_TTL_SECONDS: int = int(os.getenv("CACHE_TTL_SECONDS", "420"))
 # --- квиток ---
 TICKET_YEAR: int = int(os.getenv("TICKET_YEAR", "2026"))
 
+# --- AI (Gemini) ---
+GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "").strip()
+LLM_TEXT_MODEL: str = os.getenv("LLM_TEXT_MODEL", "gemini-flash-lite-latest").strip()
+LLM_VISION_MODEL: str = os.getenv("LLM_VISION_MODEL", "gemini-flash-latest").strip()
+LLM_EMBED_MODEL: str = os.getenv("LLM_EMBED_MODEL", "text-embedding-004").strip()
+
 # --- CORS ---
 CORS_ORIGINS: str = os.getenv("CORS_ORIGINS", "*").strip()
 

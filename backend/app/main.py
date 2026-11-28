@@ -84,12 +84,16 @@ async def root() -> dict:
 
 @app.get("/health", response_model=Health, tags=["meta"])
 async def health() -> Health:
+    from app.ai import llm, rag
+
     return Health(
         status="ok",
         mode=config.FLIGHT_MODE,
         places=len(data.places()),
         nodes=len(data.nodes()),
         edges=len(data.edges()),
+        ai_mode="gemini" if llm.available() else "fallback",
+        knowledge=rag.stats().get("documents", 0),
     )
 
 

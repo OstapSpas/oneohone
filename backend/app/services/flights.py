@@ -40,6 +40,11 @@ def _mock_base(flight_iata: str, dep_date: str | None = None) -> FlightStatus:
     else:
         day = datetime.now(BUDAPEST).replace(minute=0, second=0, microsecond=0)
 
+    # isoformat() може дати naive-дату (``2026-11-28``) — прив'язуємо до Будапешта,
+    # щоб арифметика з ``now()`` не падала на порівнянні naive/aware.
+    if day.tzinfo is None:
+        day = day.replace(tzinfo=BUDAPEST)
+
     # детерміновано обираємо рейс BUD -> щось із моку
     routes = [
         ("BUD", "LTN"), ("BUD", "STN"), ("BUD", "BCN"), ("BUD", "CDG"),
@@ -47,8 +52,16 @@ def _mock_base(flight_iata: str, dep_date: str | None = None) -> FlightStatus:
     ]
     frm, to = routes[sum(ord(c) for c in flight_iata) % len(routes)]
 
-    # deп о 15:40 для стабільної демо-картинки
+    # Депо-час: 15:40 для стабільної демо-картинки. Якщо демо запускають
+    # увечері, цей слот уже минув би — тоді зсуваємо виліт на найближчі
+    # 2 год 10 хв уперед, щоб зворотний відлік виглядав правдоподібно.
+    # Для минулих дат нічого не зсуваємо: там рейс справді вже відлетів.
     dep = day.replace(hour=15, minute=40)
+    today = datetime.now(BUDAPEST)
+    if dep.date() == today.date():
+        horizon = today + timedelta(hours=2, minutes=10)
+        if dep < horizon:
+            dep = horizon.replace(minute=(horizon.minute // 5) * 5, second=0, microsecond=0)
     boarding = dep - timedelta(minutes=35)
     distance = airport_distance_km(frm, to)
 

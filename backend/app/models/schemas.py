@@ -109,6 +109,9 @@ class Health(BaseModel):
     places: int = 0
     nodes: int = 0
     edges: int = 0
+    # діагностика AI (None = не запитували)
+    ai_mode: Optional[str] = None
+    knowledge: Optional[int] = None
 
 
 # --- F9 (бонус) Транспорт ---------------------------------------------
