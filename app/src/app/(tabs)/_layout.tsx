@@ -1,6 +1,8 @@
 import { Redirect, Tabs } from "expo-router";
 import { useEffect } from "react";
+import { View } from "react-native";
 
+import { ChatButton } from "@/components/ChatButton";
 import { TabBar } from "@/components/TabBar";
 import { useStore } from "@/store";
 
@@ -21,10 +23,13 @@ export default function TabsLayout() {
   }
 
   return (
-    <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <TabBar {...props} />}>
-      <Tabs.Screen name="flight" options={{ title: "Flight" }} />
-      <Tabs.Screen name="next" options={{ title: "What's next?" }} />
-      <Tabs.Screen name="map" options={{ title: "Map" }} />
-    </Tabs>
+    <View className="flex-1">
+      <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <TabBar {...props} />}>
+        <Tabs.Screen name="flight" options={{ title: "Flight" }} />
+        <Tabs.Screen name="next" options={{ title: "What's next?" }} />
+        <Tabs.Screen name="map" options={{ title: "Map" }} />
+      </Tabs>
+      <ChatButton />
+    </View>
   );
 }

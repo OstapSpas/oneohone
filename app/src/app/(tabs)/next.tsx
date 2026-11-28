@@ -111,6 +111,11 @@ export default function NextScreen() {
       .catch(() => setMinutesToGate(null));
   }, [startNode, gate, accessible]);
 
+  function askQuestion(question: string) {
+    askBuddy(question);
+    router.push("/chat");
+  }
+
   function openFoodOnMap() {
     const ids = nearby.map((item) => item.place.id).join(",");
     router.navigate({ pathname: "/map", params: { places: ids } });
@@ -176,7 +181,7 @@ export default function NextScreen() {
 
       <View className="mt-6">
         <SectionLabel title="Quick questions" />
-        <QuickQuestions onAsk={askBuddy} />
+        <QuickQuestions onAsk={askQuestion} />
       </View>
 
       <View className="mt-6">
