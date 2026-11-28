@@ -6,6 +6,7 @@ import placesMock from "@/mocks/places.json";
 import rightsMock from "@/mocks/rights.json";
 import routeMock from "@/mocks/route.json";
 import ticketMock from "@/mocks/ticket.json";
+import walkMinutesMock from "@/mocks/walkMinutes.json";
 import {
   airlineName,
   cityName,
@@ -203,6 +204,15 @@ export function getPlaces(category?: PlaceCategory): Promise<Place[]> {
   return getJson("/api/places", { category });
 }
 
+function mockWalkMinutes(placeId: string, distance: number): number {
+  const knownMinutes: Record<string, number> = walkMinutesMock;
+  const minutes = knownMinutes[placeId];
+  if (minutes !== undefined) {
+    return minutes;
+  }
+  return Math.max(1, Math.round(distance / 60));
+}
+
 function getMockRoute(to: string): Route {
   const route = routeMock as Route;
   const places = placesMock as Place[];
@@ -212,7 +222,7 @@ function getMockRoute(to: string): Route {
   }
   const start = route.path[0];
   const distance = Math.hypot(target.x - start.x, target.y - start.y);
-  const minutes = Math.max(1, Math.round(distance / 60));
+  const minutes = mockWalkMinutes(target.id, distance);
   return {
     ...route,
     to_node: target.node_id,
