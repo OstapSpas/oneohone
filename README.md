@@ -73,3 +73,26 @@ Without the API it falls back to BM25.
 `chat()`, `generate()`, `generate_vision()`, `embed()`; on failure raises `LLMUnavailable`
 (show `llm.FRIENDLY_ERROR`). GLM is a reasoning model: we send `reasoning_effort="low"`
 and a generous `max_tokens`.
+
+## Chat agent (`POST /api/chat`)
+
+`backend/app/ai/agent.py` — LLM with function calling. Tools (`app/ai/tools.py`): `get_flight`,
+`find_places`, `route_to`, `search_knowledge`, `get_rights`, `find_hotels`, `write_complaint`,
+`about_sources`. Prompt: `app/ai/prompts.py`.
+
+- **Sources can't be invented:** every tool result gets an id (`S1`, `S2`…); the model cites ids,
+  the server maps them to real `{title, url}` and drops unknown ids.
+- **Actions come from tools:** `route_to` → `show_route`, `find_places` → `show_places`,
+  cancelled / delayed ≥ 120 min → `open_screen: disruption`.
+- **Confidence guard:** no cited source → `low` (+ route to the info counter); opening hours /
+  flight status / mock data → at most `medium`.
+- Last 6 history messages; LLM outage → friendly error in the user's language.
+
+**Backend integration:** the agent calls Backend functions via `app/ai/backend_bridge.py`
+(direct import, no HTTP). Implement them in `app/services/` with the names and signatures listed
+in that file and they are picked up automatically; until then `app/ai/mocks.py` is used
+(real bud.hu venues + demo flight W62269).
+
+```bash
+python scripts/eval_chat.py       # run the 8 demo questions against the live model
+```

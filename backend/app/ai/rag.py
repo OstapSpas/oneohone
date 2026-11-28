@@ -33,8 +33,8 @@ EMBED_CACHE = KNOWLEDGE_DIR / "embeddings.npz"
 RRF_K = 60
 CANDIDATES = 20
 
-CHUNK_CHARS = 2000      # ~500 tokens
-OVERLAP_LINES = 2
+CHUNK_CHARS = 1000      # ~250 tokens: small chunks keep one rule per chunk
+OVERLAP_LINES = 1
 K1, B = 1.5, 0.75
 
 _STOP = set("""a an and are as at be by can do does for from has have how i if in is it its
@@ -118,6 +118,7 @@ def _chunk_lines(lines: list[str]) -> list[list[str]]:
 
 def load_chunks(directory: Path = KNOWLEDGE_DIR) -> list[Chunk]:
     out: list[Chunk] = []
+    seen: set[str] = set()  # bud.hu repeats blocks across pages -> keep the first copy
     for path in sorted(directory.glob("*.md")):
         meta, body = _parse(path)
         doc_title, doc_url = meta.get("title", path.stem), meta.get("url", "")
@@ -126,6 +127,9 @@ def load_chunks(directory: Path = KNOWLEDGE_DIR) -> list[Chunk]:
                 f"{doc_title} – {heading}" if heading else doc_title)
             for part in _chunk_lines(lines):
                 text = "\n".join(part)
+                if text in seen:
+                    continue
+                seen.add(text)
                 # section titles are a strong signal ("Article 9 – Right to care",
                 # "Information counter"): index their words with double weight
                 tokens = tokenize(heading or "") * 2 + tokenize(doc_title + "\n" + text)

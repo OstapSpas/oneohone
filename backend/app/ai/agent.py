@@ -1,14 +1,122 @@
-"""Chat agent with function calling. Stub returns a fixed answer for the frontend."""
-from app.models.schemas import ChatRequest, ChatResponse, ShowRouteAction, Source
+"""Chat agent: LLM with function calling over Backend functions + RAG -> ChatResponse.
+
+Flow: system prompt (context) + last messages -> model calls tools -> model returns JSON
+{answer, source_ids, confidence, show_route_place_id} -> server maps source ids to real
+sources, derives actions from tool results and sanity-checks confidence.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import re
+
+from app.ai import backend_bridge as back
+from app.ai import llm
+from app.ai.prompts import FRIENDLY_ERROR, REFORMAT_PROMPT, build_system_prompt
+from app.ai.tools import TOOL_SPECS, ToolContext, run_tool
+from app.models.schemas import ChatRequest, ChatResponse, Source
+
+log = logging.getLogger(__name__)
+
+MAX_HISTORY = 6
+MAX_TOOL_ROUNDS = 5
+INFO_PLACE_ID = "info_skycourt"
+STALE_KINDS = {"place", "flight", "hotel"}  # sources whose data may be outdated -> at most "medium"
+
+
+def _plain(x):
+    return x.model_dump(by_alias=True) if hasattr(x, "model_dump") else x
+
+
+def _parse_final(content: str | None) -> dict | None:
+    if not content:
+        return None
+    m = re.search(r"\{.*\}", content, re.S)
+    if not m:
+        return None
+    try:
+        data = json.loads(m.group(0))
+    except json.JSONDecodeError:
+        return None
+    return data if isinstance(data, dict) and isinstance(data.get("answer"), str) else None
+
+
+def _assistant_msg(msg) -> dict:
+    return {"role": "assistant", "content": msg.content or "",
+            "tool_calls": [{"id": tc.id, "type": "function",
+                            "function": {"name": tc.function.name, "arguments": tc.function.arguments}}
+                           for tc in msg.tool_calls]}
+
+
+def _run_loop(messages: list[dict], ctx: ToolContext) -> dict:
+    for _ in range(MAX_TOOL_ROUNDS):
+        msg = llm.chat(messages, tools=TOOL_SPECS, max_tokens=4096)
+        if msg.tool_calls:
+            messages.append(_assistant_msg(msg))
+            for tc in msg.tool_calls:
+                messages.append({"role": "tool", "tool_call_id": tc.id,
+                                 "content": run_tool(ctx, tc.function.name, tc.function.arguments)})
+            continue
+        final = _parse_final(msg.content)
+        if final:
+            return final
+        if msg.content:  # plain text answer: keep it, ask for the JSON wrapper
+            messages.append({"role": "assistant", "content": msg.content})
+        break
+    messages.append({"role": "user", "content": REFORMAT_PROMPT})
+    final = _parse_final(llm.chat(messages, json_mode=True, max_tokens=2048).content)
+    if not final:
+        raise llm.LLMUnavailable("model did not return a valid final answer")
+    return final
+
+
+def _build_response(final: dict, ctx: ToolContext) -> ChatResponse:
+    ids = [i for i in dict.fromkeys(final.get("source_ids") or []) if i in ctx.sources]
+    cited = [ctx.sources[i] for i in ids]
+    sources = [Source(title=s["title"], url=s["url"]) for s in cited]
+
+    confidence = final.get("confidence") if final.get("confidence") in ("high", "medium", "low") else "low"
+    if not sources:
+        confidence = "low"
+    elif confidence == "high" and any(s["kind"] in STALE_KINDS for s in cited):
+        confidence = "medium"
+    if confidence == "high" and any(s["kind"] == "flight" and "mock" in s["title"] for s in cited):
+        confidence = "medium"
+
+    actions = list(ctx.actions)
+    want = final.get("show_route_place_id")
+    if confidence == "low" and not want:
+        want = INFO_PLACE_ID
+    if want and (want in ctx.places or back.get_place(want)):
+        route = {"type": "show_route", "to_place_id": want}
+        if route not in actions:
+            actions.insert(0, route)
+
+    return ChatResponse(answer=final["answer"].strip(), sources=sources, confidence=confidence, actions=actions)
+
+
+def _error_response(lang: str) -> ChatResponse:
+    return ChatResponse(answer=FRIENDLY_ERROR.get(lang, FRIENDLY_ERROR["en"]), sources=[], confidence="low",
+                        actions=[{"type": "show_route", "to_place_id": INFO_PLACE_ID}])
 
 
 def answer(req: ChatRequest) -> ChatResponse:
-    # TODO: system prompt with context + tools (get_flight, find_places, route_to,
-    # search_knowledge, get_rights, find_hotels, write_complaint)
-    return ChatResponse(
-        answer="(stub) The AI agent is not connected yet. Please ask at the information counter.",
-        sources=[Source(title="Budapest Airport – Facilities",
-                        url="https://www.bud.hu/en/practical-experience/useful-tips/services-facilities/facilities")],
-        confidence="low",
-        actions=[ShowRouteAction(to_place_id="info_skycourt")],
+    ctx = ToolContext(
+        ticket=_plain(req.ticket), flight=_plain(req.flight), location_node=req.location_node,
+        needs=list(req.needs), lang=req.lang,
     )
+    system = build_system_prompt(
+        ticket=ctx.ticket, flight=ctx.flight, location=back.node_name(req.location_node),
+        needs=ctx.needs, lang=req.lang, wheelchair=ctx.wheelchair,
+    )
+    messages = [{"role": "system", "content": system}]
+    messages += [{"role": m.role, "content": m.content} for m in req.history[-MAX_HISTORY:]]
+    messages.append({"role": "user", "content": req.message})
+
+    try:
+        final = _run_loop(messages, ctx)
+    except llm.LLMUnavailable as e:
+        log.warning("chat failed: %s", e)
+        return _error_response(req.lang)
+    log.info("chat tools=%s sources=%d", ctx.calls, len(ctx.sources))
+    return _build_response(final, ctx)

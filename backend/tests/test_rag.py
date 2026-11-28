@@ -61,7 +61,7 @@ def test_no_data_scores_low():
     ("Where can I leave my luggage?", "Baggage storage"),
 ])
 def test_hybrid_multilingual(query, expected):
-    assert any(expected in t for t in titles(query, mode="hybrid")), titles(query, mode="hybrid")
+    assert any(expected.lower() in t.lower() for t in titles(query, mode="hybrid")), titles(query, mode="hybrid")
 
 
 @needs_api
