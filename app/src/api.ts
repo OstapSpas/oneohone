@@ -111,21 +111,39 @@ export function toggleMockGatePhase() {
   mockBoardingAt = Date.now() + minutes * MINUTE_MS;
 }
 
-function getMockFlight(): FlightStatus {
+const MOCK_BOARDING_TO_DEPARTURE_MIN = minutesBetween(flightMock.boarding_start, flightMock.scheduled_dep) ?? 0;
+const MOCK_FLIGHT_LENGTH_MIN = minutesBetween(flightMock.scheduled_dep, flightMock.scheduled_arr) ?? 0;
+const DEPARTED_DEMO_FLIGHT = "W60000";
+const DEPARTED_DEMO_MINUTES_AGO = 10;
+
+function buildMockFlight(flightIata: string, boardingAt: number): FlightStatus {
   const flight = flightMock as FlightStatus;
-  const boardingToDeparture = minutesBetween(flight.boarding_start, flight.scheduled_dep) ?? 0;
-  const flightLength = minutesBetween(flight.scheduled_dep, flight.scheduled_arr) ?? 0;
-  const departureAt = mockBoardingAt + boardingToDeparture * MINUTE_MS;
-  const arrivalAt = departureAt + flightLength * MINUTE_MS;
+  const departureAt = boardingAt + MOCK_BOARDING_TO_DEPARTURE_MIN * MINUTE_MS;
+  const arrivalAt = departureAt + MOCK_FLIGHT_LENGTH_MIN * MINUTE_MS;
   return {
     ...flight,
-    boarding_start: localIsoDate(mockBoardingAt),
+    flight_iata: flightIata,
+    boarding_start: localIsoDate(boardingAt),
     scheduled_dep: localIsoDate(departureAt),
     estimated_dep: localIsoDate(departureAt),
     scheduled_arr: localIsoDate(arrivalAt),
     estimated_arr: localIsoDate(arrivalAt),
     updated_at: new Date().toISOString(),
   };
+}
+
+function getMockDepartedFlight(flightIata: string): FlightStatus {
+  const departedAt = Date.now() - DEPARTED_DEMO_MINUTES_AGO * MINUTE_MS;
+  const boardingAt = departedAt - MOCK_BOARDING_TO_DEPARTURE_MIN * MINUTE_MS;
+  const flight = buildMockFlight(flightIata, boardingAt);
+  return { ...flight, status: "Departed", actual_dep: flight.scheduled_dep };
+}
+
+function getMockFlight(flightIata: string): FlightStatus {
+  if (flightIata === DEPARTED_DEMO_FLIGHT) {
+    return getMockDepartedFlight(flightIata);
+  }
+  return buildMockFlight(flightIata, mockBoardingAt);
 }
 
 function disruptionSentence(flight: FlightStatus): string {
@@ -190,7 +208,7 @@ export function parseTicketRaw(raw: string): Promise<Ticket> {
 
 export function getFlight(flightIata: string, date?: string): Promise<FlightStatus> {
   if (USE_MOCKS) {
-    return waitAndReturn(getMockFlight());
+    return waitAndReturn(getMockFlight(flightIata));
   }
   return getJson(`/api/flight/${encodeURIComponent(flightIata)}`, { date });
 }
@@ -276,7 +294,8 @@ export function writeComplaint(request: ComplaintRequest): Promise<ComplaintResp
 
 export function findTicketByFlightNumber(flightIata: string): Promise<Ticket> {
   if (USE_MOCKS) {
-    return waitAndReturn(ticketMock as Ticket);
+    const ticket: Ticket = { ...(ticketMock as Ticket), flight_iata: flightIata, airline_iata: flightIata.slice(0, 2) };
+    return waitAndReturn(ticket);
   }
   return getFlight(flightIata).then((flight) => {
     const ticket: Ticket = {
