@@ -292,3 +292,15 @@ def test_demo_switch_can_be_reset_for_one_flight(client) -> None:
     assert client.delete("/api/demo/flight/wr2345").json() == {"cleared": 1}
     assert client.get("/api/flight/WR2345").json()["status"] == "scheduled"
     assert client.get("/api/flight/W62269").json()["status"] == "cancelled"   # others untouched
+
+
+def test_demo_time_shift_moves_boarding_and_arrival(client) -> None:
+    """The app's "… to boarding" tap: departure moved to soon, arrival keeps the flight length."""
+    soon = (datetime.now(BUDAPEST) + timedelta(minutes=65)).replace(second=0, microsecond=0)
+    client.post("/api/demo/flight", json={"flight_iata": "WR2345", "status": "scheduled",
+                                          "scheduled_dep": soon.isoformat()})
+    flight = client.get("/api/flight/WR2345", params={"date": "2026-12-20"}).json()
+    dep = datetime.fromisoformat(flight["scheduled_dep"])
+    assert dep == soon
+    assert datetime.fromisoformat(flight["boarding_start"]) == soon - timedelta(minutes=40)
+    assert datetime.fromisoformat(flight["scheduled_arr"]) - dep == timedelta(hours=3, minutes=5)

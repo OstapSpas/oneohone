@@ -212,6 +212,12 @@ def _apply_override(base: FlightStatus, ov: DemoFlightRequest) -> FlightStatus:
     if ov.terminal is not None:
         data["terminal"] = ov.terminal
     if ov.scheduled_dep is not None:
+        # виліт перенесли (демо «перемотати час») — приліт зсуваємо на стільки ж
+        try:
+            shift = datetime.fromisoformat(ov.scheduled_dep) - datetime.fromisoformat(data["scheduled_dep"])
+            data["scheduled_arr"] = _plus(data.get("scheduled_arr"), round(shift.total_seconds() / 60))
+        except (ValueError, TypeError):
+            pass
         data["scheduled_dep"] = ov.scheduled_dep
 
     # перерахувати estimated_dep / boarding_start / прильот з урахуванням затримки

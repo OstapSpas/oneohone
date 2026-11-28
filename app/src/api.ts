@@ -114,10 +114,25 @@ async function postFile<T>(path: string, file: UploadFile): Promise<T> {
   return response.json();
 }
 
-export function toggleMockGatePhase() {
+export function toggleMockGatePhase(): number {
   mockGatePhase = !mockGatePhase;
   const minutes = mockGatePhase ? MOCK_GATE_BOARDING_IN_MIN : MOCK_BOARDING_IN_MIN;
   mockBoardingAt = Date.now() + minutes * MINUTE_MS;
+  return minutes;
+}
+
+const DEMO_BOARDING_BEFORE_DEPARTURE_MIN = 40;
+
+export function setDemoBoardingIn(flightIata: string, minutes: number): Promise<unknown> {
+  if (USE_MOCKS) {
+    return Promise.resolve(null);
+  }
+  const departureAt = Date.now() + (minutes + DEMO_BOARDING_BEFORE_DEPARTURE_MIN) * MINUTE_MS;
+  return postJson("/api/demo/flight", {
+    flight_iata: flightIata,
+    status: "scheduled",
+    scheduled_dep: localIsoDate(departureAt),
+  });
 }
 
 const MOCK_BOARDING_TO_DEPARTURE_MIN = minutesBetween(flightMock.boarding_start, flightMock.scheduled_dep) ?? 0;
