@@ -1,189 +1,250 @@
 import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Animated, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { getHotels, getRights } from "@/api";
+import { getHotels, getRights, getRoute } from "@/api";
+import { EASE_BOUNCE, USE_NATIVE_DRIVER } from "@/animation";
+import colors from "@/colors";
 import { Button } from "@/components/Button";
+import { Card } from "@/components/Card";
 import { ConfidenceLine } from "@/components/ConfidenceLine";
-import { Icon } from "@/components/Icon";
+import { FadeInUp } from "@/components/FadeInUp";
+import { Icon, type IconColor, type IconName } from "@/components/Icon";
+import { MonoLabel } from "@/components/MonoLabel";
 import { SourceChip } from "@/components/SourceChip";
-import { SourceLine } from "@/components/SourceLine";
-import { airlineName, cityName, disruptionTitle, flightRouteText, formatDuration, timeOf } from "@/format";
-import { isDisrupted, useStore } from "@/store";
+import { airlineName, cityName, flightNumber, kilometers, minutesAgo, shortDate, shortDuration, timeOf } from "@/format";
+import { flightState, useStore } from "@/store";
 import type { FlightStatus, Hotel, RightsResponse, Ticket } from "@/types";
 
-interface SectionProps {
-  number: number;
+const DEFAULT_START_NODE = "skycourt";
+const AIRLINE_DESK_PLACE = "info_sky";
+const ASSISTANCE_DESK_PLACE = "prm_sky";
+
+interface ChecklistStep {
+  id: string;
   title: string;
-  children: React.ReactNode;
+  hint: string;
 }
 
-function Section({ number, title, children }: SectionProps) {
-  return (
-    <View className="gap-3 rounded-card bg-card p-5">
-      <Text className="text-sm font-semibold uppercase tracking-wider text-muted">
-        {number} · {title}
-      </Text>
-      {children}
-    </View>
-  );
+interface CareItem {
+  label: string;
+  icon: IconName;
+  color: IconColor;
+  boxClass: string;
 }
 
-function whatHappenedText(ticket: Ticket, flight: FlightStatus | null): string {
-  const destination = cityName(ticket.to);
-  const departure = timeOf(flight?.scheduled_dep);
-  if (flight?.status === "cancelled") {
-    return `The airline cancelled your flight to ${destination}. It will not leave today at ${departure}.`;
-  }
-  if (flight?.status === "delayed") {
-    const delay = formatDuration(flight.delay_min ?? 0);
-    return `Your flight to ${destination} is delayed by ${delay}. New departure: ${timeOf(flight.estimated_dep)}.`;
-  }
-  return "Your flight is on schedule right now. If it gets delayed or cancelled, this page shows what to do.";
-}
+const CARE_ITEMS: CareItem[] = [
+  { label: "Meals & drinks", icon: "coffee", color: "peach", boxClass: "bg-peach-soft" },
+  { label: "Hotel overnight", icon: "bed", color: "purple", boxClass: "bg-purple-soft" },
+  { label: "Hotel transfer", icon: "bus", color: "sand", boxClass: "bg-sand-soft" },
+  { label: "2 calls or emails", icon: "phone", color: "green-dark", boxClass: "bg-green-soft" },
+];
 
-function stepsToTake(ticket: Ticket, flight: FlightStatus | null): string[] {
+function checklistSteps(ticket: Ticket, flight: FlightStatus | null): ChecklistStep[] {
   const airline = airlineName(ticket.airline_iata);
-  if (flight?.status === "cancelled") {
+  if (flightState(flight) === "cancelled") {
     return [
-      `Don't leave the airport. Go to the ${airline} desk.`,
-      "Choose: rebooking or a refund.",
-      "Keep receipts for food, hotel and transport.",
-      "Ask for the cancellation reason in writing.",
+      { id: "desk", title: `Go to the ${airline} desk`, hint: `Gate area ${flight?.terminal ?? ""} · they rebook or refund`.trim() },
+      { id: "choose", title: "Choose: new flight or refund", hint: "It is your choice, not the airline's" },
+      { id: "receipts", title: "Keep every receipt", hint: "Food, hotel, taxi — you get it back" },
     ];
   }
   return [
-    "Stay near your gate and watch the screens.",
-    `Ask the ${airline} desk for meal vouchers.`,
-    "Keep receipts for food and drinks.",
-    "Ask for the reason for the delay in writing.",
+    { id: "gate", title: `Stay near gate ${flight?.gate ?? ""}`.trim(), hint: "Watch the screens — the time can change" },
+    { id: "voucher", title: `Ask ${airline} for a meal voucher`, hint: "Free when you wait 2 hours or more" },
+    { id: "receipts", title: "Keep every receipt", hint: "Food and drinks — you get it back" },
   ];
 }
 
-function NumberedStep({ number, text }: { number: number; text: string }) {
+function statusLabel(flight: FlightStatus | null): string {
+  if (flightState(flight) === "cancelled") {
+    return "Flight cancelled";
+  }
+  return `Flight delayed ${shortDuration(flight?.delay_min ?? 0)}`;
+}
+
+function introText(ticket: Ticket, flight: FlightStatus | null): string {
+  const airline = airlineName(ticket.airline_iata);
+  const departure = timeOf(flight?.scheduled_dep);
+  const destination = cityName(ticket.to);
+  if (flightState(flight) === "cancelled") {
+    return `${airline} cancelled your ${departure} flight to ${destination}. You have rights, and we'll walk you through them.`;
+  }
+  const delay = shortDuration(flight?.delay_min ?? 0);
+  return `${airline} delayed your ${departure} flight to ${destination} by ${delay}. You have rights, and we'll walk you through them.`;
+}
+
+interface ChecklistRowProps {
+  step: ChecklistStep;
+  done: boolean;
+  onToggle: () => void;
+}
+
+function ChecklistRow({ step, done, onToggle }: ChecklistRowProps) {
+  const rowClass = done ? "bg-green-wash border-green-line" : "bg-field border-field";
+  const boxClass = done ? "bg-green" : "border-2 border-handle bg-card";
+  const titleClass = done ? "text-muted line-through" : "text-ink";
   return (
-    <View className="flex-row gap-3">
-      <View className="h-7 w-7 items-center justify-center rounded-full bg-ink">
-        <Text className="text-sm font-bold text-white">{number}</Text>
+    <Pressable
+      onPress={onToggle}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: done }}
+      className={`flex-row items-center gap-3 rounded-2xl border p-3 active:scale-[0.97] ${rowClass}`}
+    >
+      <View className={`h-[26px] w-[26px] items-center justify-center rounded-[9px] ${boxClass}`}>
+        {done ? <Icon name="check" color="white" size={14} strokeWidth={3.2} /> : null}
       </View>
-      <Text className="flex-1 text-base text-ink">{text}</Text>
-    </View>
+      <View className="flex-1">
+        <Text className={`font-inter-bold text-[15px] ${titleClass}`}>{step.title}</Text>
+        <Text className="mt-0.5 font-inter text-[12.5px] text-muted">{step.hint}</Text>
+      </View>
+    </Pressable>
   );
 }
 
-function CareGrid({ items }: { items: string[] }) {
+function PopInAmount({ amount }: { amount: number }) {
+  const progress = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.timing(progress, { toValue: 1, duration: 600, delay: 600, easing: EASE_BOUNCE, useNativeDriver: USE_NATIVE_DRIVER }).start();
+  }, [progress]);
+
+  const scale = progress.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0.7, 1.06, 1] });
+
   return (
-    <View className="flex-row flex-wrap gap-2">
-      {items.map((item) => (
-        <View key={item} className="w-[48%] rounded-xl bg-bg p-3">
-          <Text className="text-base text-ink">{item}</Text>
-        </View>
-      ))}
+    <Animated.View className="self-start" style={{ opacity: progress, transform: [{ scale }] }}>
+      <Text className="font-inter-extrabold text-[46px] leading-[51px] tracking-[-1.5px] text-blue-dark">€{amount}</Text>
+    </Animated.View>
+  );
+}
+
+function CareTile({ item }: { item: CareItem }) {
+  return (
+    <View className="w-[48.5%] flex-row items-center gap-2 rounded-[14px] bg-field p-2.5">
+      <View className={`h-7 w-7 items-center justify-center rounded-[9px] ${item.boxClass}`}>
+        <Icon name={item.icon} color={item.color} size={15} strokeWidth={2.2} />
+      </View>
+      <Text className="flex-1 font-inter-semibold text-[13px] text-ink">{item.label}</Text>
     </View>
   );
 }
 
-interface RightsSectionProps {
+interface RightsCardProps {
   rights: RightsResponse | null;
   loading: boolean;
   flight: FlightStatus | null;
 }
 
-function RightsSection({ rights, loading, flight }: RightsSectionProps) {
-  if (loading) {
-    return <ActivityIndicator className="my-4" />;
-  }
-  if (!rights) {
-    return <Text className="text-base text-muted">Could not load your rights. Ask at the airline desk.</Text>;
-  }
-
-  const distance = flight?.distance_km ? ` · ~${Math.round(flight.distance_km)} km` : "";
+function RightsCard({ rights, loading, flight }: RightsCardProps) {
+  const cancelled = flightState(flight) === "cancelled";
+  const distance = flight?.distance_km ? ` · ~${kilometers(flight.distance_km)} km in the EU` : "";
 
   return (
-    <View className="gap-4">
-      {rights.compensation_eur ? (
-        <View className="rounded-2xl bg-blue-soft p-4">
-          <Text className="text-base text-blue">You may be entitled to compensation</Text>
-          <Text className="text-4xl font-bold text-blue">up to €{rights.compensation_eur}</Text>
-          <Text className="text-sm text-blue">EU 261/2004, Art. 7{distance}</Text>
-        </View>
-      ) : (
-        <Text className="text-base text-ink">{rights.summary}</Text>
-      )}
-
-      {rights.care.length > 0 ? (
-        <View className="gap-3">
-          <Text className="text-base font-bold text-ink">Right to care (Art. 9) — free:</Text>
-          <CareGrid items={rights.care} />
-        </View>
+    <Card>
+      <MonoLabel>Your rights</MonoLabel>
+      {loading ? <ActivityIndicator className="my-4" color={colors.blue} /> : null}
+      {!loading && !rights ? (
+        <Text className="mt-3 font-inter text-[14px] text-muted">Could not load your rights. Ask at the airline desk.</Text>
       ) : null}
+      {rights ? (
+        <>
+          {rights.compensation_eur ? (
+            <View className="mt-3 rounded-[18px] bg-blue-soft p-4">
+              <Text className="font-inter text-[14px] text-blue-dark">You may be entitled to</Text>
+              <PopInAmount amount={rights.compensation_eur} />
+              <MonoLabel colorClass="text-blue" sizeClass="text-[10px] tracking-[1px]" className="mt-1">
+                {`EU 261/2004 · Art. 7${distance}`}
+              </MonoLabel>
+            </View>
+          ) : (
+            <Text className="mt-3 font-inter text-[14px] leading-5 text-ink">{rights.summary}</Text>
+          )}
 
-      {flight?.status === "cancelled" ? (
-        <Text className="text-base text-ink">
-          Your choice (Art. 8): <Text className="font-bold">a refund</Text> or{" "}
-          <Text className="font-bold">rebooking</Text> on another flight.
-        </Text>
+          <Text className="mt-3.5 font-inter-bold text-[14px] text-ink">
+            Free right now <Text className="font-mono text-[10px] tracking-[1px] text-muted">· ART. 9</Text>
+          </Text>
+          <View className="mt-2 flex-row flex-wrap justify-between gap-y-2">
+            {CARE_ITEMS.map((item) => (
+              <CareTile key={item.label} item={item} />
+            ))}
+          </View>
+
+          {cancelled ? (
+            <Text className="mt-3 font-inter text-[14px] leading-5 text-ink">
+              Your choice: <Text className="font-inter-bold">new flight</Text> or <Text className="font-inter-bold">full refund</Text>{" "}
+              <Text className="font-mono text-[10px] tracking-[1px] text-muted">· ART. 8</Text>
+            </Text>
+          ) : null}
+
+          <View className="mt-3 flex-row gap-2 rounded-[14px] bg-orange-soft px-3 py-2.5">
+            <Icon name="info" color="orange-ink" size={16} strokeWidth={2.2} />
+            <Text className="flex-1 font-inter text-[13px] leading-[18px] text-orange-ink">
+              If the cause was bad weather or a strike, there may be no €{rights.compensation_eur ?? 400} — but the free help above
+              still applies.
+            </Text>
+          </View>
+
+          <View className="mt-3 flex-row flex-wrap items-center gap-1.5">
+            <View className="mr-1">
+              <ConfidenceLine confidence="medium" text="Medium · cause not known yet" />
+            </View>
+            {rights.sources.map((source) => (
+              <SourceChip key={source.title} source={source} />
+            ))}
+          </View>
+        </>
       ) : null}
-
-      <View className="flex-row gap-3 rounded-2xl bg-orange-soft p-4">
-        <Icon name="info" color="orange" size={20} />
-        <Text className="flex-1 text-base text-orange">
-          If the cause was extraordinary circumstances (weather, air traffic control strikes), there may be no
-          compensation. Your right to care stays.
-        </Text>
-      </View>
-
-      <ConfidenceLine confidence="medium" text="Medium confidence · the airline has not given a reason yet" />
-
-      {rights.sources.length > 0 ? (
-        <View className="flex-row flex-wrap gap-2">
-          {rights.sources.map((source) => (
-            <SourceChip key={source.title} source={source} />
-          ))}
-        </View>
-      ) : null}
-    </View>
+    </Card>
   );
 }
 
-function HelpSection({ hasNeeds }: { hasNeeds: boolean }) {
-  const placeId = hasNeeds ? "prm_sky" : "info_sky";
-  const title = hasNeeds ? "PRM assistance desk" : "Information desk";
-  const subtitle = hasNeeds ? "Free · EU 1107/2006 · SkyCourt, step-free" : "Open 24/7 · SkyCourt";
-  const icon = hasNeeds ? "wheelchair" : "info";
-
+function WheelchairCard() {
   return (
-    <View className="gap-4">
-      <View className="flex-row items-center gap-4">
-        <View className="h-12 w-12 items-center justify-center rounded-xl bg-blue-soft">
-          <Icon name={icon} color="blue" />
+    <Card>
+      <MonoLabel colorClass="text-purple">Because you use a wheelchair</MonoLabel>
+      <View className="mt-3 flex-row items-center gap-3">
+        <View className="h-11 w-11 items-center justify-center rounded-[14px] bg-purple-soft">
+          <Icon name="wheelchair" color="purple" size={22} />
         </View>
         <View className="flex-1">
-          <Text className="text-lg font-semibold text-ink">{title}</Text>
-          <Text className="text-sm text-muted">{subtitle}</Text>
+          <Text className="font-inter-bold text-[15px] text-ink">Free assistance desk</Text>
+          <Text className="font-inter text-[13px] text-muted">Staff help with rebooking & transfer</Text>
         </View>
       </View>
-      <Button
-        title="Route to the desk"
-        variant="soft"
-        onPress={() => router.navigate({ pathname: "/map", params: { routeTo: placeId } })}
-      />
-    </View>
+      <MonoLabel sizeClass="text-[10px] tracking-[1px]" className="mt-2">
+        EU 1107/2006 · Via lift
+      </MonoLabel>
+      <View className="mt-3">
+        <Button
+          variant="soft"
+          title="Route to assistance desk"
+          width="full"
+          height={44}
+          radius={14}
+          fontSize={14}
+          oneLayer
+          onPress={() => router.navigate({ pathname: "/map", params: { routeTo: ASSISTANCE_DESK_PLACE } })}
+        />
+      </View>
+    </Card>
   );
 }
 
-function HotelRow({ hotel }: { hotel: Hotel }) {
+function HotelRow({ hotel, showHint, isLast }: { hotel: Hotel; showHint: boolean; isLast: boolean }) {
   function openHotel() {
     if (hotel.url) {
       WebBrowser.openBrowserAsync(hotel.url);
     }
   }
   return (
-    <Pressable onPress={openHotel} className="flex-row items-center justify-between border-b border-line py-3">
-      <Text className="flex-1 text-base font-semibold text-ink">{hotel.name}</Text>
-      <Text className="text-base text-muted">{hotel.distance_km.toFixed(1)} km</Text>
+    <Pressable onPress={openHotel} className={`flex-row items-center justify-between py-3 ${isLast ? "" : "border-b border-field"}`}>
+      <View className="flex-1 pr-3">
+        <Text className="font-inter-bold text-[15px] text-ink">{hotel.name}</Text>
+        {showHint ? <Text className="font-inter text-[12.5px] text-muted">Ask the airline to book it for you</Text> : null}
+      </View>
+      <Text className="font-mono text-[11px] text-ink">{hotel.distance_km.toFixed(1)} KM</Text>
     </Pressable>
   );
 }
@@ -193,14 +254,19 @@ export default function DisruptionScreen() {
   const ticket = useStore((state) => state.ticket);
   const flight = useStore((state) => state.flight);
   const needs = useStore((state) => state.needs);
+  const locationNode = useStore((state) => state.locationNode);
   const refreshFlight = useStore((state) => state.refreshFlight);
 
   const [rights, setRights] = useState<RightsResponse | null>(null);
   const [rightsLoading, setRightsLoading] = useState(true);
   const [hotels, setHotels] = useState<Hotel[]>([]);
+  const [deskMinutes, setDeskMinutes] = useState<number | null>(null);
+  const [done, setDone] = useState<Record<string, boolean>>({});
 
   const flightIata = ticket?.flight_iata ?? "";
   const flightLoaded = flight !== null;
+  const startNode = locationNode ?? DEFAULT_START_NODE;
+  const accessible = needs.includes("wheelchair");
 
   useEffect(() => {
     if (!flightLoaded) {
@@ -222,55 +288,133 @@ export default function DisruptionScreen() {
       .catch(() => setHotels([]));
   }, [flightIata]);
 
+  useEffect(() => {
+    getRoute(startNode, AIRLINE_DESK_PLACE, accessible)
+      .then((route) => setDeskMinutes(Math.round(route.minutes)))
+      .catch(() => setDeskMinutes(null));
+  }, [startNode, accessible]);
+
   if (!ticket) {
     return null;
   }
 
-  const disrupted = isDisrupted(flight);
+  function toggleStep(id: string) {
+    setDone({ ...done, [id]: !done[id] });
+  }
+
+  function goBack() {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace("/flight");
+    }
+  }
+
+  const steps = checklistSteps(ticket, flight);
+  const doneCount = steps.filter((step) => done[step.id]).length;
+  const cancelled = flightState(flight) === "cancelled";
+  const airline = airlineName(ticket.airline_iata);
+  const deskText = deskMinutes === null ? `Route to ${airline} desk` : `Route to ${airline} desk · ${deskMinutes} min`;
+  const compensation = rights?.compensation_eur ?? null;
 
   return (
-    <View className="flex-1 bg-bg">
-      <View className="bg-red px-5 pb-5" style={{ paddingTop: insets.top + 8 }}>
-        <Pressable onPress={() => router.back()} className="-ml-2 h-11 w-11 items-center justify-center" accessibilityLabel="Back">
-          <Icon name="back" color="white" />
+    <ScrollView
+      className="flex-1 bg-bg"
+      contentContainerClassName="gap-3.5 px-5"
+      contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 34 }}
+    >
+      <FadeInUp index={0} className="flex-row items-center gap-2.5">
+        <Pressable
+          onPress={goBack}
+          accessibilityLabel="Back"
+          className="h-10 w-10 items-center justify-center rounded-full border border-line bg-card active:bg-field"
+        >
+          <Icon name="back" size={18} strokeWidth={2.4} />
         </Pressable>
-        <Text className="mt-2 text-3xl font-bold text-white">{disruptionTitle(flight)}</Text>
-        <Text className="mt-1 text-base text-white">{flightRouteText(ticket, flight)}</Text>
-      </View>
+        <MonoLabel sizeClass="text-[11px] tracking-[1.2px]">
+          {`${flightNumber(ticket.flight_iata)} · ${ticket.from} → ${ticket.to} · ${shortDate(ticket.date)}`}
+        </MonoLabel>
+      </FadeInUp>
 
-      <ScrollView contentContainerClassName="gap-4 p-4" contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
-        <Section number={1} title="What happened">
-          <Text className="text-lg text-ink">{whatHappenedText(ticket, flight)}</Text>
-          {flight ? <SourceLine source={flight.source} updatedAt={flight.updated_at} /> : null}
-        </Section>
-
-        {disrupted ? (
-          <>
-            <Section number={2} title="What to do now">
-              {stepsToTake(ticket, flight).map((step, index) => (
-                <NumberedStep key={step} number={index + 1} text={step} />
-              ))}
-            </Section>
-
-            <Section number={3} title="Your rights">
-              <RightsSection rights={rights} loading={rightsLoading} flight={flight} />
-            </Section>
-
-            <Section number={4} title="Help for you">
-              <HelpSection hasNeeds={needs.length > 0} />
-            </Section>
-
-            <Section number={5} title="Hotels nearby">
-              {hotels.map((hotel) => (
-                <HotelRow key={hotel.name} hotel={hotel} />
-              ))}
-              <Text className="text-sm text-muted">Source: OpenStreetMap</Text>
-            </Section>
-
-            <Button title="Write a complaint" icon="mail" variant="dark" onPress={() => router.push("/complaint")} />
-          </>
+      <FadeInUp index={1} className="px-0.5 pb-0.5 pt-1">
+        <View className="flex-row items-center gap-[7px]">
+          <View className={`h-2 w-2 rounded-full ${cancelled ? "bg-red" : "bg-orange"}`} />
+          <MonoLabel colorClass={cancelled ? "text-red-text" : "text-orange-dark"}>{statusLabel(flight)}</MonoLabel>
+        </View>
+        <Text className="mt-2 font-inter-extrabold text-[28px] leading-[31px] tracking-[-0.7px] text-ink">
+          Don't worry — here's what to do
+        </Text>
+        <Text className="mt-2 font-inter text-[15px] leading-[22px] text-text2">{introText(ticket, flight)}</Text>
+        {flight ? (
+          <MonoLabel sizeClass="text-[10px] tracking-[1px]" className="mt-2">
+            {`Source · ${flight.source} · ${minutesAgo(flight.updated_at)}`}
+          </MonoLabel>
         ) : null}
-      </ScrollView>
-    </View>
+      </FadeInUp>
+
+      <FadeInUp index={2}>
+        <Card>
+          <View className="flex-row justify-between">
+            <MonoLabel>Do this now</MonoLabel>
+            <MonoLabel colorClass="text-blue">{`${doneCount} of ${steps.length} done`}</MonoLabel>
+          </View>
+          <View className="mt-3 gap-2">
+            {steps.map((step) => (
+              <ChecklistRow key={step.id} step={step} done={done[step.id] === true} onToggle={() => toggleStep(step.id)} />
+            ))}
+          </View>
+          <View className="mt-3">
+            <Button
+              variant="soft"
+              title={deskText}
+              icon="map"
+              width="full"
+              height={44}
+              radius={14}
+              fontSize={14}
+              oneLayer
+              onPress={() => router.navigate({ pathname: "/map", params: { routeTo: AIRLINE_DESK_PLACE } })}
+            />
+          </View>
+        </Card>
+      </FadeInUp>
+
+      <FadeInUp index={3}>
+        <RightsCard rights={rights} loading={rightsLoading} flight={flight} />
+      </FadeInUp>
+
+      {accessible ? (
+        <FadeInUp index={4}>
+          <WheelchairCard />
+        </FadeInUp>
+      ) : null}
+
+      {hotels.length > 0 ? (
+        <FadeInUp index={5}>
+          <Card>
+            <MonoLabel>If you stay overnight</MonoLabel>
+            {hotels.map((hotel, index) => (
+              <HotelRow key={hotel.name} hotel={hotel} showHint={index === 0} isLast={index === hotels.length - 1} />
+            ))}
+            <MonoLabel sizeClass="text-[10px] tracking-[1px]" className="mt-1.5">
+              Source · OpenStreetMap
+            </MonoLabel>
+          </Card>
+        </FadeInUp>
+      ) : null}
+
+      <Text onPress={() => router.navigate("/assistant")} className="py-1 text-center font-inter-bold text-[14px] text-blue">
+        Questions? Ask BUD Buddy about your rights →
+      </Text>
+
+      <View className="mt-1.5">
+        <Button
+          variant="ink"
+          title={compensation ? `Claim my €${compensation}` : "Write a complaint"}
+          icon="mail"
+          onPress={() => router.push("/complaint")}
+        />
+      </View>
+    </ScrollView>
   );
 }
