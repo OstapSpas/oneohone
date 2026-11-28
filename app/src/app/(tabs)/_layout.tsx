@@ -1,9 +1,7 @@
 import { Redirect, Tabs } from "expo-router";
 import { useEffect } from "react";
-import { View } from "react-native";
 
-import { ChatButton } from "@/components/ChatButton";
-import { DisruptionBanner } from "@/components/DisruptionBanner";
+import colors from "@/colors";
 import { TabBar } from "@/components/TabBar";
 import { useStore } from "@/store";
 
@@ -24,14 +22,14 @@ export default function TabsLayout() {
   }
 
   return (
-    <View className="flex-1 bg-bg">
-      <DisruptionBanner />
-      <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <TabBar {...props} />}>
-        <Tabs.Screen name="flight" options={{ title: "Flight" }} />
-        <Tabs.Screen name="next" options={{ title: "What's next?" }} />
-        <Tabs.Screen name="map" options={{ title: "Map" }} />
-      </Tabs>
-      <ChatButton />
-    </View>
+    <Tabs
+      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg } }}
+      tabBar={(props) => <TabBar {...props} />}
+    >
+      <Tabs.Screen name="flight" options={{ title: "Flight" }} />
+      <Tabs.Screen name="next" options={{ title: "What's next?" }} />
+      <Tabs.Screen name="map" options={{ title: "Map" }} />
+      <Tabs.Screen name="assistant" options={{ title: "Assistant" }} />
+    </Tabs>
   );
 }
