@@ -266,6 +266,8 @@ export default function DisruptionScreen() {
               ))}
               <Text className="text-sm text-muted">Source: OpenStreetMap</Text>
             </Section>
+
+            <Button title="Write a complaint" icon="mail" variant="dark" onPress={() => router.push("/complaint")} />
           </>
         ) : null}
       </ScrollView>
