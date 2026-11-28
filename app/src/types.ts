@@ -36,7 +36,7 @@ export interface FlightStatus {
 export type PlaceCategory =
   | "food" | "cafe" | "toilet" | "pharmacy" | "gate" | "info" | "prm_assist" | "atm"
   | "shop" | "lounge" | "seating" | "security" | "passport" | "exit"
-  | "luggage_storage" | "medical";
+  | "luggage_storage" | "medical" | "kids" | "charge" | "bakery";
 
 export type Zone = "landside" | "airside_schengen" | "airside_non_schengen";
 
@@ -53,6 +53,10 @@ export interface Place {
   accessible?: boolean | null;
   source: string;
   description?: string | null;
+  walk_minutes?: number | null;
+  on_route_to_gate?: boolean | null;
+  price_level?: 1 | 2 | 3 | null;
+  note?: string | null;
 }
 
 export interface PathPoint {

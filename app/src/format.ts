@@ -155,7 +155,7 @@ export function minutesAgo(isoDate: string): string {
   return `${Math.floor(minutes / 60)} h ago`;
 }
 
-function closingTime(hours: string | null | undefined): string | null {
+export function closingTime(hours: string | null | undefined): string | null {
   if (!hours || hours === "24/7") {
     return null;
   }

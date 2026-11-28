@@ -21,10 +21,10 @@
     {
       "keywords": ["coffee", "food", "eat", "cafe", "hungry", "place", "toilet"],
       "response": {
-        "answer": "Closest to Gate A12 is **Negroni Bar & Bistro** in Pier A (open until 21:00). Costa Coffee is in SkyCourt, about 5 minutes away.",
+        "answer": "The closest place to eat is **[Café]** in SkyCourt, about 2 minutes away (open until 21:00). **[Restaurant]** in Pier A is 4 minutes away.",
         "sources": [{ "title": "bud.hu · Shops & restaurants", "url": "https://www.bud.hu" }],
         "confidence": "high",
-        "actions": [{ "type": "show_places", "place_ids": ["food_negroni_pa", "cafe_costa_skycourt"] }]
+        "actions": [{ "type": "show_places", "place_ids": ["restaurant_1", "cafe_1"] }]
       }
     },
     {

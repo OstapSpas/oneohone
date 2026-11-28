@@ -222,11 +222,14 @@ export function getPlaces(category?: PlaceCategory): Promise<Place[]> {
   return getJson("/api/places", { category });
 }
 
-function mockWalkMinutes(placeId: string, distance: number): number {
+function mockWalkMinutes(place: Place, distance: number): number {
   const knownMinutes: Record<string, number> = walkMinutesMock;
-  const minutes = knownMinutes[placeId];
+  const minutes = knownMinutes[place.id];
   if (minutes !== undefined) {
     return minutes;
+  }
+  if (place.walk_minutes) {
+    return place.walk_minutes;
   }
   return Math.max(1, Math.round(distance / 60));
 }
@@ -240,7 +243,7 @@ function getMockRoute(to: string): Route {
   }
   const start = route.path[0];
   const distance = Math.hypot(target.x - start.x, target.y - start.y);
-  const minutes = mockWalkMinutes(target.id, distance);
+  const minutes = mockWalkMinutes(target, distance);
   return {
     ...route,
     to_node: target.node_id,
