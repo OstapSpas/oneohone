@@ -20,7 +20,7 @@ def chat(req: ChatRequest) -> ChatResponse:
 
 @router.post("/locate", response_model=LocateResponse)
 async def locate(file: UploadFile = File(...)) -> LocateResponse:
-    return vision.locate(await file.read())
+    return vision.locate(await file.read(), mime=file.content_type or "image/jpeg")
 
 
 @router.get("/rights", response_model=RightsResponse)

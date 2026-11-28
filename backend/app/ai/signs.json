@@ -1,0 +1,1260 @@
+[
+ {
+  "node_id": "gate_A1",
+  "kind": "gate",
+  "name": "Gate A1",
+  "expected_texts": [
+   "A1",
+   "Gate A1"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_A2",
+  "kind": "gate",
+  "name": "Gate A2",
+  "expected_texts": [
+   "A2",
+   "Gate A2"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_A3",
+  "kind": "gate",
+  "name": "Gate A3",
+  "expected_texts": [
+   "A3",
+   "Gate A3"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_A4",
+  "kind": "gate",
+  "name": "Gate A4",
+  "expected_texts": [
+   "A4",
+   "Gate A4"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_A5",
+  "kind": "gate",
+  "name": "Gate A5",
+  "expected_texts": [
+   "A5",
+   "Gate A5"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_A6",
+  "kind": "gate",
+  "name": "Gate A6",
+  "expected_texts": [
+   "A6",
+   "Gate A6"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_A7",
+  "kind": "gate",
+  "name": "Gate A7",
+  "expected_texts": [
+   "A7",
+   "Gate A7"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_A8",
+  "kind": "gate",
+  "name": "Gate A8",
+  "expected_texts": [
+   "A8",
+   "Gate A8"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_A12",
+  "kind": "gate",
+  "name": "Gate A12",
+  "expected_texts": [
+   "A12",
+   "Gate A12"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_A13",
+  "kind": "gate",
+  "name": "Gate A13",
+  "expected_texts": [
+   "A13",
+   "Gate A13"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_A14",
+  "kind": "gate",
+  "name": "Gate A14",
+  "expected_texts": [
+   "A14",
+   "Gate A14"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_A15",
+  "kind": "gate",
+  "name": "Gate A15",
+  "expected_texts": [
+   "A15",
+   "Gate A15"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_A16",
+  "kind": "gate",
+  "name": "Gate A16",
+  "expected_texts": [
+   "A16",
+   "Gate A16"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_A17",
+  "kind": "gate",
+  "name": "Gate A17",
+  "expected_texts": [
+   "A17",
+   "Gate A17"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_A18",
+  "kind": "gate",
+  "name": "Gate A18",
+  "expected_texts": [
+   "A18",
+   "Gate A18"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_A19",
+  "kind": "gate",
+  "name": "Gate A19",
+  "expected_texts": [
+   "A19",
+   "Gate A19"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_A20",
+  "kind": "gate",
+  "name": "Gate A20",
+  "expected_texts": [
+   "A20",
+   "Gate A20"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_A21",
+  "kind": "gate",
+  "name": "Gate A21",
+  "expected_texts": [
+   "A21",
+   "Gate A21"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_A22",
+  "kind": "gate",
+  "name": "Gate A22",
+  "expected_texts": [
+   "A22",
+   "Gate A22"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_A23",
+  "kind": "gate",
+  "name": "Gate A23",
+  "expected_texts": [
+   "A23",
+   "Gate A23"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_A24",
+  "kind": "gate",
+  "name": "Gate A24",
+  "expected_texts": [
+   "A24",
+   "Gate A24"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_A25",
+  "kind": "gate",
+  "name": "Gate A25",
+  "expected_texts": [
+   "A25",
+   "Gate A25"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_A31",
+  "kind": "gate",
+  "name": "Gate A31",
+  "expected_texts": [
+   "A31",
+   "Gate A31"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_A32",
+  "kind": "gate",
+  "name": "Gate A32",
+  "expected_texts": [
+   "A32",
+   "Gate A32"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_A33",
+  "kind": "gate",
+  "name": "Gate A33",
+  "expected_texts": [
+   "A33",
+   "Gate A33"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_B1",
+  "kind": "gate",
+  "name": "Gate B1",
+  "expected_texts": [
+   "B1",
+   "Gate B1"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_B2",
+  "kind": "gate",
+  "name": "Gate B2",
+  "expected_texts": [
+   "B2",
+   "Gate B2"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_B3",
+  "kind": "gate",
+  "name": "Gate B3",
+  "expected_texts": [
+   "B3",
+   "Gate B3"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_B4",
+  "kind": "gate",
+  "name": "Gate B4",
+  "expected_texts": [
+   "B4",
+   "Gate B4"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_B5",
+  "kind": "gate",
+  "name": "Gate B5",
+  "expected_texts": [
+   "B5",
+   "Gate B5"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_B6",
+  "kind": "gate",
+  "name": "Gate B6",
+  "expected_texts": [
+   "B6",
+   "Gate B6"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_B7",
+  "kind": "gate",
+  "name": "Gate B7",
+  "expected_texts": [
+   "B7",
+   "Gate B7"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_B8",
+  "kind": "gate",
+  "name": "Gate B8",
+  "expected_texts": [
+   "B8",
+   "Gate B8"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_B9",
+  "kind": "gate",
+  "name": "Gate B9",
+  "expected_texts": [
+   "B9",
+   "Gate B9"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_B12",
+  "kind": "gate",
+  "name": "Gate B12",
+  "expected_texts": [
+   "B12",
+   "Gate B12"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_B13",
+  "kind": "gate",
+  "name": "Gate B13",
+  "expected_texts": [
+   "B13",
+   "Gate B13"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_B14",
+  "kind": "gate",
+  "name": "Gate B14",
+  "expected_texts": [
+   "B14",
+   "Gate B14"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_B15",
+  "kind": "gate",
+  "name": "Gate B15",
+  "expected_texts": [
+   "B15",
+   "Gate B15"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_B16",
+  "kind": "gate",
+  "name": "Gate B16",
+  "expected_texts": [
+   "B16",
+   "Gate B16"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_B17",
+  "kind": "gate",
+  "name": "Gate B17",
+  "expected_texts": [
+   "B17",
+   "Gate B17"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_B18",
+  "kind": "gate",
+  "name": "Gate B18",
+  "expected_texts": [
+   "B18",
+   "Gate B18"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_B20",
+  "kind": "gate",
+  "name": "Gate B20",
+  "expected_texts": [
+   "B20",
+   "Gate B20"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_B21",
+  "kind": "gate",
+  "name": "Gate B21",
+  "expected_texts": [
+   "B21",
+   "Gate B21"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_B22",
+  "kind": "gate",
+  "name": "Gate B22",
+  "expected_texts": [
+   "B22",
+   "Gate B22"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_B23",
+  "kind": "gate",
+  "name": "Gate B23",
+  "expected_texts": [
+   "B23",
+   "Gate B23"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_B24",
+  "kind": "gate",
+  "name": "Gate B24",
+  "expected_texts": [
+   "B24",
+   "Gate B24"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_B25",
+  "kind": "gate",
+  "name": "Gate B25",
+  "expected_texts": [
+   "B25",
+   "Gate B25"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_B26",
+  "kind": "gate",
+  "name": "Gate B26",
+  "expected_texts": [
+   "B26",
+   "Gate B26"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_B27",
+  "kind": "gate",
+  "name": "Gate B27",
+  "expected_texts": [
+   "B27",
+   "Gate B27"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_B28",
+  "kind": "gate",
+  "name": "Gate B28",
+  "expected_texts": [
+   "B28",
+   "Gate B28"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_B29",
+  "kind": "gate",
+  "name": "Gate B29",
+  "expected_texts": [
+   "B29",
+   "Gate B29"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_B30",
+  "kind": "gate",
+  "name": "Gate B30",
+  "expected_texts": [
+   "B30",
+   "Gate B30"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_B41",
+  "kind": "gate",
+  "name": "Gate B41",
+  "expected_texts": [
+   "B41",
+   "Gate B41"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_B42",
+  "kind": "gate",
+  "name": "Gate B42",
+  "expected_texts": [
+   "B42",
+   "Gate B42"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_B43",
+  "kind": "gate",
+  "name": "Gate B43",
+  "expected_texts": [
+   "B43",
+   "Gate B43"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "gate_B44",
+  "kind": "gate",
+  "name": "Gate B44",
+  "expected_texts": [
+   "B44",
+   "Gate B44"
+  ],
+  "source": "OpenStreetMap"
+ },
+ {
+  "node_id": "terminal_2a",
+  "kind": "landmark",
+  "name": "Terminal 2A",
+  "expected_texts": [
+   "Terminal 2A",
+   "Terminál 2A",
+   "Ferihegy 2A",
+   "Budapest Ferihegy 2A",
+   "bud terminal 2a"
+  ],
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "terminal_2b",
+  "kind": "landmark",
+  "name": "Terminal 2B",
+  "expected_texts": [
+   "Terminal 2B",
+   "Terminál 2B",
+   "Ferihegy 2B",
+   "Budapest Ferihegy 2B",
+   "bud terminal 2b"
+  ],
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "skycourt",
+  "kind": "landmark",
+  "name": "SkyCourt",
+  "expected_texts": [
+   "SkyCourt",
+   "Sky Court"
+  ],
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "passport_control",
+  "kind": "landmark",
+  "name": "Passport control",
+  "expected_texts": [
+   "Passport control",
+   "Útlevélkezelés",
+   "Útlevél-ellenőrzés"
+  ],
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "security",
+  "kind": "landmark",
+  "name": "Security screening",
+  "expected_texts": [
+   "Security",
+   "Security check",
+   "Biztonsági ellenőrzés"
+  ],
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "lounge_skycourt",
+  "kind": "lounge",
+  "name": "SkyCourt Lounge",
+  "expected_texts": [
+   "SkyCourt Lounge"
+  ],
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "lounge_mastercard",
+  "kind": "lounge",
+  "name": "Mastercard Airport Lounge",
+  "expected_texts": [
+   "Mastercard Airport Lounge",
+   "Mastercard Lounge"
+  ],
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "lounge_plaza_premium",
+  "kind": "lounge",
+  "name": "Plaza Premium Lounge",
+  "expected_texts": [
+   "Plaza Premium Lounge"
+  ],
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_budapest_bakery_souvenir",
+  "kind": "restaurant",
+  "name": "Budapest Bakery Souvenir",
+  "area": "Terminal 2A",
+  "expected_texts": [
+   "Budapest Bakery Souvenir"
+  ],
+  "place_id": "budapest_bakery_souvenir",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_fresh_corner",
+  "kind": "restaurant",
+  "name": "Fresh Corner",
+  "area": "Terminal 2B",
+  "expected_texts": [
+   "Fresh Corner"
+  ],
+  "place_id": "fresh_corner",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_coffee_berry",
+  "kind": "restaurant",
+  "name": "Coffee Berry",
+  "area": "SkyCourt",
+  "expected_texts": [
+   "Coffee Berry"
+  ],
+  "place_id": "coffee_berry",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_neo_kiosk_t2b",
+  "kind": "restaurant",
+  "name": "NE’O Kiosk - T2B",
+  "area": "Terminal 2B",
+  "expected_texts": [
+   "NE’O Kiosk - T2B",
+   "NE’O Kiosk"
+  ],
+  "place_id": "neo_kiosk_t2b",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_neo_kiosk_t2a",
+  "kind": "restaurant",
+  "name": "NE’O Kiosk - T2A",
+  "area": "Terminal 2A",
+  "expected_texts": [
+   "NE’O Kiosk - T2A",
+   "NE’O Kiosk"
+  ],
+  "place_id": "neo_kiosk_t2a",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_franks_deli",
+  "kind": "restaurant",
+  "name": "Frank’s Deli",
+  "area": "SkyCourt",
+  "expected_texts": [
+   "Frank’s Deli"
+  ],
+  "place_id": "franks_deli",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_street_food_bud",
+  "kind": "restaurant",
+  "name": "Street Food @BUD",
+  "area": "Pier 1",
+  "expected_texts": [
+   "Street Food @BUD"
+  ],
+  "place_id": "street_food_bud",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_zest_twist",
+  "kind": "restaurant",
+  "name": "ZEST&TWIST",
+  "area": "SkyCourt",
+  "expected_texts": [
+   "ZEST&TWIST"
+  ],
+  "place_id": "zest_twist",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_paprika",
+  "kind": "restaurant",
+  "name": "Paprika",
+  "area": "SkyCourt",
+  "expected_texts": [
+   "Paprika"
+  ],
+  "place_id": "paprika",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_levito",
+  "kind": "restaurant",
+  "name": "Levito",
+  "area": "SkyCourt",
+  "expected_texts": [
+   "Levito"
+  ],
+  "place_id": "levito",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_dao_dao",
+  "kind": "restaurant",
+  "name": "Dao Dao",
+  "area": "SkyCourt",
+  "expected_texts": [
+   "Dao Dao"
+  ],
+  "place_id": "dao_dao",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_starbucks_skycourt",
+  "kind": "restaurant",
+  "name": "Starbucks - Skycourt",
+  "area": "SkyCourt",
+  "expected_texts": [
+   "Starbucks - Skycourt",
+   "Starbucks"
+  ],
+  "place_id": "starbucks_skycourt",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_soho_coffee",
+  "kind": "restaurant",
+  "name": "SOHO Coffee",
+  "area": "Terminal 2A",
+  "expected_texts": [
+   "SOHO Coffee"
+  ],
+  "place_id": "soho_coffee",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_cafe_frei_2b",
+  "kind": "restaurant",
+  "name": "Cafe Frei 2B",
+  "area": "Terminal 2B",
+  "expected_texts": [
+   "Cafe Frei 2B",
+   "Cafe Frei"
+  ],
+  "place_id": "cafe_frei_2b",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_cafe_frei_pier_1",
+  "kind": "restaurant",
+  "name": "Cafe Frei - Pier 1",
+  "area": "Pier 1",
+  "expected_texts": [
+   "Cafe Frei - Pier 1",
+   "Cafe Frei"
+  ],
+  "place_id": "cafe_frei_pier_1",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_soul_grain",
+  "kind": "restaurant",
+  "name": "Soul&Grain",
+  "area": "SkyCourt",
+  "expected_texts": [
+   "Soul&Grain"
+  ],
+  "place_id": "soul_grain",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_bottega_prosecco_bar",
+  "kind": "restaurant",
+  "name": "Bottega Prosecco Bar",
+  "area": "Terminal 2A",
+  "expected_texts": [
+   "Bottega Prosecco Bar"
+  ],
+  "place_id": "bottega_prosecco_bar",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_upper_crust_skycourt",
+  "kind": "restaurant",
+  "name": "Upper Crust SkyCourt",
+  "area": "SkyCourt",
+  "expected_texts": [
+   "Upper Crust SkyCourt",
+   "Upper Crust"
+  ],
+  "place_id": "upper_crust_skycourt",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_ta_sh_ba",
+  "kind": "restaurant",
+  "name": "TA.SH.BA",
+  "area": "SkyCourt",
+  "expected_texts": [
+   "TA.SH.BA"
+  ],
+  "place_id": "ta_sh_ba",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_food_for_flights_food_truck",
+  "kind": "restaurant",
+  "name": "Food for Flights Food Truck",
+  "area": "Pier 1",
+  "expected_texts": [
+   "Food for Flights Food Truck"
+  ],
+  "place_id": "food_for_flights_food_truck",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_panopolis",
+  "kind": "restaurant",
+  "name": "Panopolis",
+  "area": "Terminal 2B",
+  "expected_texts": [
+   "Panopolis"
+  ],
+  "place_id": "panopolis",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_negroni_2b",
+  "kind": "restaurant",
+  "name": "Negroni 2B",
+  "area": "Terminal 2B",
+  "expected_texts": [
+   "Negroni 2B",
+   "Negroni"
+  ],
+  "place_id": "negroni_2b",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_leroy",
+  "kind": "restaurant",
+  "name": "Leroy",
+  "area": "SkyCourt",
+  "expected_texts": [
+   "Leroy"
+  ],
+  "place_id": "leroy",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_kfc",
+  "kind": "restaurant",
+  "name": "KFC",
+  "area": "SkyCourt",
+  "expected_texts": [
+   "KFC"
+  ],
+  "place_id": "kfc",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_flocaf",
+  "kind": "restaurant",
+  "name": "Flocafé",
+  "area": "Terminal 2B",
+  "expected_texts": [
+   "Flocafé"
+  ],
+  "place_id": "flocaf",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_bar_wings",
+  "kind": "restaurant",
+  "name": "Bar Wings",
+  "area": "Terminal 2B",
+  "expected_texts": [
+   "Bar Wings"
+  ],
+  "place_id": "bar_wings",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_o_learys",
+  "kind": "restaurant",
+  "name": "O’ Learys",
+  "area": "SkyCourt",
+  "expected_texts": [
+   "O’ Learys"
+  ],
+  "place_id": "o_learys",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_whsmith_2a_arrivals_hall",
+  "kind": "shop",
+  "name": "WHSmith 2A - Arrivals Hall",
+  "area": "Terminal 2A",
+  "expected_texts": [
+   "WHSmith 2A - Arrivals Hall",
+   "WHSmith"
+  ],
+  "place_id": "whsmith_2a_arrivals_hall",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_whsmith_2b_departure_hall",
+  "kind": "shop",
+  "name": "WHSmith 2B - Departure Hall",
+  "area": "Terminal 2B",
+  "expected_texts": [
+   "WHSmith 2B - Departure Hall",
+   "WHSmith"
+  ],
+  "place_id": "whsmith_2b_departure_hall",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_whsmith_pier_1",
+  "kind": "shop",
+  "name": "WHSmith - Pier 1",
+  "area": "Pier 1",
+  "expected_texts": [
+   "WHSmith - Pier 1",
+   "WHSmith"
+  ],
+  "place_id": "whsmith_pier_1",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_heinemann_sunglasses_sport",
+  "kind": "shop",
+  "name": "Heinemann Sunglasses Sport",
+  "area": "SkyCourt",
+  "expected_texts": [
+   "Heinemann Sunglasses Sport"
+  ],
+  "place_id": "heinemann_sunglasses_sport",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_dorko",
+  "kind": "shop",
+  "name": "Dorko",
+  "area": "Terminal 2A",
+  "expected_texts": [
+   "Dorko"
+  ],
+  "place_id": "dorko",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_otp_travel",
+  "kind": "shop",
+  "name": "OTP Travel",
+  "area": "Terminal 2B",
+  "expected_texts": [
+   "OTP Travel"
+  ],
+  "place_id": "otp_travel",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_telekom",
+  "kind": "shop",
+  "name": "Telekom",
+  "area": "Terminal 2B",
+  "expected_texts": [
+   "Telekom"
+  ],
+  "place_id": "telekom",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_rituals",
+  "kind": "shop",
+  "name": "Rituals",
+  "area": "SkyCourt",
+  "expected_texts": [
+   "Rituals"
+  ],
+  "place_id": "rituals",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_heinemann_duty_free_pier_1",
+  "kind": "shop",
+  "name": "Heinemann Duty Free - Pier 1",
+  "area": "Pier 1",
+  "expected_texts": [
+   "Heinemann Duty Free - Pier 1",
+   "Heinemann Duty Free"
+  ],
+  "place_id": "heinemann_duty_free_pier_1",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_national_tobacco_shop",
+  "kind": "shop",
+  "name": "National Tobacco Shop",
+  "area": "Terminal 2A",
+  "expected_texts": [
+   "National Tobacco Shop"
+  ],
+  "place_id": "national_tobacco_shop",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_whsmith_2b",
+  "kind": "shop",
+  "name": "WHSmith - 2B",
+  "area": "Terminal 2B",
+  "expected_texts": [
+   "WHSmith - 2B",
+   "WHSmith"
+  ],
+  "place_id": "whsmith_2b",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_whsmith_skycourt",
+  "kind": "shop",
+  "name": "WHSmith - SkyCourt",
+  "area": "SkyCourt",
+  "expected_texts": [
+   "WHSmith - SkyCourt",
+   "WHSmith"
+  ],
+  "place_id": "whsmith_skycourt",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_szamos",
+  "kind": "shop",
+  "name": "Szamos",
+  "area": "SkyCourt",
+  "expected_texts": [
+   "Szamos"
+  ],
+  "place_id": "szamos",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_spar",
+  "kind": "shop",
+  "name": "Spar",
+  "area": "Terminal 2B",
+  "expected_texts": [
+   "Spar"
+  ],
+  "place_id": "spar",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_obsentum",
+  "kind": "shop",
+  "name": "Obsentum",
+  "area": "SkyCourt",
+  "expected_texts": [
+   "Obsentum"
+  ],
+  "place_id": "obsentum",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_memories_of_hungary_terminal_2b",
+  "kind": "shop",
+  "name": "Memories of Hungary - Terminal 2B",
+  "area": "Terminal 2B",
+  "expected_texts": [
+   "Memories of Hungary - Terminal 2B",
+   "Memories of Hungary"
+  ],
+  "place_id": "memories_of_hungary_terminal_2b",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_memories_of_hungary_skycourt",
+  "kind": "shop",
+  "name": "Memories of Hungary - SkyCourt",
+  "area": "SkyCourt",
+  "expected_texts": [
+   "Memories of Hungary - SkyCourt",
+   "Memories of Hungary"
+  ],
+  "place_id": "memories_of_hungary_skycourt",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_living_toys",
+  "kind": "shop",
+  "name": "Living Toys",
+  "area": "Terminal 2A",
+  "expected_texts": [
+   "Living Toys"
+  ],
+  "place_id": "living_toys",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_individuel_geneve",
+  "kind": "shop",
+  "name": "Individuel Geneve",
+  "area": "SkyCourt",
+  "expected_texts": [
+   "Individuel Geneve"
+  ],
+  "place_id": "individuel_geneve",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_heinemann_sunglasses_shop",
+  "kind": "shop",
+  "name": "Heinemann Sunglasses Shop",
+  "area": "SkyCourt",
+  "expected_texts": [
+   "Heinemann Sunglasses Shop"
+  ],
+  "place_id": "heinemann_sunglasses_shop",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_heinemann_duty_free_terminal_2b",
+  "kind": "shop",
+  "name": "Heinemann Duty Free - Terminal 2B",
+  "area": "Terminal 2B",
+  "expected_texts": [
+   "Heinemann Duty Free - Terminal 2B",
+   "Heinemann Duty Free"
+  ],
+  "place_id": "heinemann_duty_free_terminal_2b",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_heinemann_duty_free_terminal_2a",
+  "kind": "shop",
+  "name": "Heinemann Duty Free - Terminal 2A",
+  "area": "Terminal 2A",
+  "expected_texts": [
+   "Heinemann Duty Free - Terminal 2A",
+   "Heinemann Duty Free"
+  ],
+  "place_id": "heinemann_duty_free_terminal_2a",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_heinemann_duty_free_skycourt",
+  "kind": "shop",
+  "name": "Heinemann Duty Free - SkyCourt",
+  "area": "SkyCourt",
+  "expected_texts": [
+   "Heinemann Duty Free - SkyCourt",
+   "Heinemann Duty Free"
+  ],
+  "place_id": "heinemann_duty_free_skycourt",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_gratiae",
+  "kind": "shop",
+  "name": "Gratiae",
+  "area": "SkyCourt",
+  "expected_texts": [
+   "Gratiae"
+  ],
+  "place_id": "gratiae",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_candy_to_go",
+  "kind": "shop",
+  "name": "Candy to Go",
+  "area": "Terminal 2A",
+  "expected_texts": [
+   "Candy to Go"
+  ],
+  "place_id": "candy_to_go",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_budapest_to_go_souvenir",
+  "kind": "shop",
+  "name": "Budapest to Go Souvenir",
+  "area": "Terminal 2A",
+  "expected_texts": [
+   "Budapest to Go Souvenir"
+  ],
+  "place_id": "budapest_to_go_souvenir",
+  "source": "bud.hu"
+ },
+ {
+  "node_id": "place_universal_airport_hub",
+  "kind": "shop",
+  "name": "Universal Airport HUB",
+  "area": "Terminal 2B",
+  "expected_texts": [
+   "Universal Airport HUB"
+  ],
+  "place_id": "universal_airport_hub",
+  "source": "bud.hu"
+ }
+]

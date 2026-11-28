@@ -96,3 +96,20 @@ in that file and they are picked up automatically; until then `app/ai/mocks.py` 
 ```bash
 python scripts/eval_chat.py       # run the 8 demo questions against the live model
 ```
+
+## "Where am I?" (`POST /api/locate`)
+
+`backend/app/ai/vision.py`: the vision model reads all text on the photo, then **code** matches it
+against `app/ai/signs.json` (rapidfuzz): single gate code → gate (high); shopfront / lounge name →
+place (+ `place_id`); direction sign to both piers (`A1-A19` + `B1-B19`) → SkyCourt (medium);
+building lettering → terminal; ambiguous ("WHSmith" ×5) or unknown → `node_id: null`, low.
+`read_text` is always returned.
+
+**`signs.json` is provisional** (56 gates from OpenStreetMap + bud.hu venues, lounges, landmarks;
+`python scripts/build_signs.py`). Proposed `node_id` format: `gate_A12`, `terminal_2a`, `skycourt`,
+`passport_control`, `place_<place_id>`. Front 2: send `{node_id, expected_texts}` for the real map
+and replace the file.
+
+```bash
+python scripts/eval_vision.py   # 16 labelled Wikimedia Commons photos (tests/vision_photos)
+```
