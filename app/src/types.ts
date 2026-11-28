@@ -18,6 +18,8 @@ export interface FlightStatus {
   status: FlightStatusCode;
   scheduled_dep: string;
   estimated_dep?: string | null;
+  scheduled_arr?: string | null;
+  estimated_arr?: string | null;
   delay_min?: number | null;
   gate?: string | null;
   terminal?: string | null;

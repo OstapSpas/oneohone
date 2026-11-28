@@ -1,7 +1,4 @@
 import chatMock from "@/mocks/chat.json";
-import complaintMock from "@/mocks/complaint.json";
-import flightCancelledMock from "@/mocks/flight-cancelled.json";
-import flightDelayedMock from "@/mocks/flight-delayed.json";
 import flightMock from "@/mocks/flight.json";
 import hotelsMock from "@/mocks/hotels.json";
 import locateMock from "@/mocks/locate.json";
@@ -9,6 +6,7 @@ import placesMock from "@/mocks/places.json";
 import rightsMock from "@/mocks/rights.json";
 import routeMock from "@/mocks/route.json";
 import ticketMock from "@/mocks/ticket.json";
+import { airlineName, cityName, compensationForDistance, flightNumber, longDate, shortDate, shortDuration } from "@/format";
 import type {
   ChatRequest,
   ChatResponse,
@@ -29,14 +27,6 @@ export const USE_MOCKS = process.env.EXPO_PUBLIC_USE_MOCKS !== "false";
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8000";
 
 const MOCK_DELAY_MS = 400;
-
-export type MockFlightScenario = "scheduled" | "delayed" | "cancelled";
-
-let mockFlightScenario: MockFlightScenario = "scheduled";
-
-export function setMockFlightScenario(scenario: MockFlightScenario) {
-  mockFlightScenario = scenario;
-}
 
 export interface UploadFile {
   uri: string;
@@ -99,13 +89,43 @@ async function postFile<T>(path: string, file: UploadFile): Promise<T> {
 }
 
 function getMockFlight(): FlightStatus {
-  if (mockFlightScenario === "delayed") {
-    return flightDelayedMock as FlightStatus;
+  const flight = flightMock as FlightStatus;
+  return { ...flight, updated_at: new Date().toISOString() };
+}
+
+function disruptionSentence(flight: FlightStatus): string {
+  if (flight.status === "cancelled") {
+    return "was cancelled on the day of departure";
   }
-  if (mockFlightScenario === "cancelled") {
-    return flightCancelledMock as FlightStatus;
-  }
-  return flightMock as FlightStatus;
+  const delay = shortDuration(flight.delay_min ?? 0);
+  return `was delayed by ${delay}`;
+}
+
+function getMockComplaint(request: ComplaintRequest): ComplaintResponse {
+  const { ticket, flight } = request;
+  const airline = airlineName(ticket.airline_iata);
+  const number = flightNumber(ticket.flight_iata);
+  const date = longDate(ticket.date);
+  const amount = compensationForDistance(flight.distance_km) ?? 400;
+  const from = `${cityName(ticket.from)} (${ticket.from})`;
+  const to = `${cityName(ticket.to)} (${ticket.to})`;
+  const body = [
+    `Dear ${airline} Customer Relations,`,
+    "",
+    `My flight ${number} from ${from} to ${to} on ${date}, booking [PNR], ${disruptionSentence(flight)}.`,
+    "",
+    `Under Regulation (EC) No 261/2004, Articles 5 and 7, I request compensation of EUR ${amount}, and reimbursement of my meal and hotel costs under Article 9 (receipts attached).`,
+    "",
+    "Please reply within 14 days.",
+    "",
+    "Kind regards,",
+    "[Full name]",
+  ].join("\n");
+  return {
+    subject: `Compensation claim under EC 261/2004 — flight ${number}, ${shortDate(ticket.date)} ${ticket.date.slice(0, 4)}`,
+    body,
+    to_email: null,
+  };
 }
 
 function getMockChatReply(message: string): ChatResponse {
@@ -205,7 +225,7 @@ export function getRights(flightIata: string): Promise<RightsResponse> {
 
 export function writeComplaint(request: ComplaintRequest): Promise<ComplaintResponse> {
   if (USE_MOCKS) {
-    return waitAndReturn(complaintMock as ComplaintResponse);
+    return waitAndReturn(getMockComplaint(request));
   }
   return postJson("/api/complaint", request);
 }

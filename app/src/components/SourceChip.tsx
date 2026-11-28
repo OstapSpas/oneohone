@@ -1,7 +1,6 @@
 import * as WebBrowser from "expo-web-browser";
 import { Pressable, Text } from "react-native";
 
-import { Icon } from "@/components/Icon";
 import type { Source } from "@/types";
 
 interface SourceChipProps {
@@ -15,10 +14,11 @@ export function SourceChip({ source }: SourceChipProps) {
     }
   }
 
+  const label = source.url ? `${source.title} ↗` : source.title;
+
   return (
-    <Pressable onPress={openSource} className="flex-row items-center gap-1 self-start rounded-full bg-bg px-3 py-1.5">
-      <Text className="text-sm font-semibold text-ink">{source.title}</Text>
-      {source.url ? <Icon name="external" color="ink" size={12} /> : null}
+    <Pressable onPress={openSource} className="self-start rounded-lg bg-bg px-2 py-1 active:opacity-70">
+      <Text className="font-mono text-[10px] uppercase tracking-[0.8px] text-text2">{label}</Text>
     </Pressable>
   );
 }

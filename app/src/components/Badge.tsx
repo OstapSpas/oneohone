@@ -1,42 +1,34 @@
 import { Text, View } from "react-native";
 
-export type BadgeTone = "success" | "danger" | "warning" | "primary" | "neutral";
+import { Ping } from "@/components/Ping";
+import type { FlightState } from "@/store";
 
-interface BadgeProps {
+interface BadgeStyle {
   label: string;
-  tone?: BadgeTone;
-  withDot?: boolean;
+  boxClass: string;
+  textClass: string;
+  dotClass: string;
 }
 
-const BOX_CLASSES: Record<BadgeTone, string> = {
-  success: "bg-green-soft",
-  danger: "bg-red-soft",
-  warning: "bg-orange-soft",
-  primary: "bg-blue-soft",
-  neutral: "bg-bg",
+const BADGE_STYLES: Record<FlightState, BadgeStyle> = {
+  on_time: { label: "ON TIME", boxClass: "bg-green-soft", textClass: "text-green-dark", dotClass: "bg-green" },
+  delayed: { label: "DELAYED", boxClass: "bg-orange-soft", textClass: "text-orange-dark", dotClass: "bg-orange" },
+  cancelled: { label: "CANCELLED", boxClass: "bg-red-soft", textClass: "text-red-text", dotClass: "bg-red" },
 };
 
-const TEXT_CLASSES: Record<BadgeTone, string> = {
-  success: "text-green-dark",
-  danger: "text-red",
-  warning: "text-orange",
-  primary: "text-blue",
-  neutral: "text-muted",
-};
+interface BadgeProps {
+  status: FlightState;
+}
 
-const DOT_CLASSES: Record<BadgeTone, string> = {
-  success: "bg-green",
-  danger: "bg-red",
-  warning: "bg-orange",
-  primary: "bg-blue",
-  neutral: "bg-muted",
-};
-
-export function Badge({ label, tone = "neutral", withDot = false }: BadgeProps) {
+export function Badge({ status }: BadgeProps) {
+  const style = BADGE_STYLES[status];
   return (
-    <View className={`flex-row items-center gap-2 self-start rounded-full px-3 py-1 ${BOX_CLASSES[tone]}`}>
-      {withDot ? <View className={`h-2 w-2 rounded-full ${DOT_CLASSES[tone]}`} /> : null}
-      <Text className={`text-sm font-semibold ${TEXT_CLASSES[tone]}`}>{label}</Text>
+    <View className={`h-[30px] flex-row items-center gap-[7px] rounded-full px-3 ${style.boxClass}`}>
+      <View className="h-2 w-2">
+        <Ping className={`rounded-full ${style.dotClass}`} duration={1700} />
+        <View className={`h-2 w-2 rounded-full ${style.dotClass}`} />
+      </View>
+      <Text className={`font-mono text-[11px] tracking-[1px] ${style.textClass}`}>{style.label}</Text>
     </View>
   );
 }

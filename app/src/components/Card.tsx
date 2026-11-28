@@ -7,5 +7,5 @@ interface CardProps {
 }
 
 export function Card({ children, className = "" }: CardProps) {
-  return <View className={`rounded-card bg-card p-5 shadow-sm ${className}`}>{children}</View>;
+  return <View className={`rounded-card border border-line bg-card p-4 ${className}`}>{children}</View>;
 }
