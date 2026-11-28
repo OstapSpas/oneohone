@@ -184,6 +184,17 @@ def _steps(g: nx.Graph, nodes: list[str], accessible: bool) -> list[str]:
     return steps
 
 
+def _point(node: dict) -> PathPoint:
+    """Вузол графа -> PathPoint. lat/lon може не бути (старі пакети) — тоді лишаємо None."""
+    return PathPoint(
+        x=node["x"],
+        y=node["y"],
+        floor=node.get("floor", 1),
+        lat=node.get("lat"),
+        lon=node.get("lon"),
+    )
+
+
 def route(from_ref: str, to_ref: str, accessible: bool = False) -> Route | None:
     """Побудувати маршрут. None — якщо точки не знайдено."""
     src = resolve_point(from_ref)
@@ -200,7 +211,7 @@ def route(from_ref: str, to_ref: str, accessible: bool = False) -> Route | None:
         return Route(
             from_node=src,
             to_node=dst,
-            path=[PathPoint(x=n["x"], y=n["y"], floor=n.get("floor", 1))],
+            path=[_point(n)],
             distance_m=0.0,
             minutes=0.0,
             steps=["Ви вже на місці"],
@@ -229,7 +240,7 @@ def route(from_ref: str, to_ref: str, accessible: bool = False) -> Route | None:
     return Route(
         from_node=src,
         to_node=dst,
-        path=[PathPoint(x=g.nodes[n]["x"], y=g.nodes[n]["y"], floor=g.nodes[n].get("floor", 1)) for n in path],
+        path=[_point(g.nodes[n]) for n in path],
         distance_m=round(distance, 1),
         minutes=minutes,
         steps=_steps(g, path, accessible),

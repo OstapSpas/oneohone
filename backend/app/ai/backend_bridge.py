@@ -171,6 +171,23 @@ def node_exists(node_id: str) -> bool:
     return bool(HAVE_BACKEND and node_id in _data.node_index())
 
 
+def node_coords(node_id: str | None) -> dict | None:
+    """Координати вузла або місця — щоб намалювати «ви тут» на карті.
+
+    `node_id` з `/api/locate` буває і вузлом графа (`security`), і місцем
+    (`gate_a2`), тому перевіряємо обидва індекси. None — координат немає.
+    """
+    if not node_id or not HAVE_BACKEND:
+        return None
+    n = _data.node_index().get(node_id)
+    if n and n.get("lat") is not None:
+        return {"lat": n["lat"], "lon": n["lon"], "floor": n.get("floor")}
+    p = _data.place_index().get(node_id)
+    if p and p.get("lat") is not None:
+        return {"lat": p["lat"], "lon": p["lon"], "floor": p.get("floor")}
+    return None
+
+
 def find_hotels() -> list[dict]:
     if not HAVE_BACKEND:
         return mocks.find_hotels()

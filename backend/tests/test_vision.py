@@ -81,7 +81,25 @@ def test_locate_endpoint(monkeypatch):
     monkeypatch.setattr(vision, "read_texts", lambda img, mime="image/jpeg": ["A3"])
     r = TestClient(app).post("/api/locate", files={"file": ("x.jpg", b"jpeg", "image/jpeg")})
     assert r.status_code == 200
-    assert r.json() == {"node_id": "gate_a3", "place_id": None, "read_text": "A3", "confidence": "high"}
+    body = r.json()
+    assert body["node_id"] == "gate_a3"
+    assert body["place_id"] is None
+    assert body["read_text"] == "A3"
+    assert body["confidence"] == "high"
+    # координати для карти (map-2.5d.md §B3) — опційні: лише якщо вузол їх має
+    if body.get("lat") is not None:
+        assert 18 < body["lon"] < 20 and 47 < body["lat"] < 49
+        assert isinstance(body["floor"], int)
+
+
+def test_locate_returns_no_coords_when_unknown(monkeypatch):
+    """Немає вузла — немає координат, але контракт не ламається."""
+    monkeypatch.setattr(vision, "read_texts", lambda img, mime="image/jpeg": ["ЩОСЬ НЕВІДОМЕ"])
+    r = TestClient(app).post("/api/locate", files={"file": ("x.jpg", b"jpeg", "image/jpeg")})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["node_id"] is None
+    assert body["lat"] is None and body["lon"] is None and body["floor"] is None
 
 
 def test_locate_llm_down_is_low(monkeypatch):

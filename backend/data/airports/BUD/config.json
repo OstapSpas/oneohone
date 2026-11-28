@@ -1,0 +1,110 @@
+{
+ "iata": "BUD",
+ "name": "Budapest Ferenc Liszt International Airport",
+ "center": [
+  19.260569,
+  47.433118
+ ],
+ "zoom": 16.6,
+ "bearing": 0,
+ "timezone": "Europe/Budapest",
+ "geofence_radius_m": 1500,
+ "default_floor": 1,
+ "floors": [
+  {
+   "floor": 0,
+   "name": "Arrivals · Érkezés",
+   "plan_url": "/static/airports/BUD/plan_L0.png",
+   "corners": [
+    [
+     19.2566521,
+     47.435795
+    ],
+    [
+     19.2666,
+     47.435795
+    ],
+    [
+     19.2666,
+     47.4287556
+    ],
+    [
+     19.2566521,
+     47.4287556
+    ]
+   ],
+   "size_px": [
+    1498,
+    1567
+   ]
+  },
+  {
+   "floor": 1,
+   "name": "Departures · Indulás",
+   "plan_url": "/static/airports/BUD/plan_L1.png",
+   "corners": [
+    [
+     19.2566521,
+     47.435795
+    ],
+    [
+     19.2666,
+     47.435795
+    ],
+    [
+     19.2666,
+     47.4287556
+    ],
+    [
+     19.2566521,
+     47.4287556
+    ]
+   ],
+   "size_px": [
+    1498,
+    1567
+   ]
+  },
+  {
+   "floor": 2,
+   "name": "Mezzanine · SkyCourt",
+   "plan_url": "/static/airports/BUD/plan_L2.png",
+   "corners": [
+    [
+     19.2566521,
+     47.435795
+    ],
+    [
+     19.2666,
+     47.435795
+    ],
+    [
+     19.2666,
+     47.4287556
+    ],
+    [
+     19.2566521,
+     47.4287556
+    ]
+   ],
+   "size_px": [
+    1498,
+    1567
+   ]
+  }
+ ],
+ "zones_enforced": false,
+ "routing": {
+  "walk_mps": 1.2,
+  "wheelchair_mps": 0.9,
+  "control_penalty_m": 100,
+  "elevator_cost_m": 25.0,
+  "stairs_cost_m": 20.0
+ },
+ "tiles": {
+  "style": "https://tiles.openfreemap.org/styles/liberty",
+  "fallback_style": "https://demotiles.maplibre.org/style.json"
+ },
+ "attribution": "© OpenStreetMap contributors",
+ "license": "ODbL 1.0"
+}

@@ -225,10 +225,15 @@ def locate(image: bytes, mime: str = "image/jpeg") -> LocateResponse:
             return LocateResponse(node_id=None, read_text="", confidence="low")
         cache.put(key, texts, label=f"locate: {' | '.join(texts)[:80]}")
     m = match(texts)
-    log.info("locate: %s -> %s (%s)", texts, m.sign.node_id if m.sign else None, m.reason)
+    node_id = m.sign.node_id if m.sign else None
+    coords = back.node_coords(node_id)          # координати для карти (§B3)
+    log.info("locate: %s -> %s (%s)", texts, node_id, m.reason)
     return LocateResponse(
-        node_id=m.sign.node_id if m.sign else None,
+        node_id=node_id,
         place_id=m.sign.place_id if m.sign else None,
         read_text=" | ".join(texts),
         confidence=m.confidence,
+        lat=coords["lat"] if coords else None,
+        lon=coords["lon"] if coords else None,
+        floor=coords["floor"] if coords else None,
     )

@@ -1,0 +1,39 @@
+{
+  "provider": "esri_imagery",
+  "attribution": "Esri, Maxar, Earthstar Geographics",
+  "license_note": "Супутниковий знімок. Найкраще видно будівлю термінала й перони.",
+  "mode": "fit-to-pois",
+  "zoom": 18,
+  "tile_size": 256,
+  "grid": [
+    5,
+    6
+  ],
+  "tile_range": {
+    "x": [
+      145095,
+      145099
+    ],
+    "y": [
+      91736,
+      91741
+    ]
+  },
+  "center": {
+    "lat": 47.432683,
+    "lon": 19.261147
+  },
+  "image": "bud_basemap.jpg",
+  "width_px": 1280,
+  "height_px": 1536,
+  "bbox": {
+    "south": 47.429945,
+    "west": 19.25766,
+    "north": 47.435519,
+    "east": 19.264526
+  },
+  "meters_per_pixel": 0.404,
+  "tiles_fetched": 30,
+  "tiles_missing": [],
+  "fetched_at": "2026-11-28T21:37:52Z"
+}

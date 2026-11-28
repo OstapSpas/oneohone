@@ -13,10 +13,23 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app import config
 from app.models.schemas import Health
-from app.routers import ai, demo, flight, hotels, places, push, route, ticket, transit
+from app.routers import (
+    ai,
+    airport,
+    demo,
+    flight,
+    hotels,
+    map as map_router,
+    places,
+    push,
+    route,
+    ticket,
+    transit,
+)
 from app.services import data, flights
 
 logging.basicConfig(
@@ -63,12 +76,27 @@ app.include_router(flight.router)
 app.include_router(demo.router)
 app.include_router(places.router)
 app.include_router(route.router)
+app.include_router(map_router.router)
+app.include_router(airport.router)
 app.include_router(hotels.router)
 app.include_router(transit.router)
 app.include_router(push.router)
 
 # --- AI module (routers/ai.py має шляхи без префікса: /chat /locate /rights /complaint) ---
 app.include_router(ai.router, prefix="/api")
+
+# --- статика: плани поверхів, MapLibre, сторінка карти ----------------------
+# static/  -> /static/...   (plan_L1.png, vendor/maplibre-gl.js)
+# web/map  -> /map/...      (сторінка карти для WebView)
+config.STATIC_DIR.mkdir(parents=True, exist_ok=True)
+app.mount(
+    "/static",
+    StaticFiles(directory=str(config.STATIC_DIR)),
+    name="static",
+)
+map_dir = config.WEB_DIR / "map"
+if map_dir.exists():
+    app.mount("/map", StaticFiles(directory=str(map_dir), html=True), name="map")
 
 
 @app.get("/", tags=["meta"])

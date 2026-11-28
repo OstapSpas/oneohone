@@ -1,7 +1,7 @@
 import * as DocumentPicker from "expo-document-picker";
 import { router } from "expo-router";
 import { useRef, useState } from "react";
-import { Alert, Pressable, ScrollView, Text, TextInput, View, type TextInputInstance } from "react-native";
+import { Pressable, ScrollView, Text, TextInput, View, type TextInputInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { findTicketByFlightNumber, parseTicketFile } from "@/api";
@@ -82,6 +82,7 @@ export default function OnboardingScreen() {
   const [flightInput, setFlightInput] = useState("");
   const [uploading, setUploading] = useState(false);
   const [searching, setSearching] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const flightInputRef = useRef<TextInputInstance>(null);
 
   async function handleUploadPdf() {
@@ -91,6 +92,7 @@ export default function OnboardingScreen() {
     }
     const file = result.assets[0];
     setUploading(true);
+    setError(null);
     try {
       const ticket = await parseTicketFile({
         uri: file.uri,
@@ -99,7 +101,7 @@ export default function OnboardingScreen() {
       });
       setDraftTicket(ticket);
     } catch {
-      Alert.alert("Could not read the ticket", "Try scanning it or type your flight number.");
+      setError("Could not read the ticket. Try scanning it or type your flight number.");
     } finally {
       setUploading(false);
     }
@@ -108,15 +110,17 @@ export default function OnboardingScreen() {
   async function handleFindFlight() {
     const flightNumber = normalizeFlightNumber(flightInput);
     if (flightNumber.length < 3) {
-      Alert.alert("Enter your flight number", "For example W6 2269.");
+      setError("Enter your flight number, for example W6 2269.");
       return;
     }
     setSearching(true);
+    setError(null);
     try {
       const ticket = await findTicketByFlightNumber(flightNumber);
       setDraftTicket(ticket);
-    } catch {
-      Alert.alert("Flight not found", "Check the flight number and try again.");
+    } catch (caught) {
+      const message = caught instanceof Error ? caught.message : "";
+      setError(message || "Flight not found. Check the flight number and try again.");
     } finally {
       setSearching(false);
     }
@@ -190,7 +194,10 @@ export default function OnboardingScreen() {
             <TextInput
               ref={flightInputRef}
               value={flightInput}
-              onChangeText={setFlightInput}
+              onChangeText={(text) => {
+                setFlightInput(text);
+                setError(null);
+              }}
               placeholder="Flight number, e.g. W6 2269"
               autoCapitalize="characters"
               autoCorrect={false}
@@ -206,6 +213,8 @@ export default function OnboardingScreen() {
               <Icon name="arrowRight" color="white" />
             </Pressable>
           </View>
+
+          {error ? <Text className="mt-3 text-sm font-medium text-danger">{error}</Text> : null}
         </View>
       </ScrollView>
 

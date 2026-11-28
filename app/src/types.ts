@@ -43,6 +43,8 @@ export interface Place {
   node_id: string;
   x: number;
   y: number;
+  lat?: number | null;
+  lon?: number | null;
   floor: number;
   zone: Zone;
   hours?: string | null;
@@ -54,7 +56,10 @@ export interface Place {
 export interface PathPoint {
   x: number;
   y: number;
+  lat?: number | null;
+  lon?: number | null;
   floor: number;
+  node_id?: string;
 }
 
 export interface Route {
@@ -113,6 +118,9 @@ export interface LocateResponse {
   place_id?: string | null;
   read_text: string;
   confidence: Confidence;
+  lat?: number | null;
+  lon?: number | null;
+  floor?: number | null;
 }
 
 export interface RightsResponse {

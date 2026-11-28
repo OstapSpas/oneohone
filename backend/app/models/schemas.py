@@ -84,9 +84,12 @@ class Place(BaseModel):
 
 
 class PathPoint(BaseModel):
+    """Точка маршруту. x/y — пікселі легасі-плану, lat/lon — географія для MapLibre."""
     x: float
     y: float
     floor: int
+    lat: Optional[float] = None
+    lon: Optional[float] = None
 
 
 class Route(BaseModel):
@@ -201,6 +204,10 @@ class LocateResponse(BaseModel):
     place_id: Optional[str] = None
     read_text: str = ""
     confidence: Confidence
+    # координати вузла, щоб одразу намалювати «ви тут» (map-2.5d.md §B3)
+    lat: Optional[float] = None
+    lon: Optional[float] = None
+    floor: Optional[int] = None
 
 
 class RightsResponse(BaseModel):

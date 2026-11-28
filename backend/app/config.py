@@ -10,6 +10,11 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
 
+# Пакети аеропортів (по одній теці на IATA) і статика для карти/редактора
+AIRPORTS_DIR = DATA_DIR / "airports"
+STATIC_DIR = BASE_DIR / "static"
+WEB_DIR = BASE_DIR / "web"
+
 load_dotenv(BASE_DIR / ".env")
 
 # --- рейси ---

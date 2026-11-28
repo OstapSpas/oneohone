@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="/static/vendor/maplibre-gl.css">
+<script src="/static/vendor/maplibre-gl.js"></script>
+<style>
+  html, body, #map { margin: 0; height: 100%; }
+  body { background: #eef2f7; font: 14px system-ui, -apple-system, sans-serif; }
+  .me { width: 16px; height: 16px; border-radius: 50%; background: #2563eb; border: 3px solid #fff;
+        box-shadow: 0 0 0 0 rgba(37,99,235,.6); animation: pulse 1.6s infinite; }
+  @keyframes pulse { to { box-shadow: 0 0 0 18px rgba(37,99,235,0); } }
+
+  /* ---------------------------------------------------------------- UI --- */
+  #floors { position: absolute; right: 12px; top: 12px; display: flex; flex-direction: column; gap: 6px; z-index: 5; }
+  #floors button {
+    width: 46px; height: 42px; border: 0; border-radius: 10px; cursor: pointer;
+    background: #fff; color: #0f172a; font: 600 14px system-ui; box-shadow: 0 2px 8px rgba(15,23,42,.18);
+    transition: background .15s, color .15s;
+  }
+  #floors button.on { background: #0f172a; color: #fff; }
+  #floors button small { display: block; font: 400 9px system-ui; opacity: .65; }
+
+  #tools { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 6px; z-index: 5; }
+  #tools button {
+    height: 38px; padding: 0 14px; border: 0; border-radius: 10px; cursor: pointer;
+    background: #fff; color: #0f172a; font: 600 13px system-ui; box-shadow: 0 2px 8px rgba(15,23,42,.18);
+  }
+  #tools button.on { background: #2563eb; color: #fff; }
+
+  #title { position: absolute; left: 12px; top: 12px; z-index: 5; max-width: 60%;
+           background: rgba(255,255,255,.92); padding: 7px 12px; border-radius: 10px;
+           box-shadow: 0 2px 8px rgba(15,23,42,.14); font: 600 13px system-ui; color: #0f172a; }
+  #title small { display: block; font: 400 11px system-ui; color: #475569; margin-top: 2px; }
+
+  #toast { position: absolute; left: 50%; bottom: 70px; transform: translateX(-50%); z-index: 6;
+           background: #0f172a; color: #fff; padding: 9px 16px; border-radius: 10px; font: 13px system-ui;
+           opacity: 0; pointer-events: none; transition: opacity .25s; max-width: 80%; text-align: center; }
+  #toast.show { opacity: .95; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="title">BUD · карта термінала<small id="sub">завантаження…</small></div>
+<div id="floors"></div>
+<div id="tools">
+  <button id="btn2d" class="on">2D</button>
+  <button id="btn3d">3D</button>
+</div>
+<div id="toast"></div>
+
+<script>
+/* ============================================================================
+   BUD Buddy — 2.5D карта аеропорту (MapLibre + наш бекенд)
+   Сторінку показує WebView; керування з RN через window.app.*
+   ВАЖЛИВО: MapLibre скрізь чекає [lon, lat], а в наших JSON — lat/lon окремо.
+   ========================================================================== */
+const IATA = (new URLSearchParams(location.search).get('airport') || 'BUD').toUpperCase();
+
+// базовий стиль: безкоштовний, без ключа. Якщо не завантажився — плоский фон.
+const STYLE_MAIN = 'https://tiles.openfreemap.org/styles/liberty';
+const BLANK_STYLE = {
+  version: 8, sources: {},
+  layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#eef2f7' } }],
+};
+const HDR = { 'ngrok-skip-browser-warning': '1' };   // ngrok free інакше віддає HTML-заглушку
+const COLORS = {
+  food: '#f97316', cafe: '#a16207', toilet: '#0ea5e9', pharmacy: '#16a34a', gate: '#7c3aed',
+  info: '#2563eb', prm_assist: '#db2777', atm: '#64748b', shop: '#eab308', medical: '#16a34a',
+  security: '#dc2626', passport: '#dc2626', luggage_storage: '#0f766e', lounge: '#9333ea',
+  seating: '#0f766e', hotel: '#be123c', other: '#334155',
+};
+const FLOOR_LABEL = { '-1': 'G', 0: '0', 1: '1', 2: '2' };
+
+const send = (m) => window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify(m));
+const fc = (features) => ({ type: 'FeatureCollection', features });
+const pt = (lon, lat, props) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] }, properties: props });
+const $ = (id) => document.getElementById(id);
+
+let map, cfg, floor, me = null, blank = false;
+let placesCache = [], highlight = [], routeCache = null, mounted = false;
+
+function toast(text, ms) {
+  const el = $('toast');
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('show'), ms || 2600);
+}
+
+async function getJSON(url) {
+  const r = await fetch(url, { headers: HDR });
+  if (!r.ok) throw new Error(url + ' → ' + r.status);
+  return r.json();
+}
+
+function floorMeta(f) {
+  return cfg.floors.find((x) => x.floor === f);
+}
+
+/* ------------------------------------------------------------------- init --- */
+async function init() {
+  cfg = await getJSON(`/api/airport/${IATA}/config`);
+  floor = cfg.default_floor;
+  $('title').firstChild.textContent = IATA + ' · ' + (cfg.name || 'карта термінала');
+
+  map = new maplibregl.Map({
+    container: 'map',
+    style: STYLE_MAIN,
+    center: cfg.center,                       // вже [lon, lat]
+    zoom: cfg.zoom,
+    pitch: 45,
+    bearing: cfg.bearing || 0,
+    maxPitch: 70,
+    attributionControl: false,
+    transformRequest: (url) => (url.startsWith(location.origin) ? { url, headers: HDR } : { url }),
+  });
+  map.addControl(new maplibregl.AttributionControl({
+    compact: true,
+    customAttribution: `${cfg.attribution || '© OpenStreetMap contributors'} · схема, не для навігації`,
+  }));
+  window.budmap = map;   // для дебагу в консолі браузера (id="map" займає window.map)
+
+  // якщо базовий стиль недоступний (офлайн/сцена) — переходимо на плоский фон
+  map.on('error', (e) => {
+    const msg = String((e && e.error && e.error.message) || '');
+    if (!blank && /style|Failed to fetch|NetworkError|AJAXError/i.test(msg)) {
+      blank = true;
+      map.setStyle(BLANK_STYLE);
+      $('sub').textContent = 'без базової карти (немає інтернету)';
+    }
+  });
+
+  map.on('load', () => {
+    if (mounted) return;
+    mounted = true;
+    addLayers();
+    renderFloorButtons();
+    wireInteractions();
+    send({ type: 'ready', airport: IATA, floors: cfg.floors.map((f) => f.floor) });
+    $('sub').textContent = `${cfg.floors.length} поверхи · ${cfg.license || 'ODbL'}`;
+  });
+}
+
+function addLayers() {
+  const F = floorMeta(floor);
+  if (!F) throw new Error('у config.json немає поверху ' + floor);
+
+  // 1) план поверху, прив'язаний до географічних кутів
+  map.addSource('plan', { type: 'image', url: F.plan_url, coordinates: F.corners });
+  map.addLayer({ id: 'plan', type: 'raster', source: 'plan', paint: { 'raster-opacity': 0.92 } });
+
+  // 2) приміщення поверху (тонкі контури) — допомагає читати план
+  map.addSource('indoor', { type: 'geojson', data: `/api/airport/${IATA}/indoor`, generateId: true });
+  map.addLayer({
+    id: 'indoor-line', type: 'line', source: 'indoor', minzoom: 16.8,
+    filter: ['==', ['get', 'floor'], floor],
+    paint: { 'line-color': '#94a3b8', 'line-width': 1, 'line-opacity': 0.7 },
+  });
+
+  // 3) будівля в 3D — напівпрозора, при наближенні майже зникає
+  map.addSource('building', { type: 'geojson', data: `/api/airport/${IATA}/building` });
+  map.addLayer({
+    id: 'building-3d', type: 'fill-extrusion', source: 'building',
+    paint: {
+      'fill-extrusion-color': '#cbd5e1',
+      'fill-extrusion-height': ['coalesce', ['get', 'height'], 18],
+      'fill-extrusion-base': 0,
+      'fill-extrusion-opacity': ['interpolate', ['linear'], ['zoom'], 15, 0.6, 17.5, 0.1],
+    },
+  });
+
+  // 4) маршрут
+  map.addSource('route', { type: 'geojson', data: fc([]) });
+  map.addLayer({
+    id: 'route-casing', type: 'line', source: 'route',
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: { 'line-color': '#ffffff', 'line-width': 10 },
+  });
+  map.addLayer({
+    id: 'route', type: 'line', source: 'route',
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: { 'line-color': '#2563eb', 'line-width': 6 },
+  });
+
+  // 5) місця (POI)
+  map.addSource('places', { type: 'geojson', data: fc([]) });
+  map.addLayer({
+    id: 'places', type: 'circle', source: 'places',
+    paint: {
+      'circle-radius': ['case', ['boolean', ['get', 'hl'], false], 11, 7],
+      'circle-color': ['match', ['get', 'category'], ...Object.entries(COLORS).flat(), '#334155'],
+      'circle-stroke-color': ['case', ['boolean', ['get', 'hl'], false], '#facc15', '#ffffff'],
+      'circle-stroke-width': ['case', ['boolean', ['get', 'hl'], false], 4, 2],
+    },
+  });
+  if (!blank) {
+    map.addLayer({
+      id: 'places-label', type: 'symbol', source: 'places', minzoom: 17.3,
+      layout: { 'text-field': ['get', 'name'], 'text-size': 11, 'text-offset': [0, 1.3], 'text-anchor': 'top' },
+      paint: { 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 },
+    });
+  }
+}
+
+function wireInteractions() {
+  map.on('click', 'places', (e) => {
+    if (e.features.length) send({ type: 'selectPlace', id: e.features[0].properties.id });
+  });
+  map.on('click', (e) => {
+    if (map.queryRenderedFeatures(e.point, { layers: ['places'] }).length) return;
+    send({ type: 'tapMap', lat: e.lngLat.lat, lon: e.lngLat.lng, floor });
+  });
+  map.on('moveend', () => send({
+    type: 'viewport',
+    center: [map.getCenter().lon, map.getCenter().lat],
+    zoom: +map.getZoom().toFixed(2),
+    floor,
+  }));
+
+  const el = document.createElement('div');
+  el.className = 'me';
+  me = new maplibregl.Marker({ element: el });
+
+  $('btn2d').onclick = () => api.set3D(false);
+  $('btn3d').onclick = () => api.set3D(true);
+}
+
+function renderFloorButtons() {
+  const box = $('floors');
+  box.innerHTML = '';
+  [...cfg.floors].sort((a, b) => b.floor - a.floor).forEach((f) => {
+    const b = document.createElement('button');
+    b.innerHTML = (FLOOR_LABEL[f.floor] ?? f.floor) + `<small>${f.name.split('·')[0].trim()}</small>`;
+    b.title = f.name;
+    b.dataset.floor = f.floor;
+    b.onclick = () => api.setFloor(f.floor);
+    box.appendChild(b);
+  });
+  markFloorButton();
+}
+
+function markFloorButton() {
+  document.querySelectorAll('#floors button').forEach((b) => {
+    b.classList.toggle('on', +b.dataset.floor === floor);
+  });
+}
+
+/* ---------------------------------------------------------------- drawing --- */
+function drawPlaces() {
+  if (!map || !map.getSource('places')) return;
+  map.getSource('places').setData(fc(
+    placesCache.filter((p) => p.floor === floor && p.lat != null && p.lon != null).map((p) =>
+      pt(p.lon, p.lat, { id: p.id, name: p.name || '', category: p.category || 'other', hl: highlight.includes(p.id) }))
+  ));
+}
+
+function drawRoute() {
+  if (!map || !map.getSource('route')) return;
+  if (!routeCache || !routeCache.path) { map.getSource('route').setData(fc([])); return; }
+  const coords = routeCache.path.filter((p) => p.floor === floor).map((p) => [p.lon, p.lat]);
+  map.getSource('route').setData(fc(coords.length > 1
+    ? [{ type: 'Feature', geometry: { type: 'LineString', coordinates: coords }, properties: {} }]
+    : []));
+}
+
+/* ------------------------------------------------------------- public API --- */
+const api = {
+  /** Намалювати місця. hl — масив id для підсвітки. */
+  setPlaces(places, hl) {
+    placesCache = places || [];
+    highlight = hl || [];
+    drawPlaces();
+  },
+  /** Намалювати маршрут (відповідь /api/airport/{iata}/route) і вписати його у вигляд. */
+  setRoute(route) {
+    routeCache = route;
+    if (!route || !route.path || route.path.length < 2) { drawRoute(); return; }
+    // маршрут може проходити кількома поверхами — показуємо той, де більше точок
+    const counts = {};
+    route.path.forEach((p) => { counts[p.floor] = (counts[p.floor] || 0) + 1; });
+    const dominant = +Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
+    if (dominant !== floor) api.setFloor(dominant, true);
+    drawRoute();
+    const c = route.path.map((p) => [p.lon, p.lat]);
+    const b = c.reduce((bb, x) => bb.extend(x), new maplibregl.LngLatBounds(c[0], c[0]));
+    map.fitBounds(b, { padding: { top: 80, bottom: 60, left: 40, right: 40 }, pitch: 45, duration: 800 });
+  },
+  clearRoute() {
+    routeCache = null;
+    drawRoute();
+  },
+  /** Показати «Я тут». */
+  setCurrent(pos) {
+    if (!pos || pos.lat == null) return;
+    if (pos.floor != null && pos.floor !== floor) api.setFloor(pos.floor, true);
+    me.setLngLat([pos.lon, pos.lat]).addTo(map);
+    map.easeTo({ center: [pos.lon, pos.lat], zoom: 18, duration: 700 });
+  },
+  /** Прибрати маркер «Я тут». */
+  clearCurrent() {
+    if (me) me.remove();
+  },
+  focus(lon, lat, zoom) {
+    map.flyTo({ center: [lon, lat], zoom: zoom || 18.5, pitch: 55, duration: 900 });
+  },
+  /** Перемкнути поверх. silent=true — без повідомлення в RN (коли викликаємо зсередини). */
+  setFloor(f, silent) {
+    const F = floorMeta(f);
+    if (!F) { toast('Немає поверху ' + f); return; }
+    floor = f;
+    const src = map.getSource('plan');
+    if (src && src.updateImage) src.updateImage({ url: F.plan_url, coordinates: F.corners });
+    if (map.getLayer('indoor-line')) map.setFilter('indoor-line', ['==', ['get', 'floor'], floor]);
+    drawPlaces();
+    drawRoute();
+    markFloorButton();
+    if (!silent) send({ type: 'floor', floor });
+  },
+  /** 3D / 2D. */
+  set3D(on) {
+    map.easeTo({ pitch: on ? 50 : 0, duration: 600 });
+    if (map.getLayer('building-3d')) {
+      map.setLayoutProperty('building-3d', 'visibility', on ? 'visible' : 'none');
+    }
+    $('btn3d').classList.toggle('on', !!on);
+    $('btn2d').classList.toggle('on', !on);
+    if (!on && map.getLayer('plan')) {
+      // у пласкому режимі план має бути повністю видимий
+      map.setPaintProperty('plan', 'raster-opacity', 1);
+    } else if (map.getLayer('plan')) {
+      map.setPaintProperty('plan', 'raster-opacity', 0.92);
+    }
+  },
+  /** Знімок стану — для дебагу з консолі браузера. */
+  debug() {
+    return { IATA, floor, floors: cfg.floors.map((f) => f.floor), places: placesCache.length,
+             route: routeCache ? routeCache.distance_m : null, blank, zoom: map.getZoom() };
+  },
+};
+window.app = api;
+
+init().catch((err) => {
+  console.error(err);
+  $('sub').textContent = 'помилка: ' + String(err.message || err);
+  send({ type: 'error', message: String(err.message || err) });
+});
+</script>
+</body>
+</html>

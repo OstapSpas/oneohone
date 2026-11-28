@@ -8,14 +8,19 @@ from zoneinfo import ZoneInfo
 BUDAPEST = ZoneInfo("Europe/Budapest")
 
 
-def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
-    """Велике коло, км."""
-    r = 6371.0
+def haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    """Велике коло, метри (без округлення — потрібно для ваги ребер графа)."""
+    r = 6_371_000.0
     p1, p2 = math.radians(lat1), math.radians(lat2)
     dphi = math.radians(lat2 - lat1)
     dlam = math.radians(lon2 - lon1)
     a = math.sin(dphi / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dlam / 2) ** 2
-    return round(2 * r * math.asin(math.sqrt(a)), 1)
+    return 2 * r * math.asin(math.sqrt(a))
+
+
+def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    """Велике коло, км."""
+    return round(haversine_m(lat1, lon1, lat2, lon2) / 1000.0, 1)
 
 
 def airport_distance_km(from_iata: str, to_iata: str) -> float | None:

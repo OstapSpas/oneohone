@@ -97,6 +97,9 @@ docker run -p 8000:8000 -e FLIGHT_MODE=mock bud-buddy-api
 | GET | `/api/places/{place_id}` | ✅ | одна точка |
 | GET | `/api/route?from=&to=&accessible=` | ✅ | `from`/`to` = `node_id` або `place_id` |
 | GET | `/api/route/distance` | ✅ | службовий, для AI |
+| GET | `/api/map/BUD` | ✅ | маніфест схематичної карти (проєкція + шари + POI) |
+| GET | `/api/map/BUD/{floor}.svg` | ✅ | фон поверху, `image/svg+xml`, `max-age=86400` |
+| GET | `/api/map/BUD/floors` | ✅ | легкий список поверхів |
 | GET | `/api/hotels?max_km=&limit=` | ✅ | статичний кеш, Ibis Styles першим |
 | GET | `/api/transit?lat=&lon=` | 🟡 | бонус F9, статичні факти 100E |
 | POST | `/api/chat` | 🟡 | заглушка (`app/ai/agent.py`) |
@@ -105,6 +108,29 @@ docker run -p 8000:8000 -e FLIGHT_MODE=mock bud-buddy-api
 | POST | `/api/complaint` | 🟡 | заглушка (`app/ai/complaint.py`) |
 
 🟡 — файли AI-розробника, контракт відповідей уже зафіксований у `app/models/schemas.py`.
+
+## Карта термінала
+
+Схематична карта генерується **офлайн** з графа проходів і POI — рантайм лише
+віддає статику, тож під час демо немає жодного запиту до зовнішніх сервісів.
+
+```bash
+# після будь-якої зміни nodes.json / edges.json / places.json
+./.venv/bin/python tools/build_map.py
+
+# результат
+data/map/bud.json      # маніфест: проєкція, поверхи, шари, POI
+data/map/bud_0.svg     # прибуття
+data/map/bud_1.svg     # відправлення
+data/map/bud_2.svg     # мезонін
+```
+
+Геометрія будується в тому самому просторі, що й `nodes.json` (1600×1100,
+`meters_per_pixel = 0.35`), тому карта **не може** розійтися з маршрутами.
+Скрипт падає з помилкою, якщо вузол або POI випадає зі своєї зони.
+
+Повний контракт для фронтенду — [`docs/map.md`](map.md).
+Приклад рендера — `tools/map_frontend_example.py`.
 
 ## Демо-квиток
 

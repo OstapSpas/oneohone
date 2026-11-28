@@ -25,3 +25,7 @@ task/
 
 # Generated demo ticket artifacts (у будь-якій теці, напр. backend/tools/out/)
 **/tools/out/
+
+# Бекапи .env (містять ключі)
+.env.*
+!.env.example

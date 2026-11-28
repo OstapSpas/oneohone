@@ -1,0 +1,3280 @@
+{
+ "_comment": "Розмітка редактора",
+ "edges": [
+  {
+   "a": "n0001",
+   "b": "n0002",
+   "type": "elevator",
+   "meters": 25.0,
+   "accessible": true,
+   "floor_change": true
+  },
+  {
+   "a": "n0002",
+   "b": "n0003",
+   "type": "elevator",
+   "meters": 25.0,
+   "accessible": true,
+   "floor_change": true
+  },
+  {
+   "a": "n0004",
+   "b": "n0005",
+   "type": "elevator",
+   "meters": 25.0,
+   "accessible": true,
+   "floor_change": true
+  },
+  {
+   "a": "n0005",
+   "b": "n0006",
+   "type": "elevator",
+   "meters": 25.0,
+   "accessible": true,
+   "floor_change": true
+  },
+  {
+   "a": "n0007",
+   "b": "n0008",
+   "type": "elevator",
+   "meters": 25.0,
+   "accessible": true,
+   "floor_change": true
+  },
+  {
+   "a": "n0009",
+   "b": "n0010",
+   "type": "walk",
+   "meters": 9.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0010",
+   "b": "n0011",
+   "type": "walk",
+   "meters": 22.6,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0011",
+   "b": "n0012",
+   "type": "walk",
+   "meters": 17.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0012",
+   "b": "n0013",
+   "type": "walk",
+   "meters": 6.6,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0013",
+   "b": "n0014",
+   "type": "walk",
+   "meters": 9.7,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0014",
+   "b": "n0015",
+   "type": "walk",
+   "meters": 40.7,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0015",
+   "b": "n0016",
+   "type": "walk",
+   "meters": 4.5,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0016",
+   "b": "n0017",
+   "type": "walk",
+   "meters": 7.4,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0017",
+   "b": "n0018",
+   "type": "walk",
+   "meters": 5.8,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0018",
+   "b": "n0019",
+   "type": "walk",
+   "meters": 3.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0019",
+   "b": "n0020",
+   "type": "walk",
+   "meters": 4.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0020",
+   "b": "n0021",
+   "type": "walk",
+   "meters": 29.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0021",
+   "b": "n0022",
+   "type": "walk",
+   "meters": 4.0,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0022",
+   "b": "n0023",
+   "type": "walk",
+   "meters": 54.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0023",
+   "b": "n0024",
+   "type": "walk",
+   "meters": 5.4,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0025",
+   "b": "n0026",
+   "type": "walk",
+   "meters": 17.3,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0026",
+   "b": "n0027",
+   "type": "walk",
+   "meters": 3.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0027",
+   "b": "n0028",
+   "type": "walk",
+   "meters": 9.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0028",
+   "b": "n0029",
+   "type": "walk",
+   "meters": 8.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0029",
+   "b": "n0030",
+   "type": "walk",
+   "meters": 25.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0030",
+   "b": "n0031",
+   "type": "walk",
+   "meters": 7.8,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0032",
+   "b": "n0033",
+   "type": "stairs",
+   "meters": 5.0,
+   "accessible": false,
+   "floor_change": false
+  },
+  {
+   "a": "n0033",
+   "b": "n0024",
+   "type": "stairs",
+   "meters": 16.9,
+   "accessible": false,
+   "floor_change": false
+  },
+  {
+   "a": "n0025",
+   "b": "n0034",
+   "type": "walk",
+   "meters": 6.6,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0034",
+   "b": "n0035",
+   "type": "walk",
+   "meters": 11.4,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0035",
+   "b": "n0036",
+   "type": "walk",
+   "meters": 10.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0036",
+   "b": "n0037",
+   "type": "walk",
+   "meters": 3.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0038",
+   "b": "n0039",
+   "type": "walk",
+   "meters": 7.0,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0039",
+   "b": "n0040",
+   "type": "walk",
+   "meters": 4.5,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0040",
+   "b": "n0041",
+   "type": "walk",
+   "meters": 16.7,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0041",
+   "b": "n0042",
+   "type": "walk",
+   "meters": 120.0,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0042",
+   "b": "n0043",
+   "type": "walk",
+   "meters": 31.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0043",
+   "b": "n0044",
+   "type": "walk",
+   "meters": 47.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0044",
+   "b": "n0045",
+   "type": "walk",
+   "meters": 42.7,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0045",
+   "b": "n0046",
+   "type": "walk",
+   "meters": 18.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0046",
+   "b": "n0047",
+   "type": "walk",
+   "meters": 17.0,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0047",
+   "b": "n0048",
+   "type": "walk",
+   "meters": 11.4,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0048",
+   "b": "n0049",
+   "type": "walk",
+   "meters": 60.0,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0049",
+   "b": "n0050",
+   "type": "walk",
+   "meters": 9.6,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0050",
+   "b": "n0051",
+   "type": "walk",
+   "meters": 6.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0051",
+   "b": "n0052",
+   "type": "walk",
+   "meters": 72.3,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0052",
+   "b": "n0053",
+   "type": "walk",
+   "meters": 119.8,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0053",
+   "b": "n0054",
+   "type": "walk",
+   "meters": 9.4,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0054",
+   "b": "n0055",
+   "type": "walk",
+   "meters": 13.8,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0055",
+   "b": "n0056",
+   "type": "walk",
+   "meters": 4.7,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0056",
+   "b": "n0057",
+   "type": "walk",
+   "meters": 12.5,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0057",
+   "b": "n0058",
+   "type": "walk",
+   "meters": 10.0,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0059",
+   "b": "n0060",
+   "type": "walk",
+   "meters": 5.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0060",
+   "b": "n0061",
+   "type": "walk",
+   "meters": 11.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0061",
+   "b": "n0062",
+   "type": "walk",
+   "meters": 25.5,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0062",
+   "b": "n0063",
+   "type": "walk",
+   "meters": 13.3,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0063",
+   "b": "n0064",
+   "type": "walk",
+   "meters": 7.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0064",
+   "b": "n0065",
+   "type": "walk",
+   "meters": 5.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0065",
+   "b": "n0066",
+   "type": "walk",
+   "meters": 5.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0066",
+   "b": "n0067",
+   "type": "walk",
+   "meters": 4.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0067",
+   "b": "n0024",
+   "type": "walk",
+   "meters": 4.3,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0024",
+   "b": "n0068",
+   "type": "walk",
+   "meters": 6.4,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0068",
+   "b": "n0069",
+   "type": "walk",
+   "meters": 15.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0069",
+   "b": "n0070",
+   "type": "walk",
+   "meters": 36.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0071",
+   "b": "n0072",
+   "type": "walk",
+   "meters": 13.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0072",
+   "b": "n0073",
+   "type": "walk",
+   "meters": 28.4,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0073",
+   "b": "n0074",
+   "type": "walk",
+   "meters": 4.7,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0074",
+   "b": "n0075",
+   "type": "walk",
+   "meters": 13.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0075",
+   "b": "n0076",
+   "type": "walk",
+   "meters": 8.7,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0076",
+   "b": "n0077",
+   "type": "walk",
+   "meters": 6.6,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0077",
+   "b": "n0078",
+   "type": "walk",
+   "meters": 7.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0078",
+   "b": "n0079",
+   "type": "walk",
+   "meters": 6.8,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0079",
+   "b": "n0080",
+   "type": "walk",
+   "meters": 5.0,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0080",
+   "b": "n0081",
+   "type": "walk",
+   "meters": 7.5,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0081",
+   "b": "n0082",
+   "type": "walk",
+   "meters": 65.6,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0082",
+   "b": "n0083",
+   "type": "walk",
+   "meters": 7.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0083",
+   "b": "n0084",
+   "type": "walk",
+   "meters": 8.0,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0084",
+   "b": "n0085",
+   "type": "walk",
+   "meters": 11.8,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0085",
+   "b": "n0086",
+   "type": "walk",
+   "meters": 9.5,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0086",
+   "b": "n0087",
+   "type": "walk",
+   "meters": 6.5,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0087",
+   "b": "n0036",
+   "type": "walk",
+   "meters": 13.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0036",
+   "b": "n0088",
+   "type": "walk",
+   "meters": 24.8,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0088",
+   "b": "n0089",
+   "type": "walk",
+   "meters": 8.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0089",
+   "b": "n0090",
+   "type": "walk",
+   "meters": 11.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0090",
+   "b": "n0091",
+   "type": "walk",
+   "meters": 3.3,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0091",
+   "b": "n0092",
+   "type": "walk",
+   "meters": 6.0,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0092",
+   "b": "n0093",
+   "type": "walk",
+   "meters": 13.3,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0093",
+   "b": "n0094",
+   "type": "walk",
+   "meters": 26.4,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0095",
+   "b": "n0096",
+   "type": "walk",
+   "meters": 6.6,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0097",
+   "b": "n0098",
+   "type": "walk",
+   "meters": 61.4,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0098",
+   "b": "n0099",
+   "type": "walk",
+   "meters": 85.8,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0099",
+   "b": "n0100",
+   "type": "walk",
+   "meters": 37.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0094",
+   "b": "n0101",
+   "type": "walk",
+   "meters": 17.8,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0101",
+   "b": "n0102",
+   "type": "walk",
+   "meters": 53.0,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0102",
+   "b": "n0097",
+   "type": "walk",
+   "meters": 55.4,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0097",
+   "b": "n0103",
+   "type": "walk",
+   "meters": 37.4,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0104",
+   "b": "n0105",
+   "type": "stairs",
+   "meters": 6.5,
+   "accessible": false,
+   "floor_change": false
+  },
+  {
+   "a": "n0105",
+   "b": "n0106",
+   "type": "stairs",
+   "meters": 20.0,
+   "accessible": false,
+   "floor_change": true
+  },
+  {
+   "a": "n0106",
+   "b": "n0095",
+   "type": "stairs",
+   "meters": 5.8,
+   "accessible": false,
+   "floor_change": false
+  },
+  {
+   "a": "n0107",
+   "b": "n0108",
+   "type": "walk",
+   "meters": 5.8,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0108",
+   "b": "n0109",
+   "type": "stairs",
+   "meters": 8.7,
+   "accessible": false,
+   "floor_change": false
+  },
+  {
+   "a": "n0109",
+   "b": "n0110",
+   "type": "stairs",
+   "meters": 20.0,
+   "accessible": false,
+   "floor_change": true
+  },
+  {
+   "a": "n0110",
+   "b": "n0111",
+   "type": "stairs",
+   "meters": 9.5,
+   "accessible": false,
+   "floor_change": false
+  },
+  {
+   "a": "n0111",
+   "b": "n0112",
+   "type": "walk",
+   "meters": 10.3,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0113",
+   "b": "n0114",
+   "type": "walk",
+   "meters": 6.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0114",
+   "b": "n0115",
+   "type": "walk",
+   "meters": 9.4,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0115",
+   "b": "n0116",
+   "type": "walk",
+   "meters": 14.7,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0005",
+   "b": "n0117",
+   "type": "walk",
+   "meters": 79.6,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0117",
+   "b": "n0118",
+   "type": "walk",
+   "meters": 126.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0118",
+   "b": "n0119",
+   "type": "walk",
+   "meters": 49.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0117",
+   "b": "n0120",
+   "type": "walk",
+   "meters": 24.3,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0120",
+   "b": "n0121",
+   "type": "walk",
+   "meters": 40.5,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0122",
+   "b": "n0123",
+   "type": "walk",
+   "meters": 17.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0123",
+   "b": "n0124",
+   "type": "walk",
+   "meters": 31.6,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0124",
+   "b": "n0125",
+   "type": "walk",
+   "meters": 29.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0122",
+   "b": "n0126",
+   "type": "walk",
+   "meters": 14.4,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0126",
+   "b": "n0127",
+   "type": "walk",
+   "meters": 7.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0127",
+   "b": "n0128",
+   "type": "walk",
+   "meters": 18.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0128",
+   "b": "n0129",
+   "type": "walk",
+   "meters": 5.3,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0129",
+   "b": "n0130",
+   "type": "walk",
+   "meters": 24.0,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0130",
+   "b": "n0131",
+   "type": "walk",
+   "meters": 53.3,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0131",
+   "b": "n0132",
+   "type": "walk",
+   "meters": 7.7,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0132",
+   "b": "n0133",
+   "type": "walk",
+   "meters": 3.6,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0133",
+   "b": "n0134",
+   "type": "walk",
+   "meters": 7.4,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0134",
+   "b": "n0135",
+   "type": "walk",
+   "meters": 8.3,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0135",
+   "b": "n0136",
+   "type": "walk",
+   "meters": 6.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0136",
+   "b": "n0137",
+   "type": "walk",
+   "meters": 2.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0137",
+   "b": "n0138",
+   "type": "walk",
+   "meters": 30.4,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0138",
+   "b": "n0139",
+   "type": "walk",
+   "meters": 7.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0139",
+   "b": "n0140",
+   "type": "walk",
+   "meters": 8.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0140",
+   "b": "n0141",
+   "type": "walk",
+   "meters": 8.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0118",
+   "b": "n0142",
+   "type": "walk",
+   "meters": 24.4,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0142",
+   "b": "n0143",
+   "type": "walk",
+   "meters": 27.7,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0144",
+   "b": "n0145",
+   "type": "walk",
+   "meters": 7.5,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0146",
+   "b": "n0147",
+   "type": "walk",
+   "meters": 8.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0147",
+   "b": "n0148",
+   "type": "walk",
+   "meters": 21.6,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0148",
+   "b": "n0149",
+   "type": "walk",
+   "meters": 8.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0149",
+   "b": "n0150",
+   "type": "walk",
+   "meters": 6.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0150",
+   "b": "n0151",
+   "type": "walk",
+   "meters": 10.6,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0151",
+   "b": "n0152",
+   "type": "walk",
+   "meters": 16.3,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0152",
+   "b": "n0153",
+   "type": "walk",
+   "meters": 7.5,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0153",
+   "b": "n0154",
+   "type": "walk",
+   "meters": 10.3,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0154",
+   "b": "n0155",
+   "type": "walk",
+   "meters": 16.6,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0155",
+   "b": "n0156",
+   "type": "walk",
+   "meters": 5.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0157",
+   "b": "n0158",
+   "type": "walk",
+   "meters": 210.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0158",
+   "b": "n0159",
+   "type": "walk",
+   "meters": 61.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0159",
+   "b": "n0160",
+   "type": "walk",
+   "meters": 14.7,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0059",
+   "b": "n0161",
+   "type": "walk",
+   "meters": 4.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0161",
+   "b": "n0162",
+   "type": "walk",
+   "meters": 5.7,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0162",
+   "b": "n0163",
+   "type": "walk",
+   "meters": 6.6,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0163",
+   "b": "n0025",
+   "type": "walk",
+   "meters": 17.6,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0127",
+   "b": "n0164",
+   "type": "stairs",
+   "meters": 20.0,
+   "accessible": false,
+   "floor_change": true
+  },
+  {
+   "a": "n0164",
+   "b": "n0165",
+   "type": "walk",
+   "meters": 8.0,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0123",
+   "b": "n0166",
+   "type": "stairs",
+   "meters": 20.0,
+   "accessible": false,
+   "floor_change": true
+  },
+  {
+   "a": "n0165",
+   "b": "n0167",
+   "type": "walk",
+   "meters": 7.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0167",
+   "b": "n0168",
+   "type": "walk",
+   "meters": 5.5,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0168",
+   "b": "n0169",
+   "type": "walk",
+   "meters": 8.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0169",
+   "b": "n0170",
+   "type": "walk",
+   "meters": 6.8,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0170",
+   "b": "n0171",
+   "type": "walk",
+   "meters": 6.5,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0171",
+   "b": "n0172",
+   "type": "walk",
+   "meters": 12.6,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0172",
+   "b": "n0173",
+   "type": "walk",
+   "meters": 27.3,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0173",
+   "b": "n0174",
+   "type": "walk",
+   "meters": 18.8,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0174",
+   "b": "n0175",
+   "type": "walk",
+   "meters": 7.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0175",
+   "b": "n0176",
+   "type": "walk",
+   "meters": 5.8,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0176",
+   "b": "n0177",
+   "type": "walk",
+   "meters": 5.5,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0177",
+   "b": "n0166",
+   "type": "walk",
+   "meters": 4.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0178",
+   "b": "n0179",
+   "type": "walk",
+   "meters": 10.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0179",
+   "b": "n0180",
+   "type": "walk",
+   "meters": 38.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0180",
+   "b": "n0181",
+   "type": "walk",
+   "meters": 128.0,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0181",
+   "b": "n0182",
+   "type": "walk",
+   "meters": 37.8,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0182",
+   "b": "n0183",
+   "type": "walk",
+   "meters": 7.5,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0180",
+   "b": "n0117",
+   "type": "stairs",
+   "meters": 20.0,
+   "accessible": false,
+   "floor_change": true
+  },
+  {
+   "a": "n0181",
+   "b": "n0118",
+   "type": "stairs",
+   "meters": 20.0,
+   "accessible": false,
+   "floor_change": true
+  },
+  {
+   "a": "n0117",
+   "b": "n0184",
+   "type": "stairs",
+   "meters": 20.0,
+   "accessible": false,
+   "floor_change": true
+  },
+  {
+   "a": "n0184",
+   "b": "n0185",
+   "type": "walk",
+   "meters": 25.3,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0185",
+   "b": "n0186",
+   "type": "walk",
+   "meters": 51.8,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0186",
+   "b": "n0006",
+   "type": "walk",
+   "meters": 18.4,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0118",
+   "b": "n0187",
+   "type": "stairs",
+   "meters": 20.0,
+   "accessible": false,
+   "floor_change": true
+  },
+  {
+   "a": "n0187",
+   "b": "n0188",
+   "type": "walk",
+   "meters": 21.3,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0188",
+   "b": "n0189",
+   "type": "walk",
+   "meters": 34.5,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0189",
+   "b": "n0190",
+   "type": "walk",
+   "meters": 21.5,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0190",
+   "b": "n0003",
+   "type": "walk",
+   "meters": 19.5,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0179",
+   "b": "n0191",
+   "type": "walk",
+   "meters": 22.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0191",
+   "b": "n0192",
+   "type": "walk",
+   "meters": 14.6,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0192",
+   "b": "n0004",
+   "type": "walk",
+   "meters": 4.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0004",
+   "b": "n0193",
+   "type": "walk",
+   "meters": 4.5,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0193",
+   "b": "n0194",
+   "type": "walk",
+   "meters": 3.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0194",
+   "b": "n0005",
+   "type": "stairs",
+   "meters": 20.0,
+   "accessible": false,
+   "floor_change": true
+  },
+  {
+   "a": "n0195",
+   "b": "n0196",
+   "type": "walk",
+   "meters": 225.8,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0195",
+   "b": "n0197",
+   "type": "stairs",
+   "meters": 20.0,
+   "accessible": false,
+   "floor_change": true
+  },
+  {
+   "a": "n0189",
+   "b": "n0198",
+   "type": "walk",
+   "meters": 6.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0198",
+   "b": "n0199",
+   "type": "walk",
+   "meters": 4.0,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0199",
+   "b": "n0200",
+   "type": "walk",
+   "meters": 13.0,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0200",
+   "b": "n0201",
+   "type": "walk",
+   "meters": 62.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0201",
+   "b": "n0202",
+   "type": "walk",
+   "meters": 13.8,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0202",
+   "b": "n0203",
+   "type": "walk",
+   "meters": 8.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0119",
+   "b": "n0204",
+   "type": "walk",
+   "meters": 26.3,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0204",
+   "b": "n0002",
+   "type": "walk",
+   "meters": 8.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0182",
+   "b": "n0205",
+   "type": "walk",
+   "meters": 18.8,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0205",
+   "b": "n0206",
+   "type": "walk",
+   "meters": 16.7,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0206",
+   "b": "n0207",
+   "type": "walk",
+   "meters": 7.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0207",
+   "b": "n0001",
+   "type": "walk",
+   "meters": 3.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0165",
+   "b": "n0208",
+   "type": "walk",
+   "meters": 12.5,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0208",
+   "b": "n0209",
+   "type": "walk",
+   "meters": 11.8,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0209",
+   "b": "n0210",
+   "type": "walk",
+   "meters": 28.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0211",
+   "b": "n0212",
+   "type": "walk",
+   "meters": 9.8,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0212",
+   "b": "n0213",
+   "type": "walk",
+   "meters": 6.4,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0214",
+   "b": "n0215",
+   "type": "walk",
+   "meters": 70.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0215",
+   "b": "n0216",
+   "type": "walk",
+   "meters": 17.0,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0216",
+   "b": "n0205",
+   "type": "walk",
+   "meters": 18.0,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0214",
+   "b": "n0217",
+   "type": "stairs",
+   "meters": 20.0,
+   "accessible": false,
+   "floor_change": true
+  },
+  {
+   "a": "n0178",
+   "b": "n0218",
+   "type": "walk",
+   "meters": 2.7,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0218",
+   "b": "n0219",
+   "type": "walk",
+   "meters": 14.3,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0219",
+   "b": "n0220",
+   "type": "walk",
+   "meters": 8.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0140",
+   "b": "n0221",
+   "type": "walk",
+   "meters": 15.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0221",
+   "b": "n0222",
+   "type": "walk",
+   "meters": 3.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0222",
+   "b": "n0223",
+   "type": "walk",
+   "meters": 8.6,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0224",
+   "b": "n0225",
+   "type": "walk",
+   "meters": 170.4,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0225",
+   "b": "n0226",
+   "type": "walk",
+   "meters": 145.0,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0227",
+   "b": "n0228",
+   "type": "walk",
+   "meters": 5.7,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0228",
+   "b": "n0229",
+   "type": "walk",
+   "meters": 21.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0229",
+   "b": "n0225",
+   "type": "walk",
+   "meters": 101.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0223",
+   "b": "n0230",
+   "type": "walk",
+   "meters": 2.7,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0121",
+   "b": "n0231",
+   "type": "walk",
+   "meters": 15.0,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0143",
+   "b": "n0231",
+   "type": "walk",
+   "meters": 15.6,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0231",
+   "b": "n0122",
+   "type": "walk",
+   "meters": 14.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0232",
+   "b": "n0233",
+   "type": "stairs",
+   "meters": 22.3,
+   "accessible": false,
+   "floor_change": false
+  },
+  {
+   "a": "n0234",
+   "b": "n0235",
+   "type": "walk",
+   "meters": 10.7,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0236",
+   "b": "n0237",
+   "type": "walk",
+   "meters": 6.3,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0237",
+   "b": "n0146",
+   "type": "walk",
+   "meters": 13.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0238",
+   "b": "n0239",
+   "type": "walk",
+   "meters": 3.3,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0239",
+   "b": "n0240",
+   "type": "walk",
+   "meters": 14.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0240",
+   "b": "n0241",
+   "type": "walk",
+   "meters": 144.0,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0241",
+   "b": "n0236",
+   "type": "walk",
+   "meters": 76.3,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0009",
+   "b": "n0242",
+   "type": "walk",
+   "meters": 7.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0242",
+   "b": "n0243",
+   "type": "walk",
+   "meters": 6.7,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0243",
+   "b": "n0244",
+   "type": "walk",
+   "meters": 8.4,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0244",
+   "b": "n0245",
+   "type": "walk",
+   "meters": 9.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0245",
+   "b": "n0246",
+   "type": "walk",
+   "meters": 4.5,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0246",
+   "b": "n0247",
+   "type": "walk",
+   "meters": 3.7,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0247",
+   "b": "n0248",
+   "type": "walk",
+   "meters": 4.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0248",
+   "b": "n0249",
+   "type": "walk",
+   "meters": 8.8,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0249",
+   "b": "n0250",
+   "type": "walk",
+   "meters": 5.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0250",
+   "b": "n0251",
+   "type": "walk",
+   "meters": 6.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0251",
+   "b": "n0252",
+   "type": "walk",
+   "meters": 9.0,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0252",
+   "b": "n0253",
+   "type": "walk",
+   "meters": 5.4,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0253",
+   "b": "n0254",
+   "type": "walk",
+   "meters": 4.3,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0255",
+   "b": "n0256",
+   "type": "stairs",
+   "meters": 5.4,
+   "accessible": false,
+   "floor_change": false
+  },
+  {
+   "a": "n0256",
+   "b": "n0257",
+   "type": "stairs",
+   "meters": 4.2,
+   "accessible": false,
+   "floor_change": false
+  },
+  {
+   "a": "n0257",
+   "b": "n0258",
+   "type": "stairs",
+   "meters": 3.8,
+   "accessible": false,
+   "floor_change": false
+  },
+  {
+   "a": "n0258",
+   "b": "n0259",
+   "type": "stairs",
+   "meters": 4.3,
+   "accessible": false,
+   "floor_change": false
+  },
+  {
+   "a": "n0025",
+   "b": "n0259",
+   "type": "walk",
+   "meters": 3.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0259",
+   "b": "n0260",
+   "type": "walk",
+   "meters": 5.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0260",
+   "b": "n0261",
+   "type": "walk",
+   "meters": 24.8,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0261",
+   "b": "n0262",
+   "type": "walk",
+   "meters": 30.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0262",
+   "b": "n0263",
+   "type": "walk",
+   "meters": 30.8,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0263",
+   "b": "n0255",
+   "type": "walk",
+   "meters": 24.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0255",
+   "b": "n0264",
+   "type": "walk",
+   "meters": 6.7,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0264",
+   "b": "n0265",
+   "type": "walk",
+   "meters": 2.8,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0265",
+   "b": "n0266",
+   "type": "walk",
+   "meters": 12.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0267",
+   "b": "n0074",
+   "type": "walk",
+   "meters": 7.5,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0074",
+   "b": "n0268",
+   "type": "walk",
+   "meters": 2.7,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0058",
+   "b": "n0104",
+   "type": "walk",
+   "meters": 5.0,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0119",
+   "b": "n0269",
+   "type": "walk",
+   "meters": 10.6,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0270",
+   "b": "n0271",
+   "type": "walk",
+   "meters": 89.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0271",
+   "b": "n0153",
+   "type": "walk",
+   "meters": 36.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0153",
+   "b": "n0272",
+   "type": "walk",
+   "meters": 61.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0272",
+   "b": "n0273",
+   "type": "walk",
+   "meters": 78.4,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0273",
+   "b": "n0274",
+   "type": "walk",
+   "meters": 39.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0274",
+   "b": "n0275",
+   "type": "walk",
+   "meters": 69.6,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0276",
+   "b": "n0150",
+   "type": "walk",
+   "meters": 38.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0150",
+   "b": "n0277",
+   "type": "walk",
+   "meters": 63.3,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0277",
+   "b": "n0278",
+   "type": "walk",
+   "meters": 76.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0278",
+   "b": "n0279",
+   "type": "walk",
+   "meters": 39.6,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0279",
+   "b": "n0280",
+   "type": "walk",
+   "meters": 46.6,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0281",
+   "b": "n0282",
+   "type": "walk",
+   "meters": 11.0,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0282",
+   "b": "n0283",
+   "type": "walk",
+   "meters": 8.7,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0283",
+   "b": "n0284",
+   "type": "walk",
+   "meters": 9.6,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0284",
+   "b": "n0285",
+   "type": "walk",
+   "meters": 19.8,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0285",
+   "b": "n0279",
+   "type": "walk",
+   "meters": 7.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0279",
+   "b": "n0286",
+   "type": "walk",
+   "meters": 10.5,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0286",
+   "b": "n0287",
+   "type": "walk",
+   "meters": 15.0,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0287",
+   "b": "n0274",
+   "type": "walk",
+   "meters": 8.5,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0274",
+   "b": "n0288",
+   "type": "walk",
+   "meters": 9.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0288",
+   "b": "n0289",
+   "type": "walk",
+   "meters": 16.6,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0289",
+   "b": "n0290",
+   "type": "walk",
+   "meters": 5.5,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0291",
+   "b": "n0290",
+   "type": "walk",
+   "meters": 81.6,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0290",
+   "b": "n0292",
+   "type": "walk",
+   "meters": 39.4,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0292",
+   "b": "n0293",
+   "type": "walk",
+   "meters": 80.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0293",
+   "b": "n0156",
+   "type": "walk",
+   "meters": 60.7,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0156",
+   "b": "n0294",
+   "type": "walk",
+   "meters": 35.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0294",
+   "b": "n0295",
+   "type": "walk",
+   "meters": 91.5,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0296",
+   "b": "n0297",
+   "type": "walk",
+   "meters": 56.3,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0297",
+   "b": "n0283",
+   "type": "walk",
+   "meters": 40.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0283",
+   "b": "n0298",
+   "type": "walk",
+   "meters": 21.8,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0230",
+   "b": "n0299",
+   "type": "walk",
+   "meters": 18.5,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0299",
+   "b": "n0227",
+   "type": "stairs",
+   "meters": 20.0,
+   "accessible": false,
+   "floor_change": true
+  },
+  {
+   "a": "n0300",
+   "b": "n0301",
+   "type": "walk",
+   "meters": 2.7,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0007",
+   "b": "n0303",
+   "type": "stairs",
+   "meters": 20.0,
+   "accessible": false,
+   "floor_change": true
+  },
+  {
+   "a": "n0100",
+   "b": "n0304",
+   "type": "walk",
+   "meters": 33.6,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0304",
+   "b": "n0305",
+   "type": "walk",
+   "meters": 9.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0306",
+   "b": "n0307",
+   "type": "walk",
+   "meters": 27.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0307",
+   "b": "n0308",
+   "type": "walk",
+   "meters": 16.4,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0309",
+   "b": "n0310",
+   "type": "walk",
+   "meters": 14.4,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0311",
+   "b": "n0312",
+   "type": "walk",
+   "meters": 20.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0313",
+   "b": "n0314",
+   "type": "walk",
+   "meters": 26.8,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0315",
+   "b": "n0316",
+   "type": "walk",
+   "meters": 24.4,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0317",
+   "b": "n0318",
+   "type": "walk",
+   "meters": 24.0,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0319",
+   "b": "n0320",
+   "type": "walk",
+   "meters": 25.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0321",
+   "b": "n0322",
+   "type": "walk",
+   "meters": 30.4,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0323",
+   "b": "n0324",
+   "type": "walk",
+   "meters": 24.4,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0325",
+   "b": "n0326",
+   "type": "walk",
+   "meters": 25.5,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0327",
+   "b": "n0328",
+   "type": "walk",
+   "meters": 21.5,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0329",
+   "b": "n0330",
+   "type": "walk",
+   "meters": 26.3,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0331",
+   "b": "n0332",
+   "type": "walk",
+   "meters": 22.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0333",
+   "b": "n0334",
+   "type": "walk",
+   "meters": 5.8,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0334",
+   "b": "n0335",
+   "type": "walk",
+   "meters": 10.8,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0335",
+   "b": "n0336",
+   "type": "walk",
+   "meters": 28.8,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0336",
+   "b": "n0337",
+   "type": "walk",
+   "meters": 5.6,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0338",
+   "b": "n0339",
+   "type": "walk",
+   "meters": 5.5,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0339",
+   "b": "n0340",
+   "type": "walk",
+   "meters": 29.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0340",
+   "b": "n0341",
+   "type": "walk",
+   "meters": 13.8,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0342",
+   "b": "n0343",
+   "type": "walk",
+   "meters": 5.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0343",
+   "b": "n0344",
+   "type": "walk",
+   "meters": 17.0,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0344",
+   "b": "n0345",
+   "type": "walk",
+   "meters": 19.4,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0345",
+   "b": "n0346",
+   "type": "walk",
+   "meters": 5.4,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0347",
+   "b": "n0348",
+   "type": "walk",
+   "meters": 6.0,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0348",
+   "b": "n0349",
+   "type": "walk",
+   "meters": 36.4,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0130",
+   "b": "n0350",
+   "type": "walk",
+   "meters": 67.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0125",
+   "b": "n0351",
+   "type": "walk",
+   "meters": 49.6,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0351",
+   "b": "n0195",
+   "type": "walk",
+   "meters": 28.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0195",
+   "b": "n0352",
+   "type": "walk",
+   "meters": 89.5,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0168",
+   "b": "n0353",
+   "type": "walk",
+   "meters": 5.8,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0353",
+   "b": "n0354",
+   "type": "walk",
+   "meters": 5.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0354",
+   "b": "n0355",
+   "type": "walk",
+   "meters": 3.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0355",
+   "b": "n0356",
+   "type": "walk",
+   "meters": 2.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0032",
+   "b": "n0357",
+   "type": "walk",
+   "meters": 5.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0357",
+   "b": "n0358",
+   "type": "walk",
+   "meters": 9.6,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0358",
+   "b": "n0265",
+   "type": "walk",
+   "meters": 72.6,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0359",
+   "b": "n0281",
+   "type": "walk",
+   "meters": 16.5,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0281",
+   "b": "n0360",
+   "type": "walk",
+   "meters": 17.5,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0360",
+   "b": "n0361",
+   "type": "walk",
+   "meters": 11.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0254",
+   "b": "n0362",
+   "type": "walk",
+   "meters": 4.5,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0362",
+   "b": "n0363",
+   "type": "walk",
+   "meters": 19.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0363",
+   "b": "n0364",
+   "type": "walk",
+   "meters": 4.7,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0364",
+   "b": "n0365",
+   "type": "walk",
+   "meters": 4.8,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0365",
+   "b": "n0366",
+   "type": "walk",
+   "meters": 8.6,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0366",
+   "b": "n0367",
+   "type": "walk",
+   "meters": 7.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0367",
+   "b": "n0368",
+   "type": "walk",
+   "meters": 5.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0368",
+   "b": "n0369",
+   "type": "walk",
+   "meters": 6.3,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0369",
+   "b": "n0370",
+   "type": "walk",
+   "meters": 7.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0370",
+   "b": "n0371",
+   "type": "walk",
+   "meters": 5.6,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0371",
+   "b": "n0372",
+   "type": "walk",
+   "meters": 11.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0372",
+   "b": "n0373",
+   "type": "walk",
+   "meters": 7.6,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0373",
+   "b": "n0374",
+   "type": "walk",
+   "meters": 5.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0374",
+   "b": "n0375",
+   "type": "walk",
+   "meters": 7.5,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0375",
+   "b": "n0376",
+   "type": "walk",
+   "meters": 5.3,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0377",
+   "b": "n0378",
+   "type": "walk",
+   "meters": 9.5,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0378",
+   "b": "n0379",
+   "type": "walk",
+   "meters": 99.9,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0379",
+   "b": "n0380",
+   "type": "walk",
+   "meters": 23.1,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0380",
+   "b": "n0381",
+   "type": "walk",
+   "meters": 7.8,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0381",
+   "b": "n0382",
+   "type": "walk",
+   "meters": 13.4,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0382",
+   "b": "n0383",
+   "type": "walk",
+   "meters": 36.6,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0383",
+   "b": "n0384",
+   "type": "walk",
+   "meters": 15.0,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0384",
+   "b": "n0385",
+   "type": "walk",
+   "meters": 5.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0385",
+   "b": "n0386",
+   "type": "walk",
+   "meters": 61.3,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0386",
+   "b": "n0387",
+   "type": "walk",
+   "meters": 3.7,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0387",
+   "b": "n0388",
+   "type": "walk",
+   "meters": 4.8,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0388",
+   "b": "n0389",
+   "type": "walk",
+   "meters": 8.4,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0389",
+   "b": "n0390",
+   "type": "walk",
+   "meters": 3.2,
+   "accessible": true,
+   "floor_change": false
+  },
+  {
+   "a": "n0235",
+   "b": "n0037",
+   "type": "walk",
+   "meters": 8.7,
+   "accessible": true,
+   "floor_change": false,
+   "inferred": true
+  },
+  {
+   "a": "n0390",
+   "b": "n0305",
+   "type": "walk",
+   "meters": 56.7,
+   "accessible": true,
+   "floor_change": false,
+   "inferred": true
+  },
+  {
+   "a": "n0183",
+   "b": "n0037",
+   "type": "elevator",
+   "meters": 0.0,
+   "accessible": true,
+   "floor_change": true,
+   "inferred": true
+  },
+  {
+   "a": "n0008",
+   "b": "n0299",
+   "type": "walk",
+   "meters": 2.7,
+   "accessible": true,
+   "floor_change": false,
+   "inferred": true
+  },
+  {
+   "a": "n0338",
+   "b": "n0202",
+   "type": "walk",
+   "meters": 5.6,
+   "accessible": true,
+   "floor_change": false,
+   "inferred": true
+  },
+  {
+   "a": "n0110",
+   "b": "n0204",
+   "type": "walk",
+   "meters": 12.1,
+   "accessible": true,
+   "floor_change": false,
+   "inferred": true
+  },
+  {
+   "a": "n0346",
+   "b": "n0203",
+   "type": "walk",
+   "meters": 16.2,
+   "accessible": true,
+   "floor_change": false,
+   "inferred": true
+  },
+  {
+   "a": "n0105",
+   "b": "n0194",
+   "type": "walk",
+   "meters": 18.2,
+   "accessible": true,
+   "floor_change": false,
+   "inferred": true
+  },
+  {
+   "a": "n0337",
+   "b": "n0210",
+   "type": "walk",
+   "meters": 18.4,
+   "accessible": true,
+   "floor_change": false,
+   "inferred": true
+  },
+  {
+   "a": "n0116",
+   "b": "n0180",
+   "type": "walk",
+   "meters": 23.0,
+   "accessible": true,
+   "floor_change": false,
+   "inferred": true
+  },
+  {
+   "a": "n0349",
+   "b": "n0200",
+   "type": "walk",
+   "meters": 36.1,
+   "accessible": true,
+   "floor_change": false,
+   "inferred": true
+  },
+  {
+   "a": "n0311",
+   "b": "n0197",
+   "type": "walk",
+   "meters": 41.4,
+   "accessible": true,
+   "floor_change": false,
+   "inferred": true
+  },
+  {
+   "a": "n0309",
+   "b": "n0312",
+   "type": "walk",
+   "meters": 40.0,
+   "accessible": true,
+   "floor_change": false,
+   "inferred": true
+  },
+  {
+   "a": "n0307",
+   "b": "n0310",
+   "type": "walk",
+   "meters": 29.5,
+   "accessible": true,
+   "floor_change": false,
+   "inferred": true
+  },
+  {
+   "a": "n0314",
+   "b": "n0197",
+   "type": "walk",
+   "meters": 47.0,
+   "accessible": true,
+   "floor_change": false,
+   "inferred": true
+  },
+  {
+   "a": "n0315",
+   "b": "n0313",
+   "type": "walk",
+   "meters": 2.8,
+   "accessible": true,
+   "floor_change": false,
+   "inferred": true
+  },
+  {
+   "a": "n0318",
+   "b": "n0315",
+   "type": "walk",
+   "meters": 58.1,
+   "accessible": true,
+   "floor_change": false,
+   "inferred": true
+  },
+  {
+   "a": "n0319",
+   "b": "n0317",
+   "type": "walk",
+   "meters": 3.8,
+   "accessible": true,
+   "floor_change": false,
+   "inferred": true
+  },
+  {
+   "a": "n0322",
+   "b": "n0319",
+   "type": "walk",
+   "meters": 52.0,
+   "accessible": true,
+   "floor_change": false,
+   "inferred": true
+  },
+  {
+   "a": "n0323",
+   "b": "n0321",
+   "type": "walk",
+   "meters": 4.0,
+   "accessible": true,
+   "floor_change": false,
+   "inferred": true
+  },
+  {
+   "a": "n0238",
+   "b": "n0047",
+   "type": "elevator",
+   "meters": 0.0,
+   "accessible": true,
+   "floor_change": true,
+   "inferred": true
+  },
+  {
+   "a": "n0212",
+   "b": "n0281",
+   "type": "walk",
+   "meters": 37.9,
+   "accessible": true,
+   "floor_change": false,
+   "inferred": true
+  },
+  {
+   "a": "n0232",
+   "b": "n0222",
+   "type": "elevator",
+   "meters": 0.0,
+   "accessible": true,
+   "floor_change": true,
+   "inferred": true
+  },
+  {
+   "a": "n0300",
+   "b": "n0232",
+   "type": "walk",
+   "meters": 29.8,
+   "accessible": true,
+   "floor_change": false,
+   "inferred": true
+  },
+  {
+   "a": "n0302",
+   "b": "n0300",
+   "type": "walk",
+   "meters": 5.0,
+   "accessible": true,
+   "floor_change": false,
+   "inferred": true
+  },
+  {
+   "a": "n0326",
+   "b": "n0196",
+   "type": "elevator",
+   "meters": 48.1,
+   "accessible": true,
+   "floor_change": true,
+   "inferred": true
+  },
+  {
+   "a": "n0328",
+   "b": "n0325",
+   "type": "walk",
+   "meters": 20.7,
+   "accessible": true,
+   "floor_change": false,
+   "inferred": true
+  },
+  {
+   "a": "n0330",
+   "b": "n0327",
+   "type": "walk",
+   "meters": 32.7,
+   "accessible": true,
+   "floor_change": false,
+   "inferred": true
+  },
+  {
+   "a": "n0332",
+   "b": "n0329",
+   "type": "walk",
+   "meters": 46.9,
+   "accessible": true,
+   "floor_change": false,
+   "inferred": true
+  },
+  {
+   "a": "n0303",
+   "b": "n0299",
+   "type": "walk",
+   "meters": 5.2,
+   "accessible": true,
+   "floor_change": false,
+   "inferred": true
+  },
+  {
+   "a": "n0227",
+   "b": "n0007",
+   "type": "walk",
+   "meters": 5.7,
+   "accessible": true,
+   "floor_change": false,
+   "inferred": true
+  },
+  {
+   "a": "n0109",
+   "b": "n0206",
+   "type": "walk",
+   "meters": 13.9,
+   "accessible": true,
+   "floor_change": false,
+   "inferred": true
+  },
+  {
+   "a": "n0106",
+   "b": "n0352",
+   "type": "walk",
+   "meters": 20.9,
+   "accessible": true,
+   "floor_change": false,
+   "inferred": true
+  },
+  {
+   "a": "n0337",
+   "b": "n0201",
+   "type": "walk",
+   "meters": 21.2,
+   "accessible": true,
+   "floor_change": false,
+   "inferred": true
+  },
+  {
+   "a": "n0217",
+   "b": "n0131",
+   "type": "walk",
+   "meters": 28.3,
+   "accessible": true,
+   "floor_change": false,
+   "inferred": true
+  }
+ ]
+}
