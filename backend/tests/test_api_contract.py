@@ -392,3 +392,18 @@ def test_locate_contract(client) -> None:
     payload = r.json()
     assert payload["confidence"] in {"high", "medium", "low"}
     assert "read_text" in payload
+
+
+def test_locate_returns_existing_node(client) -> None:
+    """node_id/place_id з відповіді мають існувати в графі — інакше фронт ламається."""
+    payload = client.post(
+        "/api/locate", files={"file": ("sign.png", b"\x89PNG\r\n\x1a\n", "image/png")}
+    ).json()
+    node_ids = {n["id"] for n in data.nodes()}
+    place_ids = set(data.place_index())
+    assert payload["node_id"] is None or payload["node_id"] in node_ids, (
+        f"locate повертає неіснуючий node_id: {payload['node_id']}"
+    )
+    assert payload["place_id"] is None or payload["place_id"] in place_ids, (
+        f"locate повертає неіснуючий place_id: {payload['place_id']}"
+    )
