@@ -14,6 +14,7 @@ import httpx
 
 from app import config
 from app.models.schemas import DemoFlightRequest, FlightStatus
+from app.services import flight_store
 from app.services.data import is_schengen_airport
 from app.services.geo import BUDAPEST, airport_distance_km, iso, now_iso
 
@@ -195,37 +196,8 @@ _STATUS_MAP = {
 }
 
 
-async def _fetch_live(flight_iata: str, dep_date: str | None) -> FlightStatus | None:
-    """Запит до AeroDataBox. None — якщо ключа немає або щось пішло не так."""
-    if not config.AERODATABOX_KEY:
-        return None
-
-    url = _AERODATABOX_URL.format(flight=flight_iata)
-    params = {"withAircraftImage": "false", "withLocation": "false"}
-    if dep_date:
-        params["dateLocalRole"] = "Both"
-        params["fromLocal"] = dep_date
-        params["toLocal"] = dep_date
-    headers = {
-        "X-RapidAPI-Key": config.AERODATABOX_KEY,
-        "X-RapidAPI-Host": "aerodatabox.p.rapidapi.com",
-    }
-
-    try:
-        async with httpx.AsyncClient(timeout=8.0) as client:
-            resp = await client.get(url, params=params, headers=headers)
-            if resp.status_code != 200:
-                log.warning("AeroDataBox %s -> HTTP %s", flight_iata, resp.status_code)
-                return None
-            payload = resp.json()
-    except (httpx.HTTPError, ValueError) as exc:
-        log.warning("AeroDataBox %s error: %s", flight_iata, exc)
-        return None
-
-    if not isinstance(payload, list) or not payload:
-        return None
-
-    dep = payload[0].get("departure", {}) or {}
+def _parse_aerodatabox(item: dict, flight_iata: str) -> FlightStatus | None:
+    dep = item.get("departure", {}) or {}
     sched_raw = (dep.get("scheduledTime") or {}).get("local") or ""
     if not sched_raw:
         return None
@@ -256,11 +228,11 @@ async def _fetch_live(flight_iata: str, dep_date: str | None) -> FlightStatus | 
 
     boarding = iso(datetime.fromisoformat(estimated) - timedelta(minutes=35))
 
-    frm = (payload[0].get("departure", {}).get("airport") or {}).get("iata") or "BUD"
-    to = (payload[0].get("arrival", {}).get("airport") or {}).get("iata") or ""
+    frm = (dep.get("airport") or {}).get("iata") or "BUD"
+    to = ((item.get("arrival") or {}).get("airport") or {}).get("iata") or ""
 
     return FlightStatus(
-        flight_iata=payload[0].get("number") or flight_iata,
+        flight_iata=(item.get("number") or flight_iata).replace(" ", ""),
         status=status,
         scheduled_dep=iso(sched),
         estimated_dep=estimated,
@@ -277,49 +249,48 @@ async def _fetch_live(flight_iata: str, dep_date: str | None) -> FlightStatus | 
     )
 
 
+async def _fetch_live(flight_iata: str, dep_date: str | None) -> list[FlightStatus] | None:
+    """Запит до AeroDataBox: усі рейси з відповіді (можуть бути різні дати).
+
+    None — ключа немає або запит не вдався; [] — API відповів, але рейсів немає.
+    """
+    if not config.AERODATABOX_KEY:
+        return None
+
+    url = _AERODATABOX_URL.format(flight=flight_iata)
+    if dep_date:
+        url += f"/{dep_date}"
+    params = {"withAircraftImage": "false", "withLocation": "false"}
+    headers = {
+        "X-RapidAPI-Key": config.AERODATABOX_KEY,
+        "X-RapidAPI-Host": "aerodatabox.p.rapidapi.com",
+    }
+
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as client:
+            resp = await client.get(url, params=params, headers=headers)
+            if resp.status_code == 204:
+                return []
+            if resp.status_code != 200:
+                log.warning("AeroDataBox %s -> HTTP %s", flight_iata, resp.status_code)
+                return None
+            payload = resp.json()
+    except (httpx.HTTPError, ValueError) as exc:
+        log.warning("AeroDataBox %s error: %s", flight_iata, exc)
+        return None
+
+    if not isinstance(payload, list):
+        return []
+    return [st for st in (_parse_aerodatabox(item, flight_iata) for item in payload) if st]
+
+
 # --------------------------------------------------------------------------- #
 #  Live — запасний провайдер AviationStack (free-тариф лише HTTP, тільки бекенд)
 # --------------------------------------------------------------------------- #
 _AVIATIONSTACK_URL = "http://api.aviationstack.com/v1/flights"
 
 
-async def _fetch_aviationstack(flight_iata: str, dep_date: str | None) -> FlightStatus | None:
-    """Резервне джерело, якщо AeroDataBox не дав результату. None — не вдалось."""
-    if not config.AVIATIONSTACK_KEY:
-        return None
-
-    carrier = flight_iata[:2]
-    number = flight_iata[2:]
-    if not carrier or not number:
-        return None
-
-    # Безкоштовний тариф не дозволяє flight_date (403 function_access_restricted):
-    # беремо останні рейси з цим номером і вибираємо рядок потрібної дати самі.
-    params = {
-        "access_key": config.AVIATIONSTACK_KEY,
-        "airline_iata": carrier,
-        "flight_number": number,
-        "limit": 10,
-    }
-
-    try:
-        async with httpx.AsyncClient(timeout=8.0) as client:
-            resp = await client.get(_AVIATIONSTACK_URL, params=params)
-            if resp.status_code != 200:
-                log.warning("AviationStack %s -> HTTP %s", flight_iata, resp.status_code)
-                return None
-            payload = resp.json()
-    except (httpx.HTTPError, ValueError) as exc:
-        log.warning("AviationStack %s error: %s", flight_iata, exc)
-        return None
-
-    rows = (payload or {}).get("data") or []
-    if dep_date:
-        rows = [r for r in rows if r.get("flight_date") == dep_date]
-    if not rows:
-        return None
-
-    row = rows[0]
+def _parse_aviationstack(row: dict, flight_iata: str) -> FlightStatus | None:
     dep = row.get("departure") or {}
     sched_raw = dep.get("scheduled") or ""
     if not sched_raw:
@@ -356,7 +327,7 @@ async def _fetch_aviationstack(flight_iata: str, dep_date: str | None) -> Flight
             pass
 
     return FlightStatus(
-        flight_iata=row.get("flight", {}).get("iata") or flight_iata,
+        flight_iata=(row.get("flight") or {}).get("iata") or flight_iata,
         status=status,
         scheduled_dep=iso(sched),
         estimated_dep=estimated,
@@ -371,6 +342,100 @@ async def _fetch_aviationstack(flight_iata: str, dep_date: str | None) -> Flight
         schengen=is_schengen_airport(to) if to else None,
         updated_at=now_iso(),
     )
+
+
+async def _fetch_aviationstack(flight_iata: str, dep_date: str | None) -> list[FlightStatus] | None:
+    """Резервне джерело: усі рейси з відповіді (кілька останніх дат).
+
+    Безкоштовний тариф не дозволяє flight_date (403 function_access_restricted), тож
+    дату не передаємо — потрібну вибирає get_flight, а решту дат зберігає на потім.
+    None — ключа немає або запит не вдався; [] — API відповів, але рейсів немає.
+    """
+    if not config.AVIATIONSTACK_KEY:
+        return None
+
+    carrier = flight_iata[:2]
+    number = flight_iata[2:]
+    if not carrier or not number:
+        return None
+
+    params = {
+        "access_key": config.AVIATIONSTACK_KEY,
+        "airline_iata": carrier,
+        "flight_number": number,
+        "limit": 10,
+    }
+
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as client:
+            resp = await client.get(_AVIATIONSTACK_URL, params=params)
+            if resp.status_code != 200:
+                log.warning("AviationStack %s -> HTTP %s", flight_iata, resp.status_code)
+                return None
+            payload = resp.json()
+    except (httpx.HTTPError, ValueError) as exc:
+        log.warning("AviationStack %s error: %s", flight_iata, exc)
+        return None
+
+    rows = (payload or {}).get("data") or []
+    return [st for st in (_parse_aviationstack(row, flight_iata) for row in rows) if st]
+
+
+# --------------------------------------------------------------------------- #
+#  Live: один запит до API на рейс+дату, далі — збережені дані
+# --------------------------------------------------------------------------- #
+_PROVIDERS = ("_fetch_live", "_fetch_aviationstack")
+_PROVIDER_RETRY_AFTER = timedelta(minutes=30)
+_PROVIDER_DOWN_UNTIL: dict[str, datetime] = {}
+_FETCH_LOCK = asyncio.Lock()
+
+
+async def _live_flight(flight_iata: str, dep_date: str | None) -> FlightStatus | None:
+    """Статус із збережених даних; до API — лише якщо цього рейсу на цю дату ще не питали.
+
+    Одна відповідь API містить кілька дат — зберігаємо всі. «Рейсу немає» теж
+    зберігаємо. Провайдер, що впав (403/429/мережа), не смикаємо 30 хв.
+    """
+    day = dep_date or datetime.now(BUDAPEST).date().isoformat()
+    found, saved = flight_store.lookup(flight_iata, day)
+    if found:
+        return saved
+
+    async with _FETCH_LOCK:  # паралельні запити не мають кожен окремо йти в API
+        found, saved = flight_store.lookup(flight_iata, day)
+        if found:
+            return saved
+
+        answered = False
+        for name in _PROVIDERS:
+            down_until = _PROVIDER_DOWN_UNTIL.get(name)
+            if down_until and datetime.now() < down_until:
+                continue
+            try:
+                rows = await globals()[name](flight_iata, dep_date)
+            except Exception:  # noqa: BLE001 — несподівана відповідь провайдера -> мок
+                log.exception("%s %s: unexpected response", name, flight_iata)
+                rows = None
+            if rows is None:
+                _PROVIDER_DOWN_UNTIL[name] = datetime.now() + _PROVIDER_RETRY_AFTER
+                continue
+
+            answered = True
+            by_day: dict[str, FlightStatus | None] = {}
+            for status in rows:
+                by_day.setdefault(status.scheduled_dep[:10], status)
+            pick = by_day.get(day)
+            if pick is None and dep_date is None and rows:
+                pick = rows[0]  # без дати — найближчий рейс, який дав API
+            if pick is not None:
+                by_day[day] = pick
+                flight_store.save(flight_iata, by_day)
+                return pick
+            flight_store.save(flight_iata, by_day)
+
+        if answered:
+            flight_store.save(flight_iata, {day: None})
+        return None
 
 
 # --------------------------------------------------------------------------- #
@@ -394,14 +459,11 @@ async def get_flight(flight_iata: str, dep_date: str | None = None,
 
     result: FlightStatus | None = None
     if config.FLIGHT_MODE == "live":
-        for provider in (_fetch_live, _fetch_aviationstack):
-            try:
-                result = await provider(flight_iata, dep_date)
-            except Exception:  # noqa: BLE001 — несподівана відповідь провайдера -> мок
-                log.exception("%s %s: unexpected response", provider.__name__, flight_iata)
-                result = None
-            if result is not None:
-                break
+        try:
+            result = await _live_flight(flight_iata, dep_date)
+        except Exception:  # noqa: BLE001 — сховище/провайдер не мають валити запит
+            log.exception("live flight %s failed", flight_iata)
+            result = None
 
     if result is None:
         result = _mock_base(flight_iata, dep_date, origin, dest)

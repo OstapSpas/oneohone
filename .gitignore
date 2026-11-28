@@ -25,3 +25,6 @@ task/
 
 # Generated demo ticket artifacts (у будь-якій теці, напр. backend/tools/out/)
 **/tools/out/
+
+# Saved live flight data (backend/app/services/flight_store.py)
+backend/.cache/

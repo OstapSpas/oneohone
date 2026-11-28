@@ -19,10 +19,13 @@ def client() -> TestClient:
 
 
 @pytest.fixture(autouse=True)
-def reset_demo_state(monkeypatch) -> None:
-    """Every test starts in flight mock mode (tests opt into "live" themselves), with clean
+def reset_demo_state(monkeypatch, tmp_path) -> None:
+    """Every test starts in flight mock mode (tests opt into "live" themselves) with its own
+    empty saved-flights file, with clean
     demo flight overrides, an empty AI memory cache and no demo cache file."""
     monkeypatch.setattr(config, "FLIGHT_MODE", "mock")   # never spend live API quota in tests
+    monkeypatch.setattr(config, "FLIGHT_STORE_PATH", str(tmp_path / "flights_live.json"))
+    flights._PROVIDER_DOWN_UNTIL.clear()
     monkeypatch.delenv("DEMO_MODE", raising=False)
     monkeypatch.delenv("DEMO_RECORD", raising=False)
     flights.clear_demo_overrides()

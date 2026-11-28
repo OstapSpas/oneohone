@@ -101,7 +101,7 @@ def test_aviationstack_used_when_aerodatabox_fails(monkeypatch):
         return None
 
     async def fake_aviationstack(flight_iata, dep_date):
-        return flights.FlightStatus(
+        return [flights.FlightStatus(
             flight_iata="W62269",
             status="delayed",
             scheduled_dep="2026-06-22T15:40:00+02:00",
@@ -109,7 +109,7 @@ def test_aviationstack_used_when_aerodatabox_fails(monkeypatch):
             delay_min=45,
             source="AviationStack",
             updated_at="2026-06-22T10:00:00+02:00",
-        )
+        )]
 
     monkeypatch.setattr(flights, "_fetch_live", no_aerodatabox)
     monkeypatch.setattr(flights, "_fetch_aviationstack", fake_aviationstack)

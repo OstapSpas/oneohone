@@ -116,23 +116,80 @@ def test_aviationstack_real_shape(aviationstack) -> None:
 
     sent, rows = aviationstack
     rows.append(_aviationstack_row("2026-11-28"))
-    status = asyncio.run(flights._fetch_aviationstack("W62251", None))
+    [status] = asyncio.run(flights._fetch_aviationstack("W62251", None))
     assert (status.origin, status.destination) == ("BUD", "CPH")
     assert status.status == "departed"
     assert status.gate == "A18"
     assert status.scheduled_dep == "2026-11-28T06:30+01:00"   # local BUD time, not UTC
+    assert "flight_date" not in sent                          # free plan rejects it
 
 
-def test_aviationstack_picks_ticket_date_without_flight_date_param(aviationstack) -> None:
+# --------------------------------------------------------------------------- #
+#  Saved live data: one API call per flight, then served from disk
+# --------------------------------------------------------------------------- #
+@pytest.fixture
+def live(monkeypatch):
+    """Live mode with a counting fake AviationStack (AeroDataBox has no key)."""
+    from app import config
+
+    calls: list = []
+    rows: list = [_aviationstack_row("2026-11-28"), _aviationstack_row("2026-11-27")]
+
+    async def fake_aviationstack(flight_iata, dep_date):
+        calls.append((flight_iata, dep_date))
+        return [flights._parse_aviationstack(r, flight_iata) for r in rows]
+
+    monkeypatch.setattr(config, "FLIGHT_MODE", "live")
+    monkeypatch.setattr(config, "AERODATABOX_KEY", "")
+    monkeypatch.setattr(flights, "_fetch_aviationstack", fake_aviationstack)
+    return calls
+
+
+def _get(flight: str, day: str | None = None):
     import asyncio
 
-    sent, rows = aviationstack
-    rows.extend([_aviationstack_row("2026-11-28"), _aviationstack_row("2026-11-27")])
-    status = asyncio.run(flights._fetch_aviationstack("W62251", "2026-11-27"))
-    assert "flight_date" not in sent
-    assert status.scheduled_dep.startswith("2026-11-27")
+    flights._CACHE.clear()                      # skip the short in-memory cache
+    return asyncio.run(flights.get_flight(flight, day))
 
-    assert asyncio.run(flights._fetch_aviationstack("W62251", "2026-11-01")) is None
+
+def test_live_flight_fetched_once_then_saved(live) -> None:
+    assert _get("W62251", "2026-11-28").source == "AviationStack"
+    assert _get("W62251", "2026-11-28").destination == "CPH"
+    assert _get("W62251", "2026-11-27").scheduled_dep.startswith("2026-11-27")   # same response
+    assert len(live) == 1
+
+
+def test_saved_flights_survive_restart(live, monkeypatch) -> None:
+    from app.services import flight_store
+
+    _get("W62251", "2026-11-28")
+    monkeypatch.setattr(flight_store, "_LOADED_FROM", None)   # as after a backend restart
+    monkeypatch.setattr(flight_store, "_DATA", {})
+    assert _get("W62251", "2026-11-28").source == "AviationStack"
+    assert len(live) == 1
+
+
+def test_flight_missing_that_day_is_saved_too(live) -> None:
+    assert _get("W62251", "2026-11-01").source == "mock"
+    assert _get("W62251", "2026-11-01").source == "mock"
+    assert len(live) == 1
+
+
+def test_failing_provider_is_not_retried_at_once(monkeypatch) -> None:
+    from app import config
+
+    calls: list = []
+
+    async def failing(flight_iata, dep_date):
+        calls.append(flight_iata)
+        return None                              # HTTP 403 / 429 / network error
+
+    monkeypatch.setattr(config, "FLIGHT_MODE", "live")
+    monkeypatch.setattr(flights, "_fetch_live", failing)
+    monkeypatch.setattr(flights, "_fetch_aviationstack", failing)
+    assert _get("W62251", "2026-11-28").source == "mock"
+    assert _get("W62251", "2026-11-28").source == "mock"
+    assert len(calls) == 2                       # each provider once, not on every request
 
 
 def test_broken_provider_falls_back_to_mock(monkeypatch) -> None:

@@ -18,6 +18,8 @@ AERODATABOX_KEY: str = os.getenv("AERODATABOX_KEY", "").strip()
 # запасний провайдер (free-тариф лише HTTP -> тільки з бекенду)
 AVIATIONSTACK_KEY: str = os.getenv("AVIATIONSTACK_KEY", "").strip()
 CACHE_TTL_SECONDS: int = int(os.getenv("CACHE_TTL_SECONDS", "420"))
+# збережені live-дані рейсів: кожен рейс+дата береться з API один раз (видаліть файл, щоб оновити)
+FLIGHT_STORE_PATH: str = os.getenv("FLIGHT_STORE_PATH", "").strip() or str(BASE_DIR / ".cache" / "flights_live.json")
 
 # --- квиток ---
 TICKET_YEAR: int = int(os.getenv("TICKET_YEAR", "2026"))
