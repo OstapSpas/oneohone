@@ -1,0 +1,112 @@
+"""Shared API contract — mirrors section 6 of the task README."""
+from typing import Annotated, Literal, Optional, Union
+
+from pydantic import BaseModel, Field
+
+
+class Ticket(BaseModel):
+    passenger_name: str
+    pnr: str
+    flight_iata: str
+    airline_iata: str
+    from_: str = Field(alias="from")
+    to: str
+    date: str
+    seat: Optional[str] = None
+    schengen: bool
+
+    model_config = {"populate_by_name": True}
+
+
+class FlightStatus(BaseModel):
+    flight_iata: str
+    status: Literal["scheduled", "boarding", "delayed", "cancelled", "departed"]
+    scheduled_dep: str
+    estimated_dep: Optional[str] = None
+    delay_min: Optional[int] = None
+    gate: Optional[str] = None
+    terminal: Optional[str] = None
+    boarding_start: Optional[str] = None
+    distance_km: Optional[float] = None
+    source: str
+    updated_at: str
+
+
+# --- AI ---------------------------------------------------------------
+
+class Source(BaseModel):
+    title: str
+    url: Optional[str] = None
+
+
+class ShowRouteAction(BaseModel):
+    type: Literal["show_route"] = "show_route"
+    to_place_id: str
+
+
+class OpenScreenAction(BaseModel):
+    type: Literal["open_screen"] = "open_screen"
+    screen: Literal["flight", "disruption", "map"]
+
+
+class ShowPlacesAction(BaseModel):
+    type: Literal["show_places"] = "show_places"
+    place_ids: list[str]
+
+
+Action = Annotated[
+    Union[ShowRouteAction, OpenScreenAction, ShowPlacesAction],
+    Field(discriminator="type"),
+]
+
+Confidence = Literal["high", "medium", "low"]
+
+
+class ChatMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str
+
+
+class ChatRequest(BaseModel):
+    message: str
+    lang: str = "en"
+    ticket: Optional[Ticket] = None
+    flight: Optional[FlightStatus] = None
+    location_node: Optional[str] = None
+    needs: list[str] = []
+    history: list[ChatMessage] = []
+
+
+class ChatResponse(BaseModel):
+    answer: str
+    sources: list[Source] = []
+    confidence: Confidence
+    actions: list[Action] = []
+
+
+class LocateResponse(BaseModel):
+    node_id: Optional[str] = None
+    place_id: Optional[str] = None
+    read_text: str = ""
+    confidence: Confidence
+
+
+class RightsResponse(BaseModel):
+    summary: str
+    compensation_eur: Optional[int] = None
+    care: list[str] = []
+    conditions: list[str] = []
+    sources: list[Source] = []
+
+
+class ComplaintRequest(BaseModel):
+    ticket: Ticket
+    flight: FlightStatus
+    lang: str = "en"
+    details: Optional[str] = None
+
+
+class ComplaintResponse(BaseModel):
+    subject: str
+    body: str
+    to_email: Optional[str] = None

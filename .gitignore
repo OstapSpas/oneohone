@@ -15,3 +15,8 @@ node_modules/
 .vscode/
 # MacOS
 .DS_Store
+
+# Exclude task folder from repository
+task/
+# Secrets
+.env
