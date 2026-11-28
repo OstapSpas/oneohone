@@ -133,11 +133,20 @@ export function parseTicketRaw(raw: string): Promise<Ticket> {
   return postJson("/api/ticket/parse-raw", { raw });
 }
 
-export function getFlight(flightIata: string, date?: string): Promise<FlightStatus> {
+export interface FlightRoute {
+  from?: string;
+  to?: string;
+}
+
+export function getFlight(flightIata: string, date?: string, route?: FlightRoute): Promise<FlightStatus> {
   if (USE_MOCKS) {
     return waitAndReturn(getMockFlight());
   }
-  return getJson(`/api/flight/${encodeURIComponent(flightIata)}`, { date });
+  return getJson(`/api/flight/${encodeURIComponent(flightIata)}`, {
+    date,
+    from: route?.from || undefined,
+    to: route?.to || undefined,
+  });
 }
 
 export function getPlaces(category?: PlaceCategory): Promise<Place[]> {
@@ -229,7 +238,7 @@ export function findTicketByFlightNumber(flightIata: string): Promise<Ticket> {
       pnr: "",
       flight_iata: flight.flight_iata,
       airline_iata: flight.flight_iata.slice(0, 2),
-      from: "BUD",
+      from: flight.origin ?? "BUD",
       to: flight.destination ?? "",
       date: flight.scheduled_dep.slice(0, 10),
       seat: null,

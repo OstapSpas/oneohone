@@ -36,8 +36,10 @@ class FlightStatus(BaseModel):
     distance_km: Optional[float] = None
     source: str
     updated_at: str
-    # destination airport and whether it is in Schengen (passport control or not);
-    # optional — older clients ignore them
+    # route (origin/destination airport) and whether the destination is in Schengen
+    # (passport control or not); optional — older clients ignore them.
+    # destination is null when the route is unknown (mock mode, flight entered by number)
+    origin: Optional[str] = None
     destination: Optional[str] = None
     schengen: Optional[bool] = None
 

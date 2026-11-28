@@ -2,6 +2,7 @@ import { Text, View } from "react-native";
 
 import { Icon } from "@/components/Icon";
 import { airlineName, formatDuration, minutesUntil } from "@/format";
+import { hasDeparted } from "@/store";
 import type { FlightStatus, Ticket } from "@/types";
 
 interface BoardingCountdownProps {
@@ -15,7 +16,7 @@ interface CountdownText {
 }
 
 function countdownText(flight: FlightStatus): CountdownText {
-  if (flight.status === "departed") {
+  if (hasDeparted(flight)) {
     return { label: "Your flight", value: "Has departed" };
   }
   const minutes = minutesUntil(flight.boarding_start);

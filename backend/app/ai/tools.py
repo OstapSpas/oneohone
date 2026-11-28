@@ -103,7 +103,7 @@ def _get_flight(ctx: ToolContext, flight_iata: str | None = None) -> dict:
     code = ctx.flight_code(flight_iata)
     if not code:
         return {"error": "No flight number known. Ask the passenger for it."}
-    f = back.get_flight(code)
+    f = back.get_flight(code, ticket=ctx.ticket)
     if not f:
         return {"error": f"Flight {code} not found."}
     origin = f.get("source", "unknown")

@@ -19,9 +19,45 @@ from app.services.geo import BUDAPEST, airport_distance_km, iso, now_iso
 
 log = logging.getLogger("flights")
 
-_CACHE: dict[tuple[str, str], tuple[datetime, FlightStatus]] = {}
+_CACHE: dict[tuple[str, str, str, str], tuple[datetime, FlightStatus]] = {}
 _DEMO_OVERRIDES: dict[str, DemoFlightRequest] = {}
 _LOCK = asyncio.Lock()
+
+# Маршрут рейсу (звідки, куди). Номер рейсу на дату має один маршрут, тож маршрут,
+# прочитаний із квитка, запам'ятовуємо і віддаємо всім (AI, rights, push), а не вигадуємо.
+# W62269 — задокументований демо-рейс (tools/gen_demo_ticket.py: BUD -> LTN).
+# Flight route learned from parsed tickets, so the mock never invents a destination.
+_ROUTES: dict[str, tuple[str, str]] = {"W62269": ("BUD", "LTN")}
+
+
+def _norm_iata(code: str | None) -> str | None:
+    code = (code or "").upper().strip()
+    return code or None
+
+
+def remember_route(flight_iata: str, origin: str | None, dest: str | None) -> None:
+    """Запам'ятати маршрут рейсу з квитка (викликає /api/ticket/parse)."""
+    flight_iata = (flight_iata or "").upper().strip()
+    origin, dest = _norm_iata(origin), _norm_iata(dest)
+    if not flight_iata or not origin or not dest:
+        return
+    if _ROUTES.get(flight_iata) != (origin, dest):
+        _ROUTES[flight_iata] = (origin, dest)
+        # старі записи кешу могли містити інший (вигаданий) маршрут
+        for key in list(_CACHE):
+            if key[0] == flight_iata:
+                _CACHE.pop(key, None)
+
+
+def route_for(flight_iata: str, origin: str | None = None,
+              dest: str | None = None) -> tuple[str | None, str | None]:
+    """Маршрут: явно передані from/to -> запам'ятований з квитка -> невідомо."""
+    origin, dest = _norm_iata(origin), _norm_iata(dest)
+    known = _ROUTES.get((flight_iata or "").upper().strip())
+    if known:
+        origin = origin or known[0]
+        dest = dest or known[1]
+    return origin, dest
 
 # Гейти, які реально є у схемі терміналу (data/places.json → node_id).
 # Gates that exist in the terminal graph. Pier A = Schengen, Pier B = non-Schengen
@@ -33,9 +69,17 @@ _MOCK_GATES_NON_SCHENGEN = ["B2", "B3", "B4"]
 # --------------------------------------------------------------------------- #
 #  Мок
 # --------------------------------------------------------------------------- #
-def _mock_base(flight_iata: str, dep_date: str | None = None) -> FlightStatus:
-    """Правдоподібний стартовий мок. Детермінований, щоб демо було стабільним."""
+def _mock_base(flight_iata: str, dep_date: str | None = None,
+               origin: str | None = None, dest: str | None = None) -> FlightStatus:
+    """Правдоподібний стартовий мок. Детермінований, щоб демо було стабільним.
+
+    Маршрут береться з квитка (``origin``/``dest`` або запам'ятований). Якщо його
+    не знаємо (рейс введено лише номером) — пункт призначення лишається порожнім,
+    а не вигадується: інакше квиток A->B показувався б як A->C.
+    """
     flight_iata = flight_iata.upper().strip()
+    frm, to = route_for(flight_iata, origin, dest)
+    frm = frm or "BUD"
 
     if dep_date:
         try:
@@ -50,13 +94,6 @@ def _mock_base(flight_iata: str, dep_date: str | None = None) -> FlightStatus:
     if day.tzinfo is None:
         day = day.replace(tzinfo=BUDAPEST)
 
-    # детерміновано обираємо рейс BUD -> щось із моку
-    routes = [
-        ("BUD", "LTN"), ("BUD", "STN"), ("BUD", "BCN"), ("BUD", "CDG"),
-        ("BUD", "MXP"), ("BUD", "AMS"), ("BUD", "FRA"), ("BUD", "ATH"),
-    ]
-    frm, to = routes[sum(ord(c) for c in flight_iata) % len(routes)]
-
     # Депо-час: 15:40 для стабільної демо-картинки. Якщо демо запускають
     # увечері, цей слот уже минув би — тоді зсуваємо виліт на найближчі
     # 2 год 10 хв уперед, щоб зворотний відлік виглядав правдоподібно.
@@ -68,25 +105,36 @@ def _mock_base(flight_iata: str, dep_date: str | None = None) -> FlightStatus:
         if dep < horizon:
             dep = horizon.replace(minute=(horizon.minute // 5) * 5, second=0, microsecond=0)
     boarding = dep - timedelta(minutes=35)
-    distance = airport_distance_km(frm, to)
-    schengen = is_schengen_airport(to)
-    gates = _MOCK_GATES_SCHENGEN if schengen else _MOCK_GATES_NON_SCHENGEN
+    distance = airport_distance_km(frm, to) if to else None
+    schengen = is_schengen_airport(to) if to else None
+    if schengen is None:
+        # куди летить — невідомо, отже й пірс (A/B) невідомий: гейт не вигадуємо
+        gate, terminal = None, "2"
+    else:
+        gates = _MOCK_GATES_SCHENGEN if schengen else _MOCK_GATES_NON_SCHENGEN
+        gate = gates[sum(ord(c) for c in flight_iata) % len(gates)]
+        terminal = "2A" if schengen else "2B"
+
+    # Виліт у минулому (квиток на минулу дату) — рейс уже полетів.
+    # A departure in the past (ticket for an earlier date) means the flight has left.
+    status = "departed" if dep <= today else "scheduled"
 
     return FlightStatus(
         flight_iata=flight_iata,
-        status="scheduled",
+        status=status,
         scheduled_dep=iso(dep),
         estimated_dep=iso(dep),
         delay_min=0,
         # Гейт мусить існувати в графі терміналу (A1–A4, B2–B4), інакше
-        # «До гейта» не зможе прокласти маршрут. W6 літає з Pier A (Шенген).
-        gate=gates[sum(ord(c) for c in flight_iata) % len(gates)],
-        terminal="2A" if schengen else "2B",
+        # «До гейта» не зможе прокласти маршрут.
+        gate=gate,
+        terminal=terminal,
         boarding_start=iso(boarding),
         distance_km=distance,
         source="mock",
-        destination=to or None,
-        schengen=is_schengen_airport(to) if to else None,
+        origin=frm,
+        destination=to,
+        schengen=schengen,
         updated_at=now_iso(),
     )
 
@@ -220,6 +268,7 @@ async def _fetch_live(flight_iata: str, dep_date: str | None) -> FlightStatus | 
         boarding_start=boarding,
         distance_km=airport_distance_km(frm, to),
         source="AeroDataBox",
+        origin=frm or None,
         destination=to or None,
         schengen=is_schengen_airport(to) if to else None,
         updated_at=now_iso(),
@@ -305,6 +354,7 @@ async def _fetch_aviationstack(flight_iata: str, dep_date: str | None) -> Flight
         boarding_start=iso(datetime.fromisoformat(estimated) - timedelta(minutes=35)),
         distance_km=airport_distance_km(frm, to),
         source="AviationStack",
+        origin=frm or None,
         destination=to or None,
         schengen=is_schengen_airport(to) if to else None,
         updated_at=now_iso(),
@@ -314,10 +364,16 @@ async def _fetch_aviationstack(flight_iata: str, dep_date: str | None) -> Flight
 # --------------------------------------------------------------------------- #
 #  Публічний API
 # --------------------------------------------------------------------------- #
-async def get_flight(flight_iata: str, dep_date: str | None = None) -> FlightStatus:
-    """Головна точка входу. Ніколи не кидає виняток."""
+async def get_flight(flight_iata: str, dep_date: str | None = None,
+                     origin: str | None = None, dest: str | None = None) -> FlightStatus:
+    """Головна точка входу. Ніколи не кидає виняток.
+
+    ``origin``/``dest`` — маршрут із квитка (необов'язково): мок використовує його
+    замість вигаданого. Live-провайдер має власний маршрут і має пріоритет.
+    """
     flight_iata = (flight_iata or "").upper().strip() or "W62269"
-    key = (flight_iata, dep_date or "")
+    origin, dest = route_for(flight_iata, origin, dest)
+    key = (flight_iata, dep_date or "", origin or "", dest or "")
 
     async with _LOCK:
         cached = _CACHE.get(key)
@@ -331,7 +387,7 @@ async def get_flight(flight_iata: str, dep_date: str | None = None) -> FlightSta
             result = await _fetch_aviationstack(flight_iata, dep_date)
 
     if result is None:
-        result = _mock_base(flight_iata, dep_date)
+        result = _mock_base(flight_iata, dep_date, origin, dest)
 
     override = _DEMO_OVERRIDES.get(flight_iata)
     if override:

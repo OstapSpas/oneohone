@@ -3,6 +3,7 @@ import { Text, View } from "react-native";
 import { Badge, type BadgeTone } from "@/components/Badge";
 import { Card } from "@/components/Card";
 import { airlineName, cityName, flightNumber, timeOf } from "@/format";
+import { hasDeparted } from "@/store";
 import type { FlightStatus, Ticket } from "@/types";
 
 interface FlightCardProps {
@@ -22,6 +23,9 @@ function statusInfo(flight: FlightStatus | null): StatusInfo {
   if (flight.status === "cancelled") {
     return { label: "Cancelled", tone: "danger" };
   }
+  if (hasDeparted(flight)) {
+    return { label: "Departed", tone: "neutral" };
+  }
   if (flight.status === "delayed") {
     const delay = flight.delay_min ?? 0;
     const tone = delay >= 120 ? "danger" : "warning";
@@ -29,9 +33,6 @@ function statusInfo(flight: FlightStatus | null): StatusInfo {
   }
   if (flight.status === "boarding") {
     return { label: "Boarding", tone: "primary" };
-  }
-  if (flight.status === "departed") {
-    return { label: "Departed", tone: "neutral" };
   }
   return { label: "On time", tone: "success" };
 }

@@ -113,7 +113,7 @@ def _live_flight(req: ChatRequest) -> dict | None:
     if not code:
         return None
     try:
-        return back.get_flight(code)
+        return back.get_flight(code, ticket=_plain(req.ticket))
     except Exception:  # noqa: BLE001 — cache key only; never fail the chat because of it
         return None
 
