@@ -22,6 +22,9 @@ _CACHE: dict[tuple[str, str], tuple[datetime, FlightStatus]] = {}
 _DEMO_OVERRIDES: dict[str, DemoFlightRequest] = {}
 _LOCK = asyncio.Lock()
 
+# Гейти, які реально є у схемі терміналу (data/places.json → node_id).
+_MOCK_GATES = ["A1", "A2", "A3", "A4"]
+
 
 # --------------------------------------------------------------------------- #
 #  Мок
@@ -29,8 +32,6 @@ _LOCK = asyncio.Lock()
 def _mock_base(flight_iata: str, dep_date: str | None = None) -> FlightStatus:
     """Правдоподібний стартовий мок. Детермінований, щоб демо було стабільним."""
     flight_iata = flight_iata.upper().strip()
-    carrier = flight_iata[:2]
-    number = flight_iata[2:] or "000"
 
     if dep_date:
         try:
@@ -71,7 +72,9 @@ def _mock_base(flight_iata: str, dep_date: str | None = None) -> FlightStatus:
         scheduled_dep=iso(dep),
         estimated_dep=iso(dep),
         delay_min=0,
-        gate="A12" if carrier == "W6" else "B" + number[:2].zfill(2),
+        # Гейт мусить існувати в графі терміналу (A1–A4, B2–B4), інакше
+        # «До гейта» не зможе прокласти маршрут. W6 літає з Pier A (Шенген).
+        gate=_MOCK_GATES[sum(ord(c) for c in flight_iata) % len(_MOCK_GATES)],
         terminal="2A" if to in {"LTN", "STN", "BCN", "CDG", "MXP", "AMS", "FRA", "ATH"} else "2B",
         boarding_start=iso(boarding),
         distance_km=distance,

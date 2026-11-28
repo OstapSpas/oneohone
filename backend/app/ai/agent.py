@@ -82,6 +82,11 @@ INTENT_SCREEN: dict[str, str] = {
 }
 
 
+_CITY_WORDS = re.compile(r"центр|місто|city|downtown|вокзал|готел|hotel|bus|таксі|taxi|100e|200e")
+
+_TERMINAL_WORDS = re.compile(r"гейт|gate|термінал|lounge|лаунж|аптек|туалет|wc|кафе|магазин|security|контрол")
+
+
 def detect_intents(message: str) -> list[str]:
     """Усі наміри, які впізнано в повідомленні (порядок = порядок пріоритету)."""
     text = message.lower()
@@ -89,6 +94,13 @@ def detect_intents(message: str) -> list[str]:
     for intent, patterns in INTENT_PATTERNS.items():
         if any(re.search(pattern, text) for pattern in patterns):
             found.append(intent)
+
+    # «як дістатись до центру» — це транспорт, а не маршрут терміналом.
+    # Залишаємо route лише якщо в питанні справді є точка всередині будівлі.
+    if "route" in found and "transport" in found:
+        if _CITY_WORDS.search(text) and not _TERMINAL_WORDS.search(text):
+            found.remove("route")
+
     return found
 
 
@@ -167,6 +179,32 @@ def _flight_line(req: ChatRequest) -> str | None:
     return ", ".join(pieces) + "."
 
 
+def _gate_place(req: ChatRequest) -> tuple[dict | None, str]:
+    """Знайти місце-гейт для рейсу.
+
+    Гейт із квитка може бути відсутній у схемі терміналу (або в схемі взагалі
+    немає такої зони). У цьому разі НЕ підставляємо перший-ліпший гейт —
+    це дало б маршрут не туди. Повертаємо (None, пояснення для пасажира).
+    """
+    gate = (req.flight.gate if req.flight and req.flight.gate else "") or ""
+    gate = gate.strip().upper().replace(" ", "")
+
+    if gate:
+        place_id = f"gate_{gate.lower()}"
+        found = next((p for p in data.places() if p["id"] == place_id), None)
+        if found:
+            return found, ""
+        return None, (
+            f"У схемі терміналу немає гейта {gate} — уточніть номер на табло. "
+            f"Показую карту: доступні гейти A1–A4 та B2–B4."
+        )
+
+    fallback = next((p for p in data.places() if p.get("category") == "gate"), None)
+    if fallback is None:
+        return None, "У схемі терміналу немає гейтів — подивіться табло на місці."
+    return fallback, ""
+
+
 # --------------------------------------------------------------------------
 # Складання відповіді
 # --------------------------------------------------------------------------
@@ -176,7 +214,9 @@ def _build_facts(req: ChatRequest, intents: list[str]) -> tuple[list[str], list,
     sources: list[Source] = []
     actions: list = []
 
-    origin = req.location_node or (req.flight.gate if req.flight and req.flight.gate else None)
+    # Точка старту — лише те, що пасажир реально вказав. Гейт із квитка —
+    # це ПУНКТ ПРИЗНАЧЕННЯ, підставляти його як «ви зараз тут» не можна.
+    origin = req.location_node or None
 
     # --- рейс ---------------------------------------------------------
     flight_line = _flight_line(req)
@@ -226,14 +266,12 @@ def _build_facts(req: ChatRequest, intents: list[str]) -> tuple[list[str], list,
             )
             actions.append(OpenScreenAction(screen="map"))
         else:
-            gate_place = None
-            if req.flight and req.flight.gate:
-                gate_id = f"gate_{req.flight.gate.lower().replace(' ', '')}"
-                gate_place = next((p for p in data.places() if p["id"] == gate_id), None)
+            gate_place, gate_note = _gate_place(req)
             if gate_place is None:
-                gate_place = next((p for p in data.places() if p.get("category") == "gate"), None)
-
-            if gate_place:
+                # Гейта немає в схемі терміналу — не вигадуємо маршрут.
+                facts.append(gate_note)
+                actions.append(OpenScreenAction(screen="map"))
+            else:
                 result = graph.route(origin, gate_place["node_id"])
                 if result:
                     facts.append(
@@ -299,6 +337,11 @@ def _build_facts(req: ChatRequest, intents: list[str]) -> tuple[list[str], list,
         )
 
     # --- RAG (додатковий контекст) ------------------------------------
+    # Маршрут рахує граф, а не база знань: будь-яка стаття тут лише шум.
+    # («скільки йти до гейта» інакше тягне статтю про час на аеропорт.)
+    if "route" in intents and "rights" not in intents:
+        return facts, sources, actions
+
     # якщо питання про права — пріоритет документу про EU261, інакше
     # «скасували рейс» тягне статтю про час на аеропорт
     relevant = rag.retrieve(req.message, k=4)
@@ -311,11 +354,15 @@ def _build_facts(req: ChatRequest, intents: list[str]) -> tuple[list[str], list,
     # Якщо намір уже дав конкретні факти (знайшли аптеку, гейт, ціну квитка),
     # то другорядні документи лише шумлять — беремо один найкращий.
     limit = 1 if any(i in INTENT_CATEGORY for i in intents) else 2
+    seen_titles: set[str] = set()
     for item in relevant[:limit]:
         if item["score"] < max(0.35, relevant[0]["score"] * 0.8):
             continue
         facts.append(f"Довідка («{item['title']}»): {rag.snippet(item['text'], req.message)}")
-        if item.get("url"):
+        # Один документ може дати кілька чанків — у списку джерел він має
+        # зʼявитись один раз.
+        if item.get("url") and item["title"] not in seen_titles:
+            seen_titles.add(item["title"])
             sources.append(Source(title=item["title"], url=item["url"]))
 
     return facts, sources, actions

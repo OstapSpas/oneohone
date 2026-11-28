@@ -238,6 +238,52 @@ class TestAgentAnswers:
         assert "100E" in result.answer
         assert "2 500" in result.answer or "2500" in result.answer
 
+    # --- регресії, знайдені під час ручної перевірки ------------------
+
+    def test_city_question_is_not_terminal_route(self):
+        """«як дістатись до центру» — це транспорт, а не маршрут терміналом."""
+        intents = agent.detect_intents("як дістатись до центру?")
+        assert "transport" in intents
+        assert "route" not in intents
+
+    def test_terminal_question_keeps_route_intent(self):
+        """Але «як дійти до гейта» лишається маршрутом."""
+        intents = agent.detect_intents("як дійти до гейта A1?")
+        assert "route" in intents
+
+    def test_route_answer_has_no_rag_timing_noise(self):
+        """Маршрут рахує граф — жодних статей бази знань у відповіді."""
+        result = agent.answer(
+            ChatRequest(message="скільки йти до гейта A1?", location_node="security")
+        )
+        assert "Довідка" not in result.answer
+        assert result.sources == []
+
+    def test_gate_from_ticket_is_destination_not_origin(self):
+        """Гейт із квитка не можна вважати місцем, де стоїть пасажир."""
+        flight = make_flight(status="scheduled", gate="A2")
+        result = agent.answer(
+            ChatRequest(message="скільки йти до мого гейта?", flight=flight)
+        )
+        assert "де я" in result.answer.lower() or "де ви" in result.answer.lower()
+
+    def test_unknown_gate_is_reported_honestly(self):
+        """Гейта немає в схемі — кажемо прямо, без вигаданого маршруту."""
+        flight = make_flight(status="scheduled", gate="Z99")
+        result = agent.answer(
+            ChatRequest(
+                message="скільки йти до мого гейта?", flight=flight, location_node="security"
+            )
+        )
+        assert "немає" in result.answer.lower()
+        assert not any(a.type == "show_route" for a in result.actions)
+
+    def test_sources_are_unique(self):
+        """Один документ може дати кілька чанків — джерело показуємо раз."""
+        result = agent.answer(ChatRequest(message="скільки часу закладати на аеропорт?"))
+        titles = [source.title for source in result.sources]
+        assert len(titles) == len(set(titles))
+
     def test_flight_status_is_reported(self):
         flight = make_flight(status="delayed", delay_min=45)
         result = agent.answer(ChatRequest(message="мій рейс", flight=flight))

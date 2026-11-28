@@ -153,7 +153,7 @@ export async function setDemoFlight(payload: {
 }
 
 export async function resetDemoFlight(): Promise<{ cleared: number }> {
-  return request<{ cleared: number }>('/api/demo/flight/reset', { method: 'POST' });
+  return request<{ cleared: number }>('/api/demo/flight', { method: 'DELETE' });
 }
 
 // --- Місця та маршрути ------------------------------------------------
