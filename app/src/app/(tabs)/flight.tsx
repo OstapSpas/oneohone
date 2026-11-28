@@ -1,6 +1,5 @@
 import { router } from "expo-router";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { setMockFlightScenario, USE_MOCKS, type MockFlightScenario } from "@/api";
 import { BoardingCountdown } from "@/components/BoardingCountdown";
@@ -9,13 +8,14 @@ import { FlightCard } from "@/components/FlightCard";
 import { LanguagePill } from "@/components/LanguagePill";
 import { SourceLine } from "@/components/SourceLine";
 import { ZoneNote } from "@/components/ZoneNote";
+import { useTopPadding } from "@/hooks";
 import { useStore } from "@/store";
 
 const DEMO_SCENARIOS: MockFlightScenario[] = ["scheduled", "delayed", "cancelled"];
 let demoScenarioIndex = 0;
 
 export default function FlightScreen() {
-  const insets = useSafeAreaInsets();
+  const topPadding = useTopPadding(24);
   const ticket = useStore((state) => state.ticket);
   const flight = useStore((state) => state.flight);
   const mode = useStore((state) => state.mode);
@@ -45,7 +45,7 @@ export default function FlightScreen() {
     <ScrollView
       className="flex-1 bg-surface"
       contentContainerClassName="gap-4 px-5"
-      contentContainerStyle={{ paddingTop: insets.top + 24, paddingBottom: 120 }}
+      contentContainerStyle={{ paddingTop: topPadding, paddingBottom: 120 }}
       refreshControl={<RefreshControl refreshing={flightLoading} onRefresh={refreshFlight} />}
     >
       <View className="flex-row items-center justify-between">
@@ -69,6 +69,10 @@ export default function FlightScreen() {
 
       {mode === "home" ? (
         <Button title="I'm at the airport" icon="pin" variant="dark" onPress={handleAtAirport} />
+      ) : null}
+
+      {mode === "disruption" ? (
+        <Button title="What should I do?" variant="danger" onPress={() => router.push("/disruption")} />
       ) : null}
     </ScrollView>
   );

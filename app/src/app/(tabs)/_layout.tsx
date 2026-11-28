@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { View } from "react-native";
 
 import { ChatButton } from "@/components/ChatButton";
+import { DisruptionBanner } from "@/components/DisruptionBanner";
 import { TabBar } from "@/components/TabBar";
 import { useStore } from "@/store";
 
@@ -23,7 +24,8 @@ export default function TabsLayout() {
   }
 
   return (
-    <View className="flex-1">
+    <View className="flex-1 bg-surface">
+      <DisruptionBanner />
       <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <TabBar {...props} />}>
         <Tabs.Screen name="flight" options={{ title: "Flight" }} />
         <Tabs.Screen name="next" options={{ title: "What's next?" }} />

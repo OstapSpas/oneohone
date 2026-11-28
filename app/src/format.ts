@@ -127,3 +127,13 @@ export function flightRouteText(ticket: Ticket, flight: FlightStatus | null): st
   const departure = timeOf(flight?.scheduled_dep);
   return `${flightNumber(ticket.flight_iata)} · ${cityName(ticket.from)} → ${cityName(ticket.to)} · ${departure}`;
 }
+
+export function disruptionTitle(flight: FlightStatus | null): string {
+  if (flight?.status === "cancelled") {
+    return "Flight cancelled";
+  }
+  if (flight?.status === "delayed") {
+    return `Flight delayed ${formatDuration(flight.delay_min ?? 0)}`;
+  }
+  return "Flight help";
+}

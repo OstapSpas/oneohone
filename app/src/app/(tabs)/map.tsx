@@ -1,11 +1,11 @@
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { getPlaces } from "@/api";
 import { Card } from "@/components/Card";
 import { Icon } from "@/components/Icon";
+import { useTopPadding } from "@/hooks";
 import type { Place } from "@/types";
 
 function splitIds(value: string | undefined): string[] {
@@ -16,7 +16,7 @@ function splitIds(value: string | undefined): string[] {
 }
 
 export default function MapScreen() {
-  const insets = useSafeAreaInsets();
+  const topPadding = useTopPadding(24);
   const params = useLocalSearchParams<{ places?: string; routeTo?: string }>();
   const [requestedPlaces, setRequestedPlaces] = useState<Place[]>([]);
 
@@ -38,7 +38,7 @@ export default function MapScreen() {
   }, [placeIdsKey]);
 
   return (
-    <View className="flex-1 bg-surface px-5" style={{ paddingTop: insets.top + 24 }}>
+    <View className="flex-1 bg-surface px-5" style={{ paddingTop: topPadding }}>
       <Text className="text-4xl font-bold text-ink">Map</Text>
 
       <View className="mt-5 flex-1 items-center justify-center gap-3 rounded-card border-2 border-dashed border-border bg-bg p-6">

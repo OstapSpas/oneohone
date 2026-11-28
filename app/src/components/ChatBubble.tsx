@@ -1,12 +1,12 @@
 import { router } from "expo-router";
-import * as WebBrowser from "expo-web-browser";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Markdown from "react-native-markdown-display";
 
 import colors from "@/colors";
 import { Button } from "@/components/Button";
-import { Icon } from "@/components/Icon";
-import type { Action, Confidence, Source, UiChatMessage } from "@/types";
+import { ConfidenceLine } from "@/components/ConfidenceLine";
+import { SourceChip } from "@/components/SourceChip";
+import type { Action, UiChatMessage } from "@/types";
 
 const markdownStyles = {
   body: { color: colors.ink, fontSize: 17, lineHeight: 25 },
@@ -14,42 +14,6 @@ const markdownStyles = {
   strong: { fontWeight: "700" as const },
   link: { color: colors.primary },
 };
-
-interface ConfidenceInfo {
-  text: string;
-  dotClass: string;
-  textClass: string;
-}
-
-const CONFIDENCE: Record<Confidence, ConfidenceInfo> = {
-  high: { text: "High confidence · direct source", dotClass: "bg-success", textClass: "text-success-text" },
-  medium: { text: "Medium confidence · data may be outdated", dotClass: "bg-warning", textClass: "text-warning" },
-  low: { text: "Low confidence · please double-check", dotClass: "bg-danger", textClass: "text-danger" },
-};
-
-function SourceChip({ source }: { source: Source }) {
-  function openSource() {
-    if (source.url) {
-      WebBrowser.openBrowserAsync(source.url);
-    }
-  }
-  return (
-    <Pressable onPress={openSource} className="flex-row items-center gap-1 self-start rounded-full bg-surface px-3 py-1.5">
-      <Text className="text-sm font-semibold text-ink">{source.title}</Text>
-      {source.url ? <Icon name="external" color="ink" size={12} /> : null}
-    </Pressable>
-  );
-}
-
-function ConfidenceLine({ confidence }: { confidence: Confidence }) {
-  const info = CONFIDENCE[confidence];
-  return (
-    <View className="flex-row items-center gap-2">
-      <View className={`h-3 w-3 rounded-full ${info.dotClass}`} />
-      <Text className={`flex-1 text-sm font-semibold ${info.textClass}`}>{info.text}</Text>
-    </View>
-  );
-}
 
 function runAction(action: Action) {
   if (action.type === "show_route") {
@@ -62,6 +26,10 @@ function runAction(action: Action) {
   }
   if (action.screen === "map") {
     router.navigate("/map");
+    return;
+  }
+  if (action.screen === "disruption") {
+    router.push("/disruption");
     return;
   }
   router.navigate("/flight");

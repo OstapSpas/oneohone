@@ -1,7 +1,6 @@
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { getPlaces, getRoute } from "@/api";
 import { Card } from "@/components/Card";
@@ -11,6 +10,7 @@ import { PlaceRow } from "@/components/PlaceRow";
 import { QuickQuestions } from "@/components/QuickQuestions";
 import { SectionLabel } from "@/components/SectionLabel";
 import { flightNumber, formatDuration, minutesUntil, timeOf } from "@/format";
+import { useTopPadding } from "@/hooks";
 import { useStore } from "@/store";
 import type { Place } from "@/types";
 
@@ -74,7 +74,7 @@ async function loadNearbyFood(startNode: string, accessible: boolean): Promise<N
 }
 
 export default function NextScreen() {
-  const insets = useSafeAreaInsets();
+  const topPadding = useTopPadding(24);
   const ticket = useStore((state) => state.ticket);
   const flight = useStore((state) => state.flight);
   const needs = useStore((state) => state.needs);
@@ -141,7 +141,7 @@ export default function NextScreen() {
     <ScrollView
       className="flex-1 bg-surface"
       contentContainerClassName="px-5"
-      contentContainerStyle={{ paddingTop: insets.top + 24, paddingBottom: 120 }}
+      contentContainerStyle={{ paddingTop: topPadding, paddingBottom: 120 }}
     >
       <Text className="text-4xl font-bold text-ink">What's next?</Text>
       <Text className="mt-1 text-base text-muted">{subtitleParts.join(" · ")}</Text>

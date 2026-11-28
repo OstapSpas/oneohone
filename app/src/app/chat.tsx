@@ -4,9 +4,11 @@ import { FlatList, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, V
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ChatBubble, TypingBubble } from "@/components/ChatBubble";
+import { DisruptionBanner } from "@/components/DisruptionBanner";
 import { Icon } from "@/components/Icon";
 import { QuickQuestions } from "@/components/QuickQuestions";
 import { flightNumber } from "@/format";
+import { useTopPadding } from "@/hooks";
 import { useStore } from "@/store";
 import type { Need } from "@/types";
 
@@ -32,6 +34,7 @@ function EmptyChat({ onAsk }: { onAsk: (question: string) => void }) {
 
 export default function ChatScreen() {
   const insets = useSafeAreaInsets();
+  const headerTopPadding = useTopPadding(12);
   const ticket = useStore((state) => state.ticket);
   const needs = useStore((state) => state.needs);
   const chat = useStore((state) => state.chat);
@@ -67,7 +70,8 @@ export default function ChatScreen() {
 
   return (
     <KeyboardAvoidingView className="flex-1 bg-surface" behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <View className="flex-row items-center gap-3 border-b border-border bg-bg px-3 pb-3" style={{ paddingTop: insets.top + 12 }}>
+      <DisruptionBanner />
+      <View className="flex-row items-center gap-3 border-b border-border bg-bg px-3 pb-3" style={{ paddingTop: headerTopPadding }}>
         <Pressable onPress={goBack} className="h-11 w-11 items-center justify-center" accessibilityLabel="Back">
           <Icon name="back" />
         </Pressable>
