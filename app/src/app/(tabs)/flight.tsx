@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CancelledView } from "@/components/CancelledView";
 import { DelayedView } from "@/components/DelayedView";
 import { FlightProblemSheet } from "@/components/FlightProblemSheet";
+import { MissedView } from "@/components/MissedView";
 import { OnTimeView } from "@/components/OnTimeView";
 import { Overlay } from "@/components/Overlay";
 import { RemoveFlightPopup } from "@/components/RemoveFlightPopup";
@@ -27,6 +28,9 @@ function FlightContent({ ticket, flight, boarded, onClose }: FlightContentProps)
   const state = getFlightState(flight, boarded);
   if (flight && state === "cancelled") {
     return <CancelledView ticket={ticket} flight={flight} />;
+  }
+  if (flight && state === "missed") {
+    return <MissedView ticket={ticket} flight={flight} />;
   }
   if (flight && state === "delayed") {
     return <DelayedView ticket={ticket} flight={flight} />;

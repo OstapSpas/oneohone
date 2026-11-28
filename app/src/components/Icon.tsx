@@ -7,7 +7,7 @@ export type IconName =
   | "close" | "shield" | "shieldAlert" | "gate" | "refresh" | "clock" | "warning" | "chevronRight"
   | "chevronDown" | "back" | "coffee" | "utensils" | "wheelchair" | "plus" | "luggage" | "briefcase"
   | "bed" | "bus" | "phone" | "info" | "mail" | "copy" | "camera" | "mic" | "edit" | "search"
-  | "logout" | "send";
+  | "logout" | "send" | "planeDeparture" | "navigate";
 
 const ICONS: Record<IconName, string[]> = {
   plane: [
@@ -85,6 +85,11 @@ const ICONS: Record<IconName, string[]> = {
   search: ["M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14z", "M21 21l-4.35-4.35"],
   logout: ["M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4", "M16 17l5-5-5-5", "M21 12H9"],
   send: ["M22 2 11 13", "M22 2l-7 20-4-9-9-4z"],
+  planeDeparture: [
+    "M2 22h20",
+    "M6.36 17.4 4 17l-2-4 1.1-.55a2 2 0 0 1 1.8 0l.17.1a2 2 0 0 0 1.8 0L8 12 5 6l.9-.45a2 2 0 0 1 2.09.2l4.02 3a2 2 0 0 0 2.1.2l4.19-2.06a2.41 2.41 0 0 1 1.73-.17L21 7a1.4 1.4 0 0 1 .87 1.99l-.38.76c-.23.46-.6.84-1.07 1.08L7.58 17.2a2 2 0 0 1-1.22.18Z",
+  ],
+  navigate: ["M3 11 22 2 13 21 11 13z"],
 };
 
 export type IconColor = keyof typeof colors;

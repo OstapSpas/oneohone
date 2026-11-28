@@ -8,10 +8,11 @@ interface SourceLineProps {
   source: string;
   updatedAt: string;
   suffix?: string;
+  detail?: string;
 }
 
-export function SourceLine({ source, updatedAt, suffix }: SourceLineProps) {
-  const parts = ["Source", source, `updated ${minutesAgo(updatedAt)}`];
+export function SourceLine({ source, updatedAt, suffix, detail }: SourceLineProps) {
+  const parts = ["Source", source, detail ?? `updated ${minutesAgo(updatedAt)}`];
   if (suffix) {
     parts.push(suffix);
   }

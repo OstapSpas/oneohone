@@ -3,13 +3,32 @@ import { useEffect, useRef } from "react";
 import { Animated, Text, View } from "react-native";
 
 import { EASE_BOUNCE, USE_NATIVE_DRIVER } from "@/animation";
-import { Button } from "@/components/Button";
-import { Icon } from "@/components/Icon";
+import { Button, type ButtonVariant } from "@/components/Button";
+import { Icon, type IconName } from "@/components/Icon";
+
+type BannerKind = "delayed" | "cancelled" | "missed";
+
+const BANNER_VARIANTS: Record<BannerKind, ButtonVariant> = {
+  delayed: "orange",
+  cancelled: "red",
+  missed: "dark",
+};
+
+const BANNER_ICONS: Record<BannerKind, IconName> = {
+  delayed: "clock",
+  cancelled: "warning",
+  missed: "planeDeparture",
+};
 
 interface DisruptionBannerProps {
-  kind: "delayed" | "cancelled";
+  kind: BannerKind;
   title: string;
   subtitle: string;
+  onPress?: () => void;
+}
+
+function openDisruption() {
+  router.push("/disruption");
 }
 
 function useDropAndNudge() {
@@ -34,15 +53,15 @@ function useDropAndNudge() {
   return { opacity: drop, transform: [{ translateY }, { translateX: nudge }] };
 }
 
-export function DisruptionBanner({ kind, title, subtitle }: DisruptionBannerProps) {
+export function DisruptionBanner({ kind, title, subtitle, onPress = openDisruption }: DisruptionBannerProps) {
   const animatedStyle = useDropAndNudge();
 
   return (
     <Animated.View style={animatedStyle}>
-      <Button variant={kind === "cancelled" ? "red" : "orange"} width="full" radius={20} onPress={() => router.push("/disruption")} accessibilityLabel={title}>
+      <Button variant={BANNER_VARIANTS[kind]} width="full" radius={20} onPress={onPress} accessibilityLabel={title}>
         <View className="flex-row items-center gap-3 px-3.5 py-3">
           <View className="h-[38px] w-[38px] items-center justify-center rounded-xl bg-white/20">
-            <Icon name={kind === "cancelled" ? "warning" : "clock"} color="white" size={20} strokeWidth={2.2} />
+            <Icon name={BANNER_ICONS[kind]} color="white" size={20} strokeWidth={2.2} />
           </View>
           <View className="flex-1">
             <Text className="font-inter-extrabold text-[16px] text-white">{title}</Text>

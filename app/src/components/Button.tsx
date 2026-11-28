@@ -5,7 +5,7 @@ import colors from "@/colors";
 import { USE_NATIVE_DRIVER } from "@/animation";
 import { Icon, type IconColor, type IconName } from "@/components/Icon";
 
-export type ButtonVariant = "blue" | "ink" | "red" | "orange" | "white" | "soft";
+export type ButtonVariant = "blue" | "ink" | "red" | "orange" | "white" | "soft" | "dark";
 
 const FACE_CLASSES: Record<ButtonVariant, string> = {
   blue: "bg-blue",
@@ -14,6 +14,7 @@ const FACE_CLASSES: Record<ButtonVariant, string> = {
   orange: "bg-orange",
   white: "bg-card border border-line",
   soft: "bg-blue-soft",
+  dark: "bg-graphite",
 };
 
 const TEXT_CLASSES: Record<ButtonVariant, string> = {
@@ -23,6 +24,7 @@ const TEXT_CLASSES: Record<ButtonVariant, string> = {
   orange: "text-white",
   white: "text-ink",
   soft: "text-blue",
+  dark: "text-white",
 };
 
 const ICON_COLORS: Record<ButtonVariant, IconColor> = {
@@ -32,6 +34,7 @@ const ICON_COLORS: Record<ButtonVariant, IconColor> = {
   orange: "white",
   white: "ink",
   soft: "blue",
+  dark: "white",
 };
 
 const FIRST_LAYER_CLASSES: Record<ButtonVariant, string> = {
@@ -41,6 +44,7 @@ const FIRST_LAYER_CLASSES: Record<ButtonVariant, string> = {
   orange: "bg-orange-dark",
   white: "bg-line",
   soft: "bg-blue-light",
+  dark: "bg-black",
 };
 
 const SECOND_LAYER_CLASSES: Record<ButtonVariant, string | null> = {
@@ -50,6 +54,7 @@ const SECOND_LAYER_CLASSES: Record<ButtonVariant, string | null> = {
   orange: "bg-orange-light",
   white: null,
   soft: null,
+  dark: "bg-handle",
 };
 
 const LAYER_STEP = 4;
