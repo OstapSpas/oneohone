@@ -1,0 +1,18 @@
+{
+  "iata": "BUD",
+  "name": "Budapest Ferenc Liszt International Airport",
+  "center": [19.2617, 47.4335],
+  "zoom": 16.8,
+  "bearing": 0,
+  "timezone": "Europe/Budapest",
+  "geofence_radius_m": 1500,
+  "default_floor": 1,
+  "floors": [
+    {
+      "floor": 1,
+      "name": "Departures / SkyCourt",
+      "plan_url": "./airports/BUD/plan_L1.png",
+      "corners": [[19.25648, 47.43700], [19.26688, 47.43700], [19.26688, 47.43000], [19.25648, 47.43000]]
+    }
+  ]
+}
