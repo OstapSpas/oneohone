@@ -14,7 +14,7 @@ import json
 import logging
 import re
 
-from app.ai import llm, rights
+from app.ai import cache, llm, rights
 from app.models.schemas import ComplaintRequest, ComplaintResponse
 
 log = logging.getLogger(__name__)
@@ -183,10 +183,15 @@ def polish(subject: str, body: str, explanation: str, *, details: str | None, la
            letter_lang: str) -> tuple[str, str, str]:
     prompt = POLISH_PROMPT.format(letter_lang=letter_lang, lang=lang, details=(details or "").strip()[:1000],
                                   subject=subject, body=body, explanation=explanation)
+    key = cache.make_key("complaint", prompt)  # prompt has placeholders only -> no personal data cached
+    if (hit := cache.get(key)) is not None:
+        return tuple(hit)
     try:
         out = json.loads(llm.generate(prompt, json_mode=True, max_tokens=3000))
         if _valid(subject, body, out):
-            return out["subject"].strip(), out["body"].strip(), out["explanation"].strip()
+            result = (out["subject"].strip(), out["body"].strip(), out["explanation"].strip())
+            cache.put(key, list(result), label="complaint letter (placeholders)")
+            return result
         log.warning("polished complaint failed validation; using template")
     except Exception as e:  # noqa: BLE001 — any LLM problem -> deterministic template
         log.warning("complaint polishing failed: %s", e)

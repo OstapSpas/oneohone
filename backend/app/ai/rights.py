@@ -252,13 +252,17 @@ def get_rights(flight_iata: str, *, ticket: dict | None = None, flight: dict | N
 _NUM = re.compile(r"\d+")
 
 
-@lru_cache(maxsize=256)
 def _translate(payload: str, lang: str) -> str:
-    from app.ai import llm
+    from app.ai import cache, llm
+    key = cache.make_key("rights_tr", [payload, lang])
+    if (hit := cache.get(key)) is not None:
+        return hit
     prompt = (f"Translate the string values of this JSON into the language with code '{lang}'. Keep the JSON "
               "structure and keys. Keep every number, €, article references (Art. 7(1)) and flight numbers exactly. "
               "Keep the cautious wording ('may be entitled'). Return only JSON.\n\n" + payload)
-    return llm.generate(prompt, json_mode=True)
+    out = llm.generate(prompt, json_mode=True)
+    cache.put(key, out, label=f"rights translation ({lang})")
+    return out
 
 
 def localize(resp: RightsResponse, lang: str) -> RightsResponse:

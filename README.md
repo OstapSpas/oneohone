@@ -145,3 +145,21 @@ Response: `{subject, body, to_email, claim_url, explanation, compensation_eur}` 
 - `claim_url`: official claim forms (Wizz Air, Ryanair, LOT, Lufthansa, easyJet, Austrian). Airlines take
   EU261 claims via forms, not e-mail, so `to_email` stays `null` rather than invented.
 - The chat tool `write_complaint` returns only status / amount / link to the model, never the letter.
+
+## Demo mode (AI)
+
+```bash
+cd backend
+python scripts/demo_check.py --record   # run the §8 demo scenario live, save answers -> app/ai/demo_cache.json
+DEMO_MODE=1 uvicorn app.main:app        # serve recorded answers first: works even if the LLM gateway is down
+python scripts/demo_check.py            # 15 checks: sources + confidence badges + actions for every step
+```
+
+- `app/ai/cache.py`: memory cache (15 min) for all AI calls + demo file (no TTL, `DEMO_MODE=1`).
+  Keys include question, language, **live flight status**, location, needs and recent history, so
+  switching the flight to `cancelled` never returns a stale answer. Outage messages are never cached.
+- The demo file stores no personal data (complaint letters are cached with placeholders).
+- Re-record after changing prompts, knowledge or the demo ticket. Opening hours in cached answers
+  reflect the recording time.
+- Hotels for disruption mode: `app/ai/data/hotels_osm.json` (OpenStreetMap, 10 hotels within 6 km)
+  until Backend's `find_hotels` exists.

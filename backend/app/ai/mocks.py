@@ -148,7 +148,9 @@ def route_to(place_id: str, from_node: str | None = None, accessible: bool = Fal
 
 
 def find_hotels() -> list[dict]:
-    return []  # Backend: OSM Overpass tourism=hotel
+    """Real hotels near the airport from OpenStreetMap (data/hotels_osm.json), nearest first."""
+    data = json.loads((Path(__file__).parent / "data" / "hotels_osm.json").read_text(encoding="utf-8"))
+    return [{**h, "url": h.get("url") or h["osm"], "source": "OpenStreetMap"} for h in data["hotels"]]
 
 
 def node_name(node_id: str | None) -> str | None:

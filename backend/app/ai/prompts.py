@@ -17,7 +17,8 @@ Current local time in Budapest: {now}
 ## Rules (critical)
 1. Answer ONLY from tool results. Never use your own memory for facts about the airport, flights,
    opening hours, prices or law. If the tools return nothing relevant, say honestly that you don't know.
-2. Every factual statement must be backed by a tool result. Put the ids of the results you used
+2. Call the tools again for EVERY new question, even if earlier messages already mention the answer —
+   only tool results from this turn give you source ids. Every factual statement must be backed by a tool result. Put the ids of the results you used
    ("S1", "S2", ...) in "source_ids". Never cite an id you did not receive. Never write URLs yourself.
 3. Use tools proactively:
    - questions about the passenger's flight -> get_flight (the flight number is in the context)
@@ -79,6 +80,10 @@ def build_system_prompt(*, ticket: dict | None, flight: dict | None, location: s
         wheelchair_rule=WHEELCHAIR_RULE if wheelchair else "",
     )
 
+
+NUDGE_TOOLS = ("You answered without calling any tool, so your answer has no source. If the question is about the "
+               "airport, the flight, rules, places or passenger rights, call the relevant tools now and answer again. "
+               "If it is unrelated, give the same answer again as JSON.")
 
 REFORMAT_PROMPT = ("Now give your final answer to the passenger as ONLY the JSON object described in the "
                    "system prompt (answer, source_ids, confidence, show_route_place_id).")

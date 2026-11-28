@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.ai import agent, llm, mocks
+from app.ai.prompts import NUDGE_TOOLS
 from app.main import app
 from app.models.schemas import ChatRequest
 
@@ -26,9 +27,14 @@ def script(monkeypatch):
     def install(*replies):
         it = iter(replies)
 
+        last = {}
+
         def fake_chat(messages, **kw):
             sent.append([dict(m) for m in messages])
+            if messages[-1].get("content") == NUDGE_TOOLS:  # model repeats its tool-less answer
+                return last["r"]
             r = next(it)
+            last["r"] = r
             if isinstance(r, Exception):
                 raise r
             return r
@@ -151,3 +157,11 @@ def test_complaint_tool_does_not_leak_pnr_to_llm(script, monkeypatch):
     ask("write a complaint", ticket=ticket, flight=flight)
     everything = json.dumps(sent, default=str)
     assert "ZX9Q7K" not in everything and "John" not in everything
+
+
+def test_toolless_answer_gets_one_nudge_to_fetch_sources(script):
+    sent = script(final(answer="From memory.", source_ids=[], confidence="low"),  # 1st: no tools
+                  # after the nudge the fixture repeats; emulate a real model fetching instead:
+                  )
+    ask("Where can I eat?")
+    assert any(m.get("content") == NUDGE_TOOLS for m in sent[-1])

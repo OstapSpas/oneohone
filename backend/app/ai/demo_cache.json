@@ -1,0 +1,345 @@
+{
+ "chat:05586acf1ed40eca28dcb4fa": {
+  "label": "chat: My flight was cancelled and I use a wheelchair — where can I get help and what a",
+  "value": {
+   "actions": [
+    {
+     "screen": "disruption",
+     "type": "open_screen"
+    },
+    {
+     "place_ids": [
+      "prm_call_points"
+     ],
+     "type": "show_places"
+    },
+    {
+     "to_place_id": "info_skycourt",
+     "type": "show_route"
+    }
+   ],
+   "answer": "Your W62269 (BUD–LTN) is cancelled. Help: use a PRM call point or the info counter in SkyCourt (step-free route shown on your map). You may be entitled to: €250 compensation (unless extraordinary circumstances), choice of refund or re-routing, free meals/drinks, 2 calls/emails, and hotel+transport if rebooked to tomorrow. PRM passengers get priority care.",
+   "confidence": "medium",
+   "sources": [
+    {
+     "title": "Flight status W62269 (mock, updated 2026-11-28T16:51:05+01:00)",
+     "url": null
+    },
+    {
+     "title": "EU Regulation 261/2004, Article 5 – Cancellation",
+     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32004R0261"
+    },
+    {
+     "title": "Budapest Airport – PRM assistance call points (16, both terminals)",
+     "url": "https://www.bud.hu/en/practical-experience/assistance/traveling-with-reduced-mobility"
+    },
+    {
+     "title": "Your Europe – Air passenger rights – Cancelled flight",
+     "url": "https://europa.eu/youreurope/citizens/travel/passenger-rights/air/index_en.htm"
+    },
+    {
+     "title": "Your Europe – Rights for travellers with disabilities or reduced mobility – Assistance",
+     "url": "https://europa.eu/youreurope/citizens/travel/transport-disability/reduced-mobility/index_en.htm"
+    },
+    {
+     "title": "EU Regulation 261/2004, Article 7 – Right to compensation",
+     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32004R0261"
+    },
+    {
+     "title": "EU Regulation 261/2004, Article 8 – Right to reimbursement or re-routing",
+     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32004R0261"
+    },
+    {
+     "title": "EU Regulation 261/2004, Article 9 – Right to care",
+     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32004R0261"
+    },
+    {
+     "title": "EU Regulation 1107/2006, Article 7 – Right to assistance at airports",
+     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32006R1107"
+    },
+    {
+     "title": "EU Regulation 261/2004, Article 11 – Persons with reduced mobility",
+     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32004R0261"
+    }
+   ]
+  }
+ },
+ "chat:05b11e7b2c6f3d68773606e3": {
+  "label": "chat: Де поїсти біля мого гейта?",
+  "value": {
+   "actions": [
+    {
+     "place_ids": [
+      "budapest_bakery_souvenir",
+      "fresh_corner",
+      "neo_kiosk_t2b",
+      "neo_kiosk_t2a",
+      "franks_deli",
+      "street_food_bud"
+     ],
+     "type": "show_places"
+    },
+    {
+     "to_place_id": "budapest_bakery_souvenir",
+     "type": "show_route"
+    }
+   ],
+   "answer": "Біля вашого гейта A12 (Термінал 2A) зараз відкрито: Budapest Bakery Souvenir (04:30–20:30), NE’O Kiosk T2A (04:00–20:30) та Frank’s Deli у SkyCourt (до 21:00). Я показав безбар’єрний маршрут (з ліфтом) до Budapest Bakery Souvenir на вашій мапі. Безкоштовна допомога PRM доступна на пунктах виклику.",
+   "confidence": "medium",
+   "sources": [
+    {
+     "title": "Budapest Airport – Budapest Bakery Souvenir",
+     "url": "https://www.bud.hu/en/shopping-services/at-the-airport/restaurants/budapest-bakery-souvenir-2.html"
+    },
+    {
+     "title": "Budapest Airport – NE’O Kiosk - T2A",
+     "url": "https://www.bud.hu/en/shopping-services/at-the-airport/restaurants/neo-kiosk-t2a.html"
+    },
+    {
+     "title": "Budapest Airport – Frank’s Deli",
+     "url": "https://www.bud.hu/en/shopping-services/at-the-airport/restaurants/franks-deli.html"
+    }
+   ]
+  }
+ },
+ "chat:548497d6a02609346aea1363": {
+  "label": "chat: My new flight is tomorrow. Are there hotels near the airport?",
+  "value": {
+   "actions": [
+    {
+     "to_place_id": "info_skycourt",
+     "type": "show_route"
+    }
+   ],
+   "answer": "Yes, hotels are near BUD: ibis Styles Budapest Airport (0.9 km, 3*), TRIBE Budapest Airport (0.9 km, 4*), Sarokház Panzió (2.1 km), Hotel Ferihegy (2.3 km), Airport Hotel Budapest (2.7 km). Since your flight was cancelled, the airline should arrange and pay for your hotel and transport — ask at the info counter in the SkyCourt (step-free route shown on your map).",
+   "confidence": "medium",
+   "sources": [
+    {
+     "title": "Hotel: ibis Styles - Budapest Airport Hotel",
+     "url": "https://all.accor.com/hotel/B0I7/index.en.shtml"
+    },
+    {
+     "title": "Hotel: TRIBE Budapest Airport Hotel",
+     "url": "https://all.accor.com/hotel/B925/index.en.shtml"
+    },
+    {
+     "title": "Hotel: Sarokház Panzió",
+     "url": "https://www.sarokhazpanzio.hu/"
+    },
+    {
+     "title": "Hotel: Hotel Ferihegy",
+     "url": "https://www.hotelferihegy.hu/"
+    },
+    {
+     "title": "Hotel: Airport Hotel Budapest",
+     "url": "https://www.airporthotel.hu"
+    }
+   ]
+  }
+ },
+ "chat:a49bd37d04ce7292792b0b4e": {
+  "label": "chat: What is the status of my flight and when does boarding start?",
+  "value": {
+   "actions": [
+    {
+     "screen": "flight",
+     "type": "open_screen"
+    }
+   ],
+   "answer": "Your flight W62269 BUD → LTN shows status: scheduled, gate A12, terminal 2A. Boarding was set to start at 15:40 and scheduled departure is 16:20 — both times have already passed, so please check the airport screens or gate info for the latest update. As a wheelchair user, free PRM assistance is available at call points if needed.",
+   "confidence": "medium",
+   "sources": [
+    {
+     "title": "Flight status W62269 (mock, updated 2026-11-28T16:50:59+01:00)",
+     "url": null
+    }
+   ]
+  }
+ },
+ "chat:a6c964f510819a581ad5e9c6": {
+  "label": "chat: Who will win the Champions League this year?",
+  "value": {
+   "actions": [
+    {
+     "to_place_id": "info_skycourt",
+     "type": "show_route"
+    }
+   ],
+   "answer": "That's outside what I can help with — I only have airport, flight and passenger-rights information, and I can't predict sports results. If you need anything for your trip (flight, luggage, assistance), just ask.",
+   "confidence": "low",
+   "sources": []
+  }
+ },
+ "chat:ba086bba780719ab28eea9bc": {
+  "label": "chat: How much liquid can I take?",
+  "value": {
+   "actions": [],
+   "answer": "Max 100 ml per container, all fitting in a 1-litre resealable clear plastic bag (free at the liquid prep counters before security). Show the bag separately at screening. Liquids bought after security (duty free, transit area) have no limit.",
+   "confidence": "high",
+   "sources": [
+    {
+     "title": "Budapest Airport – Security screening",
+     "url": "https://www.bud.hu/en/flight-and-travel-information/travel/security-screening"
+    },
+    {
+     "title": "Budapest Airport – Security screening – What quantity of liquids may I purchase in the transit area before boarding?",
+     "url": "https://www.bud.hu/en/flight-and-travel-information/travel/security-screening"
+    }
+   ]
+  }
+ },
+ "chat:c17313203061f9cf7e47d9e2": {
+  "label": "chat: Where can I eat near my gate?",
+  "value": {
+   "actions": [
+    {
+     "screen": "flight",
+     "type": "open_screen"
+    },
+    {
+     "place_ids": [
+      "budapest_bakery_souvenir",
+      "fresh_corner",
+      "neo_kiosk_t2b",
+      "neo_kiosk_t2a",
+      "franks_deli",
+      "street_food_bud"
+     ],
+     "type": "show_places"
+    },
+    {
+     "to_place_id": "budapest_bakery_souvenir",
+     "type": "show_route"
+    }
+   ],
+   "answer": "Near your gate A12 (Terminal 2A), Budapest Bakery Souvenir is open now (04:30-20:30). Also nearby: NE'O Kiosk T2A (open until 20:30) and Frank's Deli in SkyCourt (until 21:00). I've shown a step-free route to Budapest Bakery Souvenir on your map. Free PRM assistance is available at call points if needed.",
+   "confidence": "medium",
+   "sources": [
+    {
+     "title": "Flight status W62269 (mock, updated 2026-11-28T16:50:59+01:00)",
+     "url": null
+    },
+    {
+     "title": "Budapest Airport – Budapest Bakery Souvenir",
+     "url": "https://www.bud.hu/en/shopping-services/at-the-airport/restaurants/budapest-bakery-souvenir-2.html"
+    },
+    {
+     "title": "Budapest Airport – NE’O Kiosk - T2A",
+     "url": "https://www.bud.hu/en/shopping-services/at-the-airport/restaurants/neo-kiosk-t2a.html"
+    },
+    {
+     "title": "Budapest Airport – Frank’s Deli",
+     "url": "https://www.bud.hu/en/shopping-services/at-the-airport/restaurants/franks-deli.html"
+    }
+   ]
+  }
+ },
+ "chat:c8be5487fc85d8e840c5d569": {
+  "label": "chat: Where can I leave my luggage?",
+  "value": {
+   "actions": [
+    {
+     "place_ids": [
+      "luggage_storage"
+     ],
+     "type": "show_places"
+    },
+    {
+     "to_place_id": "luggage_storage",
+     "type": "show_route"
+    }
+   ],
+   "answer": "Baggage storage (Excess Baggage Company) is open now, 06:00–22:00, at Terminal 2B departure level near the baggage wrapping unit. Step-free route via lifts is shown on your map.",
+   "confidence": "medium",
+   "sources": [
+    {
+     "title": "Budapest Airport – Baggage storage (Excess Baggage Company)",
+     "url": "https://www.bud.hu/en/practical-experience/useful-tips/services-facilities/facilities"
+    }
+   ]
+  }
+ },
+ "chat:ea238e95ac739f1386da56b5": {
+  "label": "chat: Is there a pharmacy and when is it open?",
+  "value": {
+   "actions": [
+    {
+     "to_place_id": "info_skycourt",
+     "type": "show_route"
+    }
+   ],
+   "answer": "I couldn't find a pharmacy in the airport's current data, so I'm not sure one exists here. For medication help, the medical emergency service is AMS Ambulance, +36 1 296 6399 (emergencies only). Please ask at the information counter in the SkyCourt — I've shown a step-free route there on your map.",
+   "confidence": "low",
+   "sources": [
+    {
+     "title": "Budapest Airport – Contact – Medical service - Emergency service",
+     "url": "https://www.bud.hu/en/practical-experience/useful-tips/contacts"
+    }
+   ]
+  }
+ },
+ "chat:f1edf7c39b5bc2ea75e4fe34": {
+  "label": "chat: Can I trust this?",
+  "value": {
+   "actions": [
+    {
+     "to_place_id": "info_skycourt",
+     "type": "show_route"
+    }
+   ],
+   "answer": "Yes, mostly. My answers come only from official sources: bud.hu (airport services, PRM assistance), EU Regulation 261/2004 (compensation/care — amounts calculated by code, not AI), EU Regulation 1107/2006 (wheelchair assistance), and Your Europe. Flight status is demo data, so confirm your new flight on airport screens. Opening hours may change — check at the info counter in the SkyCourt.",
+   "confidence": "high",
+   "sources": [
+    {
+     "title": "Budapest Airport official website (bud.hu)",
+     "url": "https://www.bud.hu/en"
+    },
+    {
+     "title": "EU Regulation 261/2004 (EUR-Lex)",
+     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32004R0261"
+    },
+    {
+     "title": "EU Regulation 1107/2006 (EUR-Lex)",
+     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32006R1107"
+    },
+    {
+     "title": "Your Europe – Air passenger rights (European Commission)",
+     "url": "https://europa.eu/youreurope/citizens/travel/passenger-rights/air/index_en.htm"
+    }
+   ]
+  }
+ },
+ "complaint:2572467b621a5c8f7045fd04": {
+  "label": "complaint letter (placeholders)",
+  "value": [
+   "EU261 claim – flight W62269 on 28 November 2026 (BUD–LTN), booking {{PNR}}",
+   "Dear Wizz Air Customer Relations,\n\nI am writing about flight W62269 from Budapest Liszt Ferenc International Airport (BUD) to London Luton Airport (LTN) on 28 November 2026, booking reference {{PNR}}.\n\nFlight W62269 scheduled for 28 November 2026 was cancelled. The cancellation was announced at the gate shortly before departure. I am a wheelchair user and require assistance.\n\nUnder Articles 5(1) and 7 of Regulation (EC) No 261/2004, passengers whose flight is cancelled are entitled to compensation unless they were informed at least two weeks before departure, and to care under Article 9 and a refund or re-routing under Article 8.\n\nI therefore request:\n1. Compensation of {{AMOUNT}} under Article 7(1)(a) of the Regulation (flight distance approximately 1,492 km).\n2. Reimbursement of the reasonable expenses I incurred for meals, accommodation and transport that were not provided by the airline (Article 9); receipts are attached.\n3. If not already provided, a full refund of the ticket within seven days or re-routing, as I choose (Article 8).\n\nThe airline is released from paying compensation only if it can prove that the disruption was caused by extraordinary circumstances which could not have been avoided even if all reasonable measures had been taken (Article 5(3)). If you rely on such circumstances, please state them specifically.\n\nPlease reply within 14 days and transfer the amount to the bank account below.\n\nYours faithfully,\n{{PASSENGER_NAME}}\n[Your e-mail / phone]\n[IBAN / bank account]",
+   "Ваш лист готовий. Надішліть його через офіційну форму претензій авіакомпанії (https://wizzair.com/en-gb/help-centre/my-wizz-account/claims-and-compensation), додайте посадковий талон і квитанції на харчування, готель чи транспорт, а також заповніть свої контактні та банківські дані. Якщо авіакомпанія відхилить претензію або не відповість протягом приблизно 6–8 тижнів, ви можете поскаржитися до національного органу з контролю в країні, де стався інцидент (див. Your Europe: https://europa.eu/youreurope/citizens/travel/passenger-rights/air/index_en.htm)."
+  ]
+ },
+ "locate:1103dfaceddec82dbfede36d": {
+  "label": "locate: A3 | A4",
+  "value": [
+   "A3",
+   "A4"
+  ]
+ },
+ "locate:15269ad6e2bd69140d04ed85": {
+  "label": "locate: FREYWILLE | A1-A19 | B1-B19 | Beszállás | Boarding | Beszállás | Boarding | Pogg",
+  "value": [
+   "FREYWILLE",
+   "A1-A19",
+   "B1-B19",
+   "Beszállás",
+   "Boarding",
+   "Beszállás",
+   "Boarding",
+   "Poggyászkiadás",
+   "Baggage reclaim"
+  ]
+ },
+ "rights_tr:8dbc3cfe5056edae6048941a": {
+  "label": "rights translation (uk)",
+  "value": "{\"summary\": \"Ваш рейс W62269 скасовано. Ви можете мати право на компенсацію €250 (близько 1 492 км, EU261 Art. 7), якщо скасування не було спричинене надзвичайними обставинами. Авіакомпанія зобов'язана запропонувати вам повернення коштів або перенаправлення, а також безкоштовне харчування та напої під час очікування.\", \"care\": [\"Виберіть між повним поверненням коштів протягом 7 днів, перенаправленням найближчим можливим часом або перенаправленням пізніше у зручний для вас час (Art. 8(1)).\", \"Безкоштовне харчування та напої в розумному співвідношенні з часом очікування (Art. 9(1)(a)).\", \"Два безкоштовні телефонні дзвінки або електронні листи (Art. 9(2)).\", \"Якщо новий рейс — наступного дня або пізніше: безкоштовний готель і транспорт між аеропортом і готелем (Art. 5(1)(b), Art. 9(1)(b)-(c)).\", \"Безкоштовна допомога в аеропорту для осіб з обмеженою мобільністю — скористайтеся пунктом виклику PRM або зверніться до персоналу (EU 1107/2006 Art. 7); ви маєте пріоритет у наданні допомоги (EU261 Art. 9(3), Art. 11).\"], \"conditions\": [\"Компенсація €250 застосовується до цієї відстані (близько 1 492 км) згідно з Art. 7(1).\", \"Авіакомпанія може зменшити її вдвічі (до €125), якщо запропонує перенаправлення, яке прибуває не пізніше ніж на 2 години пізніше вашого початкового часу прибуття (Art. 7(2)).\", \"Компенсація належить лише якщо вас повідомили про скасування менш ніж за 14 днів до вильоту; при повідомленні за 7–14 днів або менш ніж за 7 днів вона може бути виключена, якщо вам запропонували близький альтернативний рейс (Art. 5(1)(c)).\", \"Компенсація не належить, якщо авіакомпанія доведе наявність надзвичайних обставин, наприклад погану погоду або страйк диспетчерів повітряного руху (Art. 5(3)). Ваше право на допомогу зберігається в будь-якому разі.\"]}"
+ }
+}

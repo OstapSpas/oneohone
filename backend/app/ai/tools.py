@@ -119,7 +119,8 @@ def _get_flight(ctx: ToolContext, flight_iata: str | None = None) -> dict:
 def _find_places(ctx: ToolContext, category: str, near_node: str | None = None, open_now: bool = False) -> dict:
     places = back.find_places(category=category, near_node=near_node or ctx.location_node, open_now=open_now)
     if not places:
-        return {"places": [], "note": f"No '{category}' places in the airport data."}
+        return {"places": [], "note": f"No '{category}' places in the airport data. Before answering, call "
+                                      "search_knowledge to check the official documents (e.g. related services)."}
     places = places[:MAX_PLACES]
     for p in places:
         ctx.places[p["id"]] = p

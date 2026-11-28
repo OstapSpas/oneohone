@@ -11,8 +11,8 @@ import logging
 import re
 
 from app.ai import backend_bridge as back
-from app.ai import llm
-from app.ai.prompts import FRIENDLY_ERROR, REFORMAT_PROMPT, build_system_prompt
+from app.ai import cache, llm
+from app.ai.prompts import FRIENDLY_ERROR, NUDGE_TOOLS, REFORMAT_PROMPT, build_system_prompt
 from app.ai.tools import TOOL_SPECS, ToolContext, run_tool
 from app.models.schemas import ChatRequest, ChatResponse, Source
 
@@ -49,6 +49,7 @@ def _assistant_msg(msg) -> dict:
 
 
 def _run_loop(messages: list[dict], ctx: ToolContext) -> dict:
+    nudged = False
     for _ in range(MAX_TOOL_ROUNDS):
         msg = llm.chat(messages, tools=TOOL_SPECS, max_tokens=4096)
         if msg.tool_calls:
@@ -58,6 +59,11 @@ def _run_loop(messages: list[dict], ctx: ToolContext) -> dict:
                                  "content": run_tool(ctx, tc.function.name, tc.function.arguments)})
             continue
         final = _parse_final(msg.content)
+        if final and not ctx.calls and not nudged:
+            # answered from memory / chat history: ask once to fetch real sources
+            nudged = True
+            messages += [{"role": "assistant", "content": msg.content}, {"role": "user", "content": NUDGE_TOOLS}]
+            continue
         if final:
             return final
         if msg.content:  # plain text answer: keep it, ask for the JSON wrapper
@@ -103,7 +109,27 @@ def _error_response(lang: str) -> ChatResponse:
                         actions=[{"type": "show_route", "to_place_id": INFO_PLACE_ID}])
 
 
+def _live_flight(req: ChatRequest) -> dict | None:
+    code = (req.flight.flight_iata if req.flight else None) or (req.ticket.flight_iata if req.ticket else None)
+    if not code:
+        return None
+    try:
+        return back.get_flight(code)
+    except Exception:  # noqa: BLE001 — cache key only; never fail the chat because of it
+        return None
+
+
 def answer(req: ChatRequest) -> ChatResponse:
+    key = cache.chat_key(req, _live_flight(req))
+    if (hit := cache.get(key)) is not None:
+        return ChatResponse(**hit)
+    resp = _answer(req)
+    if resp.answer not in FRIENDLY_ERROR.values():  # never cache an outage message
+        cache.put(key, resp.model_dump(), label=f"chat: {req.message[:80]}")
+    return resp
+
+
+def _answer(req: ChatRequest) -> ChatResponse:
     ctx = ToolContext(
         ticket=_plain(req.ticket), flight=_plain(req.flight), location_node=req.location_node,
         needs=list(req.needs), lang=req.lang,

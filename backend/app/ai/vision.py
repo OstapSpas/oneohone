@@ -24,7 +24,9 @@ from pathlib import Path
 
 from rapidfuzz import fuzz
 
-from app.ai import llm
+import hashlib
+
+from app.ai import cache, llm
 from app.models.schemas import LocateResponse
 
 log = logging.getLogger(__name__)
@@ -177,11 +179,15 @@ def match(texts: list[str]) -> Match:
 
 
 def locate(image: bytes, mime: str = "image/jpeg") -> LocateResponse:
-    try:
-        texts = read_texts(image, mime)
-    except llm.LLMUnavailable as e:
-        log.warning("vision unavailable: %s", e)
-        return LocateResponse(node_id=None, read_text="", confidence="low")
+    key = cache.make_key("locate", hashlib.sha256(image).hexdigest())
+    texts = cache.get(key)          # cache what was READ; matching always reruns on the current signs.json
+    if texts is None:
+        try:
+            texts = read_texts(image, mime)
+        except llm.LLMUnavailable as e:
+            log.warning("vision unavailable: %s", e)
+            return LocateResponse(node_id=None, read_text="", confidence="low")
+        cache.put(key, texts, label=f"locate: {' | '.join(texts)[:80]}")
     m = match(texts)
     log.info("locate: %s -> %s (%s)", texts, m.sign.node_id if m.sign else None, m.reason)
     return LocateResponse(
