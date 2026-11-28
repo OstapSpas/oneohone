@@ -16,7 +16,7 @@ from fastapi.responses import JSONResponse
 
 from app import config
 from app.models.schemas import Health
-from app.routers import ai, demo, flight, hotels, places, route, ticket, transit
+from app.routers import ai, demo, flight, hotels, places, push, route, ticket, transit
 from app.services import data, flights
 
 logging.basicConfig(
@@ -65,6 +65,7 @@ app.include_router(places.router)
 app.include_router(route.router)
 app.include_router(hotels.router)
 app.include_router(transit.router)
+app.include_router(push.router)
 
 # --- AI module (routers/ai.py має шляхи без префікса: /chat /locate /rights /complaint) ---
 app.include_router(ai.router, prefix="/api")

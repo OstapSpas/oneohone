@@ -72,6 +72,10 @@ class Place(BaseModel):
     accessible: Optional[bool] = None
     source: str = "manual"
     description: Optional[str] = None
+    # реальні геокоординати з OSM (якщо є) — для зовнішніх карт і перевірки розмітки
+    lat: Optional[float] = None
+    lon: Optional[float] = None
+    osm_id: Optional[int] = None
 
 
 class PathPoint(BaseModel):
@@ -210,3 +214,24 @@ class ComplaintResponse(BaseModel):
     subject: str
     body: str
     to_email: Optional[str] = None
+
+
+# --- F12 (бонус) Push-сповіщення ---------------------------------------
+
+class PushRegisterRequest(BaseModel):
+    """`POST /api/push/register` — Expo push token + рейс для відстеження."""
+
+    expo_push_token: str
+    flight_iata: str
+
+
+class PushRegisterResponse(BaseModel):
+    registered: bool
+    flight_iata: str
+    watchers: int
+
+
+class PushSendResult(BaseModel):
+    sent: int = 0
+    failed: int = 0
+    tickets: list[dict] = []

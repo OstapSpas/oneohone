@@ -111,3 +111,24 @@ def test_bud_is_schengen() -> None:
 def test_hotels_sorted_by_distance() -> None:
     hotels = sorted(data.hotels(), key=lambda h: h.get("distance_km", 9e9))
     assert hotels[0]["distance_km"] <= hotels[-1]["distance_km"]
+
+
+# --- Геокоординати, збагачені з OSM ------------------------------------
+def test_places_with_geocoords_are_inside_budapest_airport() -> None:
+    """Місця, збагачені з OSM, мають реальні координати в межах аеропорту."""
+    enriched = [p for p in data.places() if p.get("lat") is not None]
+    assert enriched, "жодне місце не має координат — запустіть tools/enrich_places"
+
+    for place in enriched:
+        assert 47.41 <= place["lat"] <= 47.46, f"{place['id']}: lat {place['lat']} поза BUD"
+        assert 19.23 <= place["lon"] <= 19.29, f"{place['id']}: lon {place['lon']} поза BUD"
+        assert place.get("osm_id"), f"{place['id']}: lat/lon без osm_id"
+        assert place["source"] == "OSM/Overpass"
+
+
+def test_gates_have_real_coordinates() -> None:
+    """Гейти — найважливіші точки навігації, тому всі мають бути звірені з OSM."""
+    gates = [p for p in data.places() if p["category"] == "gate"]
+    assert len(gates) >= 7
+    missing = [g["id"] for g in gates if g.get("lat") is None]
+    assert not missing, f"гейти без координат: {missing}"

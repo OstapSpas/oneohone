@@ -246,3 +246,8 @@ def distance_between_nodes(a: str, b: str) -> float | None:
     """Відстань по графу — для сортування `near_node` у /api/places."""
     r = route(a, b, accessible=False)
     return r.distance_m if r else None
+
+
+def route_to(from_ref: str, to_ref: str, accessible: bool = False) -> Route | None:
+    """Alias за контрактом брифу (services.graph.route_to) — для AI-агента."""
+    return route(from_ref, to_ref, accessible=accessible)

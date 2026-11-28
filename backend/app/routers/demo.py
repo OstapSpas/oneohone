@@ -2,20 +2,31 @@
 
 На сцені: `curl -X POST /api/demo/flight -d '{"flight_iata":"W62269","status":"cancelled"}'`
 щоб миттєво показати режим збою.
+
+Якщо на рейс підписані push-токени (F12) — надсилаємо сповіщення.
 """
 from __future__ import annotations
+
+import logging
 
 from fastapi import APIRouter
 
 from app.models.schemas import DemoFlightRequest, FlightStatus
-from app.services import flights
+from app.services import flights, push
 
+log = logging.getLogger("demo")
 router = APIRouter(prefix="/api/demo", tags=["demo"])
 
 
 @router.post("/flight", response_model=FlightStatus)
 async def set_flight_state(req: DemoFlightRequest) -> FlightStatus:
-    return flights.set_demo_flight(req)
+    status = flights.set_demo_flight(req)
+    # пуш не має ламати відповідь, навіть якщо Expo недоступний
+    try:
+        await push.notify_flight(status)
+    except Exception:  # noqa: BLE001
+        log.exception("Не вдалося надіслати push для %s", req.flight_iata)
+    return status
 
 
 @router.delete("/flight", response_model=dict)

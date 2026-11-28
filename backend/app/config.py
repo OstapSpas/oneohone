@@ -15,6 +15,8 @@ load_dotenv(BASE_DIR / ".env")
 # --- рейси ---
 FLIGHT_MODE: str = os.getenv("FLIGHT_MODE", "mock").strip().lower()
 AERODATABOX_KEY: str = os.getenv("AERODATABOX_KEY", "").strip()
+# запасний провайдер (free-тариф лише HTTP -> тільки з бекенду)
+AVIATIONSTACK_KEY: str = os.getenv("AVIATIONSTACK_KEY", "").strip()
 CACHE_TTL_SECONDS: int = int(os.getenv("CACHE_TTL_SECONDS", "420"))
 
 # --- квиток ---

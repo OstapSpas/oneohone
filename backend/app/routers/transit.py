@@ -1,8 +1,8 @@
 """GET /api/transit — F9 (бонус): 100E Airport Express + таксі.
 
-Заглушка: статичні факти про 100E (2 500 HUF, оплата карткою в автобусі,
-~40 хв до центру, цілодобово) і прибуттєві зупинки. Реальний GTFS-розклад —
-коли MVP готовий.
+Розклад беруться з офіційного GTFS BKK (`data/gtfs_100e.json`, генерується
+`python -m app.services.gtfs build`). Якщо файлу немає — деградуємо до
+синтетичного інтервалу 20 хв, щоб демо не ламалось.
 """
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 from fastapi import APIRouter, Query
 
 from app.models.schemas import TransitOption, TransitResponse, TransitStop
-from app.services import geo
+from app.services import geo, gtfs
 
 router = APIRouter(prefix="/api/transit", tags=["transit"])
 
@@ -23,7 +23,8 @@ _STOPS = [
 ]
 
 
-def _next_departures(interval_min: int = 20, count: int = 3) -> list[str]:
+def _synthetic_departures(interval_min: int = 20, count: int = 3) -> list[str]:
+    """Резервний варіант, якщо GTFS-файлу немає."""
     now = datetime.now(geo.BUDAPEST)
     base = now.replace(minute=0, second=0, microsecond=0)
     out: list[str] = []
@@ -35,6 +36,14 @@ def _next_departures(interval_min: int = 20, count: int = 3) -> list[str]:
     return out
 
 
+def _next_departures(route: str = "100E", count: int = 3) -> tuple[list[str], bool]:
+    """(список часів, чи з реального GTFS)."""
+    real = gtfs.next_departures(route, count)
+    if real:
+        return real, True
+    return _synthetic_departures(), False
+
+
 @router.get("", response_model=TransitResponse)
 async def transit(
     lat: float = Query(..., ge=-90, le=90),
@@ -44,12 +53,13 @@ async def transit(
         _STOPS,
         key=lambda s: geo.haversine_km(lat, lon, s["lat"], s["lon"]),
     )
+    departures, from_gtfs = _next_departures("100E")
     stop = TransitStop(
         name=nearest["name"],
         lat=nearest["lat"],
         lon=nearest["lon"],
         distance_km=geo.haversine_km(lat, lon, nearest["lat"], nearest["lon"]),
-        next_departures=_next_departures(),
+        next_departures=departures,
     )
 
     bus = TransitOption(
@@ -59,6 +69,7 @@ async def transit(
             "Deák Ferenc tér ↔ Kálvin tér ↔ аеропорт. Курсує цілодобово, ~40 хв до центру. "
             "Ціна 2 500 HUF, оплата банківською картою в автобусі (Budapest Pay&GO). "
             "⚠️ Квиток 100E НЕ діє в автобусі 200E."
+            + ("" if from_gtfs else " (розклад орієнтовний — GTFS ще не завантажено)")
         ),
         price_huf=2500,
         duration_min=40,

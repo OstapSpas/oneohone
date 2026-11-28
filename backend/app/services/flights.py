@@ -100,7 +100,7 @@ def _apply_override(base: FlightStatus, ov: DemoFlightRequest) -> FlightStatus:
 
 
 # --------------------------------------------------------------------------- #
-#  Live (AeroDataBox via RapidAPI)
+#  Live (AeroDataBox via RapidAPI) — основний
 # --------------------------------------------------------------------------- #
 _AERODATABOX_URL = "https://aerodatabox.p.rapidapi.com/flights/number/{flight}"
 
@@ -201,6 +201,89 @@ async def _fetch_live(flight_iata: str, dep_date: str | None) -> FlightStatus | 
 
 
 # --------------------------------------------------------------------------- #
+#  Live — запасний провайдер AviationStack (free-тариф лише HTTP, тільки бекенд)
+# --------------------------------------------------------------------------- #
+_AVIATIONSTACK_URL = "http://api.aviationstack.com/v1/flights"
+
+
+async def _fetch_aviationstack(flight_iata: str, dep_date: str | None) -> FlightStatus | None:
+    """Резервне джерело, якщо AeroDataBox не дав результату. None — не вдалось."""
+    if not config.AVIATIONSTACK_KEY:
+        return None
+
+    carrier = flight_iata[:2]
+    number = flight_iata[2:]
+    if not carrier or not number:
+        return None
+
+    params = {
+        "access_key": config.AVIATIONSTACK_KEY,
+        "airline_iata": carrier,
+        "flight_number": number,
+        "limit": 1,
+    }
+    if dep_date:
+        params["flight_date"] = dep_date
+
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as client:
+            resp = await client.get(_AVIATIONSTACK_URL, params=params)
+            if resp.status_code != 200:
+                log.warning("AviationStack %s -> HTTP %s", flight_iata, resp.status_code)
+                return None
+            payload = resp.json()
+    except (httpx.HTTPError, ValueError) as exc:
+        log.warning("AviationStack %s error: %s", flight_iata, exc)
+        return None
+
+    rows = (payload or {}).get("data") or []
+    if not rows:
+        return None
+
+    row = rows[0]
+    dep = row.get("departure") or {}
+    sched_raw = dep.get("scheduled") or ""
+    if not sched_raw:
+        return None
+    try:
+        sched = datetime.fromisoformat(sched_raw.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+    delay = dep.get("delay")
+    if delay is None:
+        delay = 0
+
+    status_raw = str(row.get("flight_status") or "scheduled").strip().lower()
+    status = _STATUS_MAP.get(status_raw, "scheduled")
+
+    frm = (dep.get("airport") or {}).get("iata") or "BUD"
+    to = ((row.get("arrival") or {}).get("airport") or {}).get("iata") or ""
+
+    est_raw = dep.get("estimated") or dep.get("actual")
+    estimated = iso(sched + timedelta(minutes=int(delay or 0)))
+    if est_raw:
+        try:
+            estimated = iso(datetime.fromisoformat(est_raw.replace("Z", "+00:00")))
+        except ValueError:
+            pass
+
+    return FlightStatus(
+        flight_iata=row.get("flight", {}).get("iata") or flight_iata,
+        status=status,
+        scheduled_dep=iso(sched),
+        estimated_dep=estimated,
+        delay_min=int(delay or 0),
+        gate=dep.get("gate") or None,
+        terminal=dep.get("terminal") or None,
+        boarding_start=iso(datetime.fromisoformat(estimated) - timedelta(minutes=35)),
+        distance_km=airport_distance_km(frm, to),
+        source="AviationStack",
+        updated_at=now_iso(),
+    )
+
+
+# --------------------------------------------------------------------------- #
 #  Публічний API
 # --------------------------------------------------------------------------- #
 async def get_flight(flight_iata: str, dep_date: str | None = None) -> FlightStatus:
@@ -216,6 +299,8 @@ async def get_flight(flight_iata: str, dep_date: str | None = None) -> FlightSta
     result: FlightStatus | None = None
     if config.FLIGHT_MODE == "live":
         result = await _fetch_live(flight_iata, dep_date)
+        if result is None:
+            result = await _fetch_aviationstack(flight_iata, dep_date)
 
     if result is None:
         result = _mock_base(flight_iata, dep_date)
