@@ -205,3 +205,19 @@ def test_broken_provider_falls_back_to_mock(monkeypatch) -> None:
     monkeypatch.setattr(flights, "_fetch_aviationstack", broken)
     status = asyncio.run(flights.get_flight("W62269"))
     assert status.source == "mock"
+
+
+def test_aerodatabox_real_shape() -> None:
+    """AeroDataBox: flight status on the top level, no delay field, number with a space."""
+    item = {
+        "number": "W6 2251", "status": "Arrived",
+        "departure": {"airport": {"iata": "BUD"}, "scheduledTime": {"local": "2026-11-28 06:30+01:00"},
+                      "revisedTime": {"local": "2026-11-28 06:34+01:00"}, "terminal": "2B", "gate": "A18"},
+        "arrival": {"airport": {"iata": "CPH"}},
+    }
+    status = flights._parse_aerodatabox(item, "W62251")
+    assert status.flight_iata == "W62251"
+    assert status.status == "departed"
+    assert (status.origin, status.destination, status.gate) == ("BUD", "CPH", "A18")
+    assert status.delay_min == 4
+    assert status.estimated_dep == "2026-11-28T06:34+01:00"

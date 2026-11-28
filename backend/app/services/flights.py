@@ -189,7 +189,9 @@ _STATUS_MAP = {
     "gateclosed": "boarding",
     "expected": "scheduled",
     "arrived": "departed",
+    "approaching": "departed",
     "landed": "departed",
+    "canceleduncertain": "cancelled",
     "active": "departed",
     "diverted": "delayed",
     "unknown": "scheduled",
@@ -206,25 +208,25 @@ def _parse_aerodatabox(item: dict, flight_iata: str) -> FlightStatus | None:
     except ValueError:
         return None
 
-    delay = dep.get("delay")
-    if delay is None:
-        delay = (dep.get("scheduledTimeUtc") and 0) or 0
-
-    status_raw = str(dep.get("status") or "scheduled").strip().lower()
+    # статус рейсу AeroDataBox віддає на верхньому рівні ("Arrived", "Boarding"…)
+    status_raw = str(item.get("status") or dep.get("status") or "scheduled").strip().lower()
     status = _STATUS_MAP.get(status_raw, "scheduled")
 
     gate = dep.get("gate") or None
     terminal = dep.get("terminal") or None
 
+    # поля delay немає — затримка = revisedTime - scheduledTime
+    revised = None
     est_raw = (dep.get("revisedTime") or {}).get("local")
-    estimated = None
     if est_raw:
         try:
-            estimated = iso(datetime.fromisoformat(est_raw))
+            revised = datetime.fromisoformat(est_raw)
         except ValueError:
-            estimated = None
-    if not estimated:
-        estimated = iso(sched + timedelta(minutes=int(delay or 0)))
+            revised = None
+    delay = dep.get("delay")
+    if delay is None:
+        delay = max(0, round((revised - sched).total_seconds() / 60)) if revised else 0
+    estimated = iso(revised) if revised else iso(sched + timedelta(minutes=int(delay or 0)))
 
     boarding = iso(datetime.fromisoformat(estimated) - timedelta(minutes=35))
 
