@@ -12,7 +12,7 @@ const markdownStyles = {
   body: { color: colors.ink, fontSize: 17, lineHeight: 25 },
   paragraph: { marginTop: 0, marginBottom: 0 },
   strong: { fontWeight: "700" as const },
-  link: { color: colors.primary },
+  link: { color: colors.blue },
 };
 
 function runAction(action: Action) {
@@ -63,7 +63,7 @@ interface ChatBubbleProps {
 export function ChatBubble({ message }: ChatBubbleProps) {
   if (message.role === "user") {
     return (
-      <View className="max-w-[85%] self-end rounded-3xl rounded-br-md bg-primary px-4 py-3">
+      <View className="max-w-[85%] self-end rounded-3xl rounded-br-md bg-blue px-4 py-3">
         <Text className="text-lg text-white">{message.content}</Text>
       </View>
     );
@@ -73,7 +73,7 @@ export function ChatBubble({ message }: ChatBubbleProps) {
   const actions = message.actions ?? [];
 
   return (
-    <View className="max-w-[94%] gap-3 self-start rounded-3xl rounded-bl-md bg-bg p-4 shadow-sm">
+    <View className="max-w-[94%] gap-3 self-start rounded-3xl rounded-bl-md bg-card p-4 shadow-sm">
       <Markdown style={markdownStyles}>{message.content}</Markdown>
       {sources.length > 0 ? (
         <View className="flex-row flex-wrap gap-2">
@@ -92,7 +92,7 @@ export function ChatBubble({ message }: ChatBubbleProps) {
 
 export function TypingBubble() {
   return (
-    <View className="self-start rounded-3xl rounded-bl-md bg-bg px-4 py-3 shadow-sm">
+    <View className="self-start rounded-3xl rounded-bl-md bg-card px-4 py-3 shadow-sm">
       <Text className="text-lg text-muted">Thinking…</Text>
     </View>
   );

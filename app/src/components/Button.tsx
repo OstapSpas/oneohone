@@ -14,11 +14,11 @@ interface ButtonProps {
 }
 
 const CONTAINER_CLASSES: Record<ButtonVariant, string> = {
-  primary: "bg-primary active:bg-primary-pressed",
-  secondary: "bg-bg border border-border active:bg-surface",
+  primary: "bg-blue active:bg-blue-dark",
+  secondary: "bg-card border border-line active:bg-bg",
   dark: "bg-ink active:opacity-90",
-  danger: "bg-danger active:opacity-90",
-  soft: "bg-primary-soft active:opacity-80",
+  danger: "bg-red active:opacity-90",
+  soft: "bg-blue-soft active:opacity-80",
 };
 
 const TEXT_CLASSES: Record<ButtonVariant, string> = {
@@ -26,7 +26,7 @@ const TEXT_CLASSES: Record<ButtonVariant, string> = {
   secondary: "text-ink",
   dark: "text-white",
   danger: "text-white",
-  soft: "text-primary",
+  soft: "text-blue",
 };
 
 function iconColorFor(variant: ButtonVariant) {
@@ -34,7 +34,7 @@ function iconColorFor(variant: ButtonVariant) {
     return "ink" as const;
   }
   if (variant === "soft") {
-    return "primary" as const;
+    return "blue" as const;
   }
   return "white" as const;
 }

@@ -22,7 +22,7 @@ interface SectionProps {
 
 function Section({ number, title, children }: SectionProps) {
   return (
-    <View className="gap-3 rounded-card bg-bg p-5">
+    <View className="gap-3 rounded-card bg-card p-5">
       <Text className="text-sm font-semibold uppercase tracking-wider text-muted">
         {number} · {title}
       </Text>
@@ -77,7 +77,7 @@ function CareGrid({ items }: { items: string[] }) {
   return (
     <View className="flex-row flex-wrap gap-2">
       {items.map((item) => (
-        <View key={item} className="w-[48%] rounded-xl bg-surface p-3">
+        <View key={item} className="w-[48%] rounded-xl bg-bg p-3">
           <Text className="text-base text-ink">{item}</Text>
         </View>
       ))}
@@ -104,10 +104,10 @@ function RightsSection({ rights, loading, flight }: RightsSectionProps) {
   return (
     <View className="gap-4">
       {rights.compensation_eur ? (
-        <View className="rounded-2xl bg-primary-soft p-4">
-          <Text className="text-base text-primary">You may be entitled to compensation</Text>
-          <Text className="text-4xl font-bold text-primary">up to €{rights.compensation_eur}</Text>
-          <Text className="text-sm text-primary">EU 261/2004, Art. 7{distance}</Text>
+        <View className="rounded-2xl bg-blue-soft p-4">
+          <Text className="text-base text-blue">You may be entitled to compensation</Text>
+          <Text className="text-4xl font-bold text-blue">up to €{rights.compensation_eur}</Text>
+          <Text className="text-sm text-blue">EU 261/2004, Art. 7{distance}</Text>
         </View>
       ) : (
         <Text className="text-base text-ink">{rights.summary}</Text>
@@ -127,9 +127,9 @@ function RightsSection({ rights, loading, flight }: RightsSectionProps) {
         </Text>
       ) : null}
 
-      <View className="flex-row gap-3 rounded-2xl bg-warning-soft p-4">
-        <Icon name="info" color="warning" size={20} />
-        <Text className="flex-1 text-base text-warning">
+      <View className="flex-row gap-3 rounded-2xl bg-orange-soft p-4">
+        <Icon name="info" color="orange" size={20} />
+        <Text className="flex-1 text-base text-orange">
           If the cause was extraordinary circumstances (weather, air traffic control strikes), there may be no
           compensation. Your right to care stays.
         </Text>
@@ -157,8 +157,8 @@ function HelpSection({ hasNeeds }: { hasNeeds: boolean }) {
   return (
     <View className="gap-4">
       <View className="flex-row items-center gap-4">
-        <View className="h-12 w-12 items-center justify-center rounded-xl bg-primary-soft">
-          <Icon name={icon} color="primary" />
+        <View className="h-12 w-12 items-center justify-center rounded-xl bg-blue-soft">
+          <Icon name={icon} color="blue" />
         </View>
         <View className="flex-1">
           <Text className="text-lg font-semibold text-ink">{title}</Text>
@@ -181,7 +181,7 @@ function HotelRow({ hotel }: { hotel: Hotel }) {
     }
   }
   return (
-    <Pressable onPress={openHotel} className="flex-row items-center justify-between border-b border-border py-3">
+    <Pressable onPress={openHotel} className="flex-row items-center justify-between border-b border-line py-3">
       <Text className="flex-1 text-base font-semibold text-ink">{hotel.name}</Text>
       <Text className="text-base text-muted">{hotel.distance_km.toFixed(1)} km</Text>
     </Pressable>
@@ -229,8 +229,8 @@ export default function DisruptionScreen() {
   const disrupted = isDisrupted(flight);
 
   return (
-    <View className="flex-1 bg-surface">
-      <View className="bg-danger px-5 pb-5" style={{ paddingTop: insets.top + 8 }}>
+    <View className="flex-1 bg-bg">
+      <View className="bg-red px-5 pb-5" style={{ paddingTop: insets.top + 8 }}>
         <Pressable onPress={() => router.back()} className="-ml-2 h-11 w-11 items-center justify-center" accessibilityLabel="Back">
           <Icon name="back" color="white" />
         </Pressable>

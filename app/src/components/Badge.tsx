@@ -9,26 +9,26 @@ interface BadgeProps {
 }
 
 const BOX_CLASSES: Record<BadgeTone, string> = {
-  success: "bg-success-soft",
-  danger: "bg-danger-soft",
-  warning: "bg-warning-soft",
-  primary: "bg-primary-soft",
-  neutral: "bg-surface",
+  success: "bg-green-soft",
+  danger: "bg-red-soft",
+  warning: "bg-orange-soft",
+  primary: "bg-blue-soft",
+  neutral: "bg-bg",
 };
 
 const TEXT_CLASSES: Record<BadgeTone, string> = {
-  success: "text-success-text",
-  danger: "text-danger",
-  warning: "text-warning",
-  primary: "text-primary",
+  success: "text-green-dark",
+  danger: "text-red",
+  warning: "text-orange",
+  primary: "text-blue",
   neutral: "text-muted",
 };
 
 const DOT_CLASSES: Record<BadgeTone, string> = {
-  success: "bg-success",
-  danger: "bg-danger",
-  warning: "bg-warning",
-  primary: "bg-primary",
+  success: "bg-green",
+  danger: "bg-red",
+  warning: "bg-orange",
+  primary: "bg-blue",
   neutral: "bg-muted",
 };
 

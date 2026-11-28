@@ -13,7 +13,7 @@ export function ZoneNote({ schengen }: ZoneNoteProps) {
     : "Passport control needed. After security, turn right to Pier B.";
 
   return (
-    <View className="flex-row gap-4 rounded-card bg-bg p-5">
+    <View className="flex-row gap-4 rounded-card bg-card p-5">
       <Badge label={label} tone="primary" />
       <Text className="flex-1 text-base text-ink">{text}</Text>
     </View>

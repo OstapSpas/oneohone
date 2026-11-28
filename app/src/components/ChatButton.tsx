@@ -12,7 +12,7 @@ export function ChatButton() {
     <Pressable
       onPress={() => router.push("/chat")}
       accessibilityLabel="Open AI assistant"
-      className="absolute right-5 h-16 w-16 items-center justify-center rounded-full bg-primary shadow-lg active:bg-primary-pressed"
+      className="absolute right-5 h-16 w-16 items-center justify-center rounded-full bg-blue shadow-lg active:bg-blue-dark"
       style={{ bottom: insets.bottom + TAB_BAR_HEIGHT + 16 }}
     >
       <Icon name="chat" color="white" size={28} />

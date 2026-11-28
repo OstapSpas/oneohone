@@ -13,7 +13,7 @@ export function LanguagePill() {
   }
 
   return (
-    <Pressable onPress={showNextLanguage} className="h-10 items-center justify-center rounded-full border border-border bg-bg px-4">
+    <Pressable onPress={showNextLanguage} className="h-10 items-center justify-center rounded-full border border-line bg-card px-4">
       <Text className="text-base font-semibold text-ink">{lang.toUpperCase()}</Text>
     </Pressable>
   );

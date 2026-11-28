@@ -22,7 +22,7 @@ const NEED_LABELS: Record<Need, string> = {
 function EmptyChat({ onAsk }: { onAsk: (question: string) => void }) {
   return (
     <View className="gap-4">
-      <View className="self-start rounded-3xl rounded-bl-md bg-bg p-4 shadow-sm">
+      <View className="self-start rounded-3xl rounded-bl-md bg-card p-4 shadow-sm">
         <Text className="text-lg text-ink">
           Hi! I know your flight and where you are. Ask me anything about the airport, in any language.
         </Text>
@@ -69,9 +69,9 @@ export default function ChatScreen() {
   }
 
   return (
-    <KeyboardAvoidingView className="flex-1 bg-surface" behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView className="flex-1 bg-bg" behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <DisruptionBanner />
-      <View className="flex-row items-center gap-3 border-b border-border bg-bg px-3 pb-3" style={{ paddingTop: headerTopPadding }}>
+      <View className="flex-row items-center gap-3 border-b border-line bg-card px-3 pb-3" style={{ paddingTop: headerTopPadding }}>
         <Pressable onPress={goBack} className="h-11 w-11 items-center justify-center" accessibilityLabel="Back">
           <Icon name="back" />
         </Pressable>
@@ -97,20 +97,20 @@ export default function ChatScreen() {
         keyboardShouldPersistTaps="handled"
       />
 
-      <View className="flex-row items-center gap-3 border-t border-border bg-bg px-4 pt-3" style={{ paddingBottom: insets.bottom + 12 }}>
+      <View className="flex-row items-center gap-3 border-t border-line bg-card px-4 pt-3" style={{ paddingBottom: insets.bottom + 12 }}>
         <TextInput
           value={text}
           onChangeText={setText}
           placeholder="Ask in any language…"
           returnKeyType="send"
           onSubmitEditing={send}
-          className="h-14 flex-1 rounded-full border border-border bg-surface px-5 text-lg text-ink"
+          className="h-14 flex-1 rounded-full border border-line bg-bg px-5 text-lg text-ink"
         />
         <Pressable
           onPress={send}
           disabled={chatLoading}
           accessibilityLabel="Send"
-          className={`h-14 w-14 items-center justify-center rounded-full bg-primary ${chatLoading ? "opacity-60" : ""}`}
+          className={`h-14 w-14 items-center justify-center rounded-full bg-blue ${chatLoading ? "opacity-60" : ""}`}
         >
           <Icon name="send" color="white" />
         </Pressable>

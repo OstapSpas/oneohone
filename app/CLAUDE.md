@@ -8,7 +8,7 @@ React Native + Expo (Expo Go), TypeScript, Expo Router (screens in `src/app/`), 
 - Simple, junior-readable code: clear names, small components, no clever one-liners.
 - Function components only.
 - All UI text in English.
-- Style only with NativeWind classes and theme colors from `tailwind.config.js` (`bg`, `surface`, `primary`, `danger`, `success-soft`, etc.). No hardcoded hex values in components.
+- Style only with NativeWind classes and colour tokens from `src/colors.js` via `tailwind.config.js` (`bg`, `card`, `ink`, `line`, `blue`, `red-soft`, etc.). No hardcoded hex values in components.
 
 ## Structure
 - `src/app/` — screens and layouts only (Expo Router)

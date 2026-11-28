@@ -53,21 +53,21 @@ export function ConfirmFlightSheet({ ticket, onConfirm, onReject }: ConfirmFligh
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onReject}>
       <Pressable className="flex-1 bg-ink/50" onPress={onReject} />
-      <View className="rounded-t-3xl bg-bg px-5 pt-3" style={{ paddingBottom: insets.bottom + 20 }}>
-        <View className="mb-5 h-1.5 w-10 self-center rounded-full bg-border" />
+      <View className="rounded-t-3xl bg-card px-5 pt-3" style={{ paddingBottom: insets.bottom + 20 }}>
+        <View className="mb-5 h-1.5 w-10 self-center rounded-full bg-line" />
 
         <View className="flex-row items-center gap-3">
-          <View className="h-9 w-9 items-center justify-center rounded-full bg-success-soft">
-            <Icon name="check" color="success" size={18} />
+          <View className="h-9 w-9 items-center justify-center rounded-full bg-green-soft">
+            <Icon name="check" color="green" size={18} />
           </View>
-          <Text className="text-base font-semibold text-success-text">
+          <Text className="text-base font-semibold text-green-dark">
             {hasPassenger ? "Ticket read" : "Flight found"}
           </Text>
         </View>
 
         <Text className="mt-4 text-3xl font-bold text-ink">Is this your flight?</Text>
 
-        <View className="mt-5 rounded-card border border-border p-5">
+        <View className="mt-5 rounded-card border border-line p-5">
           <View className="flex-row items-center justify-between">
             <Text className="text-base font-semibold text-ink">
               {flightNumber(ticket.flight_iata)} · {airlineName(ticket.airline_iata)}
@@ -82,7 +82,7 @@ export function ConfirmFlightSheet({ ticket, onConfirm, onReject }: ConfirmFligh
           </View>
 
           {hasPassenger ? (
-            <View className="mt-4 flex-row border-t border-border pt-4">
+            <View className="mt-4 flex-row border-t border-line pt-4">
               <Detail label="Passenger" value={passengerShortName(ticket.passenger_name)} />
               <Detail label="Seat" value={ticket.seat ?? "—"} />
               <Detail label="Booking" value={maskPnr(ticket.pnr)} />

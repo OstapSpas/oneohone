@@ -35,7 +35,7 @@ export function BoardingCountdown({ ticket, flight }: BoardingCountdownProps) {
 
   if (flight.status === "cancelled") {
     return (
-      <View className="flex-row items-center rounded-card bg-border p-5">
+      <View className="flex-row items-center rounded-card bg-line p-5">
         <View className="flex-1">
           <Text className="text-base text-muted">There will be no boarding</Text>
           <Text className="text-2xl font-bold text-ink">Wait at the {airlineName(ticket.airline_iata)} desk</Text>
@@ -47,9 +47,9 @@ export function BoardingCountdown({ ticket, flight }: BoardingCountdownProps) {
 
   const text = countdownText(flight);
   return (
-    <View className="flex-row items-center rounded-card bg-primary p-5">
+    <View className="flex-row items-center rounded-card bg-blue p-5">
       <View className="flex-1">
-        <Text className="text-base text-primary-soft">{text.label}</Text>
+        <Text className="text-base text-blue-soft">{text.label}</Text>
         <Text className="text-3xl font-bold text-white">{text.value}</Text>
       </View>
       <Icon name="clock" color="white" size={36} />

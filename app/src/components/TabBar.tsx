@@ -16,7 +16,7 @@ const TABS: Record<string, TabInfo> = {
 
 export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
   return (
-    <View className="flex-row border-t border-border bg-bg pt-3" style={{ paddingBottom: insets.bottom + 10 }}>
+    <View className="flex-row border-t border-line bg-card pt-3" style={{ paddingBottom: insets.bottom + 10 }}>
       {state.routes.map((route, index) => {
         const tab = TABS[route.name];
         if (!tab) {
@@ -31,8 +31,8 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
             accessibilityRole="tab"
             accessibilityState={{ selected: focused }}
           >
-            <Icon name={tab.icon} color={focused ? "primary" : "muted"} size={26} />
-            <Text className={`text-sm font-medium ${focused ? "text-primary" : "text-muted"}`}>{tab.label}</Text>
+            <Icon name={tab.icon} color={focused ? "blue" : "muted"} size={26} />
+            <Text className={`text-sm font-medium ${focused ? "text-blue" : "text-muted"}`}>{tab.label}</Text>
           </Pressable>
         );
       })}

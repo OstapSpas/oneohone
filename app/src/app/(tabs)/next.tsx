@@ -139,7 +139,7 @@ export default function NextScreen() {
 
   return (
     <ScrollView
-      className="flex-1 bg-surface"
+      className="flex-1 bg-bg"
       contentContainerClassName="px-5"
       contentContainerStyle={{ paddingTop: topPadding, paddingBottom: 120 }}
     >
@@ -147,8 +147,8 @@ export default function NextScreen() {
       <Text className="mt-1 text-base text-muted">{subtitleParts.join(" · ")}</Text>
 
       <Card className="mt-5 flex-row items-center gap-4">
-        <View className={`h-14 w-14 items-center justify-center rounded-2xl ${advice.relaxed ? "bg-warning-soft" : "bg-danger-soft"}`}>
-          <Icon name={advice.relaxed ? "coffee" : "plane"} color={advice.relaxed ? "warning" : "danger"} size={28} />
+        <View className={`h-14 w-14 items-center justify-center rounded-2xl ${advice.relaxed ? "bg-orange-soft" : "bg-red-soft"}`}>
+          <Icon name={advice.relaxed ? "coffee" : "plane"} color={advice.relaxed ? "orange" : "red"} size={28} />
         </View>
         <View className="flex-1">
           <Text className="text-xl font-bold text-ink">{advice.title}</Text>
@@ -159,7 +159,7 @@ export default function NextScreen() {
       <View className="mt-6 flex-row items-center justify-between">
         <SectionLabel title="Near you" />
         <Pressable onPress={openFoodOnMap}>
-          <Text className="mb-3 text-base font-semibold text-primary">See all on map</Text>
+          <Text className="mb-3 text-base font-semibold text-blue">See all on map</Text>
         </Pressable>
       </View>
 

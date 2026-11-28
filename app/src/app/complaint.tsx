@@ -80,8 +80,8 @@ export default function ComplaintScreen() {
   }
 
   return (
-    <KeyboardAvoidingView className="flex-1 bg-surface" behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <View className="flex-row items-center gap-3 border-b border-border bg-bg px-3 pb-3" style={{ paddingTop: insets.top + 12 }}>
+    <KeyboardAvoidingView className="flex-1 bg-bg" behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <View className="flex-row items-center gap-3 border-b border-line bg-card px-3 pb-3" style={{ paddingTop: insets.top + 12 }}>
         <Pressable onPress={() => router.back()} className="h-11 w-11 items-center justify-center" accessibilityLabel="Back">
           <Icon name="back" />
         </Pressable>
@@ -95,8 +95,8 @@ export default function ComplaintScreen() {
         </View>
       ) : (
         <ScrollView contentContainerClassName="gap-4 p-4" keyboardShouldPersistTaps="handled">
-          <View className="rounded-card bg-primary-soft p-4">
-            <Text className="text-base text-primary">
+          <View className="rounded-card bg-blue-soft p-4">
+            <Text className="text-base text-blue">
               The letter is in English so the airline answers faster.
               {compensation ? (
                 <Text>
@@ -115,7 +115,7 @@ export default function ComplaintScreen() {
               placeholder="Airline complaints email"
               keyboardType="email-address"
               autoCapitalize="none"
-              className="h-14 rounded-btn border border-border bg-bg px-4 text-lg text-ink"
+              className="h-14 rounded-btn border border-line bg-card px-4 text-lg text-ink"
             />
           </View>
 
@@ -124,7 +124,7 @@ export default function ComplaintScreen() {
             <TextInput
               value={subject}
               onChangeText={setSubject}
-              className="h-14 rounded-btn border border-border bg-bg px-4 text-lg text-ink"
+              className="h-14 rounded-btn border border-line bg-card px-4 text-lg text-ink"
             />
           </View>
 
@@ -135,13 +135,13 @@ export default function ComplaintScreen() {
               onChangeText={setBody}
               multiline
               textAlignVertical="top"
-              className="min-h-80 rounded-btn border border-border bg-bg p-4 text-lg leading-7 text-ink"
+              className="min-h-80 rounded-btn border border-line bg-card p-4 text-lg leading-7 text-ink"
             />
           </View>
         </ScrollView>
       )}
 
-      <View className="flex-row gap-3 border-t border-border bg-bg px-4 pt-3" style={{ paddingBottom: insets.bottom + 12 }}>
+      <View className="flex-row gap-3 border-t border-line bg-card px-4 pt-3" style={{ paddingBottom: insets.bottom + 12 }}>
         <View className="flex-1">
           <Button title={copied ? "Copied" : "Copy"} icon={copied ? "check" : "copy"} variant="secondary" disabled={loading} onPress={copyLetter} />
         </View>

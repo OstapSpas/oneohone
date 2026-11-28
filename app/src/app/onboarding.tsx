@@ -26,7 +26,7 @@ interface LanguageChipProps {
 }
 
 function LanguageChip({ lang, selected, onPress }: LanguageChipProps) {
-  const boxClass = selected ? "bg-primary border-primary" : "bg-bg border-border";
+  const boxClass = selected ? "bg-blue border-blue" : "bg-card border-line";
   const textClass = selected ? "text-white" : "text-ink";
   return (
     <Pressable onPress={onPress} className={`h-14 flex-1 items-center justify-center rounded-btn border ${boxClass}`}>
@@ -42,9 +42,9 @@ interface NeedOptionProps {
 }
 
 function NeedOption({ label, checked, onPress }: NeedOptionProps) {
-  const boxClass = checked ? "border-2 border-primary bg-primary-soft" : "border border-border bg-bg";
-  const checkboxClass = checked ? "bg-primary border-primary" : "bg-bg border-muted";
-  const textClass = checked ? "text-primary" : "text-ink";
+  const boxClass = checked ? "border-2 border-blue bg-blue-soft" : "border border-line bg-card";
+  const checkboxClass = checked ? "bg-blue border-blue" : "bg-card border-muted";
+  const textClass = checked ? "text-blue" : "text-ink";
   return (
     <Pressable onPress={onPress} className={`h-16 flex-1 flex-row items-center gap-3 rounded-btn px-4 ${boxClass}`}>
       <View className={`h-6 w-6 items-center justify-center rounded-md border-2 ${checkboxClass}`}>
@@ -58,9 +58,9 @@ function NeedOption({ label, checked, onPress }: NeedOptionProps) {
 function OrDivider() {
   return (
     <View className="my-4 flex-row items-center gap-3">
-      <View className="h-px flex-1 bg-border" />
+      <View className="h-px flex-1 bg-line" />
       <Text className="text-muted">or</Text>
-      <View className="h-px flex-1 bg-border" />
+      <View className="h-px flex-1 bg-line" />
     </View>
   );
 }
@@ -133,14 +133,14 @@ export default function OnboardingScreen() {
   }
 
   return (
-    <View className="flex-1 bg-surface">
+    <View className="flex-1 bg-bg">
       <ScrollView
         contentContainerClassName="flex-grow px-5"
         contentContainerStyle={{ paddingTop: insets.top + 32, paddingBottom: insets.bottom + 24 }}
         keyboardShouldPersistTaps="handled"
       >
         <View className="flex-row items-center gap-4">
-          <View className="h-16 w-16 items-center justify-center rounded-btn bg-primary">
+          <View className="h-16 w-16 items-center justify-center rounded-btn bg-blue">
             <Icon name="plane" color="white" size={30} />
           </View>
           <View>
@@ -196,7 +196,7 @@ export default function OnboardingScreen() {
               autoCorrect={false}
               returnKeyType="go"
               onSubmitEditing={handleFindFlight}
-              className="h-14 flex-1 rounded-btn border border-border bg-bg px-4 text-lg text-ink"
+              className="h-14 flex-1 rounded-btn border border-line bg-card px-4 text-lg text-ink"
             />
             <Pressable
               onPress={handleFindFlight}

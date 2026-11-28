@@ -18,7 +18,7 @@ export function DisruptionBanner() {
   return (
     <Pressable
       onPress={() => router.push("/disruption")}
-      className="flex-row items-center gap-4 bg-danger px-5 pb-4 active:opacity-90"
+      className="flex-row items-center gap-4 bg-red px-5 pb-4 active:opacity-90"
       style={{ paddingTop: insets.top + 12 }}
       accessibilityRole="button"
     >

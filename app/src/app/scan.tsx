@@ -38,7 +38,7 @@ export default function ScanScreen() {
 
   if (!permission.granted) {
     return (
-      <View className="flex-1 justify-center gap-4 bg-surface px-5">
+      <View className="flex-1 justify-center gap-4 bg-bg px-5">
         <Text className="text-2xl font-bold text-ink">Camera access</Text>
         <Text className="text-base text-muted">
           BUD Buddy needs the camera to read the barcode on your boarding pass.
@@ -70,7 +70,7 @@ export default function ScanScreen() {
           <Text className="text-center text-base text-white">
             {reading ? "Reading your ticket…" : "Point the camera at the barcode on your boarding pass"}
           </Text>
-          {error ? <Text className="text-center text-sm text-danger-soft">{error}</Text> : null}
+          {error ? <Text className="text-center text-sm text-red-soft">{error}</Text> : null}
         </View>
       </View>
     </View>

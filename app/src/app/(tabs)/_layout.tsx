@@ -24,7 +24,7 @@ export default function TabsLayout() {
   }
 
   return (
-    <View className="flex-1 bg-surface">
+    <View className="flex-1 bg-bg">
       <DisruptionBanner />
       <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <TabBar {...props} />}>
         <Tabs.Screen name="flight" options={{ title: "Flight" }} />

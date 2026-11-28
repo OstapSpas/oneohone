@@ -18,7 +18,7 @@ export function QuickQuestions({ onAsk }: QuickQuestionsProps) {
         <Pressable
           key={question}
           onPress={() => onAsk(question)}
-          className="rounded-full border border-border bg-bg px-4 py-2.5 active:bg-surface"
+          className="rounded-full border border-line bg-card px-4 py-2.5 active:bg-bg"
         >
           <Text className="text-base text-ink">{question}</Text>
         </Pressable>

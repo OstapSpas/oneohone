@@ -24,9 +24,9 @@ export function PlaceRow({ place, minutes, onPress }: PlaceRowProps) {
   const minutesText = minutes === null ? "–" : `${Math.round(minutes)}′`;
 
   return (
-    <Pressable onPress={onPress} className="flex-row items-center gap-4 rounded-card bg-bg p-4 active:opacity-80">
-      <View className="h-12 w-12 items-center justify-center rounded-xl bg-primary-soft">
-        <Text className="text-base font-bold text-primary">{minutesText}</Text>
+    <Pressable onPress={onPress} className="flex-row items-center gap-4 rounded-card bg-card p-4 active:opacity-80">
+      <View className="h-12 w-12 items-center justify-center rounded-xl bg-blue-soft">
+        <Text className="text-base font-bold text-blue">{minutesText}</Text>
       </View>
       <View className="flex-1">
         <Text className="text-lg font-semibold text-ink">{place.name}</Text>
@@ -34,7 +34,7 @@ export function PlaceRow({ place, minutes, onPress }: PlaceRowProps) {
           {placeSubtitle(place)}
         </Text>
       </View>
-      <Text className={`text-sm font-semibold ${open ? "text-success-text" : "text-muted"}`}>
+      <Text className={`text-sm font-semibold ${open ? "text-green-dark" : "text-muted"}`}>
         {open ? "Open" : "Closed"}
       </Text>
     </Pressable>

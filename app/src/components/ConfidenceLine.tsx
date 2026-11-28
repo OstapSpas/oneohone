@@ -9,9 +9,9 @@ interface ConfidenceInfo {
 }
 
 const CONFIDENCE: Record<Confidence, ConfidenceInfo> = {
-  high: { text: "High confidence · direct source", dotClass: "bg-success", textClass: "text-success-text" },
-  medium: { text: "Medium confidence · data may be outdated", dotClass: "bg-warning", textClass: "text-warning" },
-  low: { text: "Low confidence · please double-check", dotClass: "bg-danger", textClass: "text-danger" },
+  high: { text: "High confidence · direct source", dotClass: "bg-green", textClass: "text-green-dark" },
+  medium: { text: "Medium confidence · data may be outdated", dotClass: "bg-orange", textClass: "text-orange" },
+  low: { text: "Low confidence · please double-check", dotClass: "bg-red", textClass: "text-red" },
 };
 
 interface ConfidenceLineProps {

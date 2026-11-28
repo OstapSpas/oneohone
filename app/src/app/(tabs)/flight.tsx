@@ -43,7 +43,7 @@ export default function FlightScreen() {
 
   return (
     <ScrollView
-      className="flex-1 bg-surface"
+      className="flex-1 bg-bg"
       contentContainerClassName="gap-4 px-5"
       contentContainerStyle={{ paddingTop: topPadding, paddingBottom: 120 }}
       refreshControl={<RefreshControl refreshing={flightLoading} onRefresh={refreshFlight} />}

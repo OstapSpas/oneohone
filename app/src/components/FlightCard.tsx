@@ -43,7 +43,7 @@ interface DetailProps {
 }
 
 function Detail({ label, value, highlight = false }: DetailProps) {
-  const valueClass = highlight ? "text-primary" : "text-ink";
+  const valueClass = highlight ? "text-blue" : "text-ink";
   return (
     <View className="flex-1">
       <Text className="text-sm text-muted">{label}</Text>
@@ -72,11 +72,11 @@ export function FlightCard({ ticket, flight }: FlightCardProps) {
           <Text className="text-4xl font-bold text-ink">{ticket.from}</Text>
           <View className="flex-row items-center gap-2">
             {isDelayed ? <Text className="text-base text-muted line-through">{timeOf(flight?.scheduled_dep)}</Text> : null}
-            <Text className={`text-base font-semibold ${isDelayed ? "text-danger" : "text-ink"}`}>{departureTime}</Text>
+            <Text className={`text-base font-semibold ${isDelayed ? "text-red" : "text-ink"}`}>{departureTime}</Text>
           </View>
         </View>
 
-        <View className="mx-4 mb-8 flex-1 border-t-2 border-dashed border-border" />
+        <View className="mx-4 mb-8 flex-1 border-t-2 border-dashed border-line" />
 
         <View className="items-end">
           <Text className="text-sm text-muted">{ticket.to ? cityName(ticket.to) : "Destination"}</Text>
@@ -85,7 +85,7 @@ export function FlightCard({ ticket, flight }: FlightCardProps) {
         </View>
       </View>
 
-      <View className="mt-4 flex-row border-t border-border pt-4">
+      <View className="mt-4 flex-row border-t border-line pt-4">
         <Detail label="Gate" value={flight?.gate ?? "—"} highlight />
         <Detail label="Terminal" value={flight?.terminal ?? "—"} />
         <Detail label="Boarding" value={timeOf(flight?.boarding_start)} />

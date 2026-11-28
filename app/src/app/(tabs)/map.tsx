@@ -38,10 +38,10 @@ export default function MapScreen() {
   }, [placeIdsKey]);
 
   return (
-    <View className="flex-1 bg-surface px-5" style={{ paddingTop: topPadding }}>
+    <View className="flex-1 bg-bg px-5" style={{ paddingTop: topPadding }}>
       <Text className="text-4xl font-bold text-ink">Map</Text>
 
-      <View className="mt-5 flex-1 items-center justify-center gap-3 rounded-card border-2 border-dashed border-border bg-bg p-6">
+      <View className="mt-5 flex-1 items-center justify-center gap-3 rounded-card border-2 border-dashed border-line bg-card p-6">
         <Icon name="map" color="muted" size={48} />
         <Text className="text-xl font-semibold text-ink">Terminal map is coming soon</Text>
         <Text className="text-center text-base text-muted">The interactive airport map will appear here.</Text>
