@@ -3,6 +3,7 @@ import { Text, View } from "react-native";
 
 import { DashedLine } from "@/components/DashedLine";
 import { MonoLabel } from "@/components/MonoLabel";
+import { Ping } from "@/components/Ping";
 
 function TicketDivider() {
   return (
@@ -64,16 +65,26 @@ export function TicketFieldLabel({ title }: TicketFieldLabelProps) {
   return <MonoLabel sizeClass="text-[10px] tracking-[1.2px]">{title}</MonoLabel>;
 }
 
+function GateRing() {
+  return (
+    <View pointerEvents="none" className="absolute -inset-1">
+      <Ping className="border-[3px] border-gate" maxScale={1.25} startOpacity={0.9} duration={1600} radius={14} />
+    </View>
+  );
+}
+
 interface GateBoxProps {
   gate: string;
   large?: boolean;
+  pulse?: boolean;
 }
 
-export function GateBox({ gate, large = false }: GateBoxProps) {
+export function GateBox({ gate, large = false, pulse = false }: GateBoxProps) {
   const boxClass = large ? "mt-1 h-[42px] px-3.5" : "mt-1 py-0.5 px-2.5";
   const textClass = large ? "text-[26px]" : "text-[22px]";
   return (
     <View className={`flex-row items-center self-start rounded-[10px] bg-gate ${boxClass}`}>
+      {pulse ? <GateRing /> : null}
       <Text className={`font-inter-extrabold tracking-[-0.5px] text-ink ${textClass}`}>{gate}</Text>
     </View>
   );

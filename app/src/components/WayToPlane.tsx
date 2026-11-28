@@ -1,17 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Animated, Text, View } from "react-native";
 
-import { getRoute } from "@/api";
 import { EASE_OUT } from "@/animation";
 import { Icon, type IconName } from "@/components/Icon";
 import { MonoLabel } from "@/components/MonoLabel";
 import { Ping } from "@/components/Ping";
-import { minutesUntil, shortDuration, timeOf } from "@/format";
-import { useStore } from "@/store";
+import type { BoardingPhase } from "@/flightState";
+import { shortDuration, timeOf } from "@/format";
 import type { FlightStatus } from "@/types";
 
 const SECURITY_WAIT_MIN = 10;
-const DEFAULT_START_NODE = "skycourt";
+const STEP_COUNT = 4;
 
 type StepState = "done" | "current" | "todo";
 
@@ -20,6 +19,20 @@ interface Step {
   detail: string;
   icon: IconName;
 }
+
+const CURRENT_STEP: Record<BoardingPhase, number> = {
+  start: 1,
+  plan: 1,
+  gate: 2,
+  boarded: STEP_COUNT,
+};
+
+const LABEL_COLORS: Record<BoardingPhase, string> = {
+  start: "text-blue",
+  plan: "text-blue",
+  gate: "text-orange-dark",
+  boarded: "text-green-dark",
+};
 
 function stepStateFor(index: number, currentIndex: number): StepState {
   if (index < currentIndex) {
@@ -59,16 +72,20 @@ function StepCircle({ state, icon }: { state: StepState; icon: IconName }) {
 function StepColumn({ step, state }: { step: Step; state: StepState }) {
   const labelClass = state === "current" ? "font-inter-bold text-blue" : "font-inter-semibold text-ink";
   const detailClass = state === "current" ? "text-blue" : "text-muted";
+  const detail = state === "done" ? "Done" : step.detail;
   return (
     <View className="flex-1 items-center gap-1.5">
       <StepCircle state={state} icon={step.icon} />
       <Text className={`text-[12px] ${labelClass}`}>{step.label}</Text>
-      <Text className={`font-mono-medium text-[10px] uppercase ${detailClass}`}>{step.detail}</Text>
+      <Text className={`font-mono-medium text-[10px] uppercase ${detailClass}`}>{detail}</Text>
     </View>
   );
 }
 
-function boardingText(minutes: number | null): string {
+function boardingText(phase: BoardingPhase, minutes: number | null): string {
+  if (phase === "boarded") {
+    return "On board";
+  }
   if (minutes === null) {
     return "Boarding time not set";
   }
@@ -80,39 +97,26 @@ function boardingText(minutes: number | null): string {
 
 interface WayToPlaneProps {
   flight: FlightStatus | null;
+  phase: BoardingPhase;
+  minutesToBoarding: number | null;
+  minutesToGate: number | null;
 }
 
-export function WayToPlane({ flight }: WayToPlaneProps) {
-  const atAirport = useStore((state) => state.atAirport);
-  const locationNode = useStore((state) => state.locationNode);
-  const needs = useStore((state) => state.needs);
-  const [minutesToGate, setMinutesToGate] = useState<number | null>(null);
+export function WayToPlane({ flight, phase, minutesToBoarding, minutesToGate }: WayToPlaneProps) {
   const fill = useRef(new Animated.Value(0)).current;
-
   const gate = flight?.gate ?? null;
-  const startNode = locationNode ?? DEFAULT_START_NODE;
-  const accessible = needs.includes("wheelchair");
-  const currentIndex = atAirport && locationNode ? 2 : 1;
-
-  useEffect(() => {
-    if (!gate) {
-      setMinutesToGate(null);
-      return;
-    }
-    getRoute(startNode, `gate_${gate.toLowerCase()}`, accessible)
-      .then((route) => setMinutesToGate(Math.round(route.minutes)))
-      .catch(() => setMinutesToGate(null));
-  }, [gate, startNode, accessible]);
+  const currentIndex = CURRENT_STEP[phase];
+  const filledSteps = Math.min(currentIndex, STEP_COUNT - 1);
 
   useEffect(() => {
     Animated.timing(fill, {
-      toValue: currentIndex / 3,
+      toValue: filledSteps / (STEP_COUNT - 1),
       duration: 900,
       delay: 700,
       easing: EASE_OUT,
       useNativeDriver: false,
     }).start();
-  }, [fill, currentIndex]);
+  }, [fill, filledSteps]);
 
   const steps: Step[] = [
     { label: "Check-in", detail: "Done", icon: "check" },
@@ -127,8 +131,8 @@ export function WayToPlane({ flight }: WayToPlaneProps) {
     <View className="rounded-[22px] border border-line bg-card px-4 py-3.5">
       <View className="flex-row justify-between">
         <MonoLabel sizeClass="text-[10.5px] tracking-[1.2px]">Your way to the plane</MonoLabel>
-        <MonoLabel sizeClass="text-[10.5px] tracking-[1.2px]" colorClass="text-blue">
-          {boardingText(minutesUntil(flight?.boarding_start))}
+        <MonoLabel sizeClass="text-[10.5px] tracking-[1.2px]" colorClass={LABEL_COLORS[phase]}>
+          {boardingText(phase, minutesToBoarding)}
         </MonoLabel>
       </View>
       <View className="relative mt-3.5 flex-row">

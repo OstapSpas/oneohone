@@ -1,5 +1,5 @@
-import { useEffect, useRef, type ReactNode } from "react";
-import { ActivityIndicator, Animated, Pressable, Text, View, type DimensionValue } from "react-native";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ActivityIndicator, Animated, Easing, Pressable, Text, View, type DimensionValue, type LayoutChangeEvent } from "react-native";
 
 import colors from "@/colors";
 import { USE_NATIVE_DRIVER } from "@/animation";
@@ -59,6 +59,7 @@ const SECOND_LAYER_CLASSES: Record<ButtonVariant, string | null> = {
 
 const LAYER_STEP = 4;
 const PRESS_DURATION_MS = 140;
+const GLOW_SPREAD = 10;
 
 interface ShineProps {
   radius: number;
@@ -95,6 +96,46 @@ function Shine({ radius }: ShineProps) {
   );
 }
 
+interface GlowProps {
+  radius: number;
+}
+
+function Glow({ radius }: GlowProps) {
+  const progress = useRef(new Animated.Value(0)).current;
+  const [size, setSize] = useState({ width: 0, height: 0 });
+
+  useEffect(() => {
+    const animation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(progress, { toValue: 1, duration: 1000, easing: Easing.inOut(Easing.ease), useNativeDriver: USE_NATIVE_DRIVER }),
+        Animated.timing(progress, { toValue: 0, duration: 1000, easing: Easing.inOut(Easing.ease), useNativeDriver: USE_NATIVE_DRIVER }),
+      ]),
+    );
+    const timer = setTimeout(() => animation.start(), 1200);
+    return () => {
+      clearTimeout(timer);
+      animation.stop();
+    };
+  }, [progress]);
+
+  function handleLayout(event: LayoutChangeEvent) {
+    const { width, height } = event.nativeEvent.layout;
+    setSize({ width, height });
+  }
+
+  const maxScaleX = size.width > 0 ? (size.width + GLOW_SPREAD * 2) / size.width : 1;
+  const maxScaleY = size.height > 0 ? (size.height + GLOW_SPREAD * 2) / size.height : 1;
+  const scaleX = progress.interpolate({ inputRange: [0, 1], outputRange: [1, maxScaleX] });
+  const scaleY = progress.interpolate({ inputRange: [0, 1], outputRange: [1, maxScaleY] });
+  const opacity = progress.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0] });
+
+  return (
+    <View pointerEvents="none" className="absolute inset-0" onLayout={handleLayout}>
+      <Animated.View className="absolute inset-0 bg-blue" style={{ borderRadius: radius, opacity, transform: [{ scaleX }, { scaleY }] }} />
+    </View>
+  );
+}
+
 interface ButtonProps {
   onPress?: () => void;
   variant?: ButtonVariant;
@@ -107,6 +148,7 @@ interface ButtonProps {
   fontSize?: number;
   oneLayer?: boolean;
   shine?: boolean;
+  glow?: boolean;
   disabled?: boolean;
   loading?: boolean;
   accessibilityLabel?: string;
@@ -134,6 +176,7 @@ export function Button({
   fontSize = 16,
   oneLayer = false,
   shine = false,
+  glow = false,
   disabled = false,
   loading = false,
   accessibilityLabel,
@@ -160,6 +203,7 @@ export function Button({
       accessibilityLabel={accessibilityLabel ?? title}
       style={[widthStyle(width), { marginBottom: deepestOffset, opacity: isDisabled ? 0.6 : 1 }]}
     >
+      {glow ? <Glow radius={radius} /> : null}
       {secondLayer ? (
         <View
           className={`absolute left-0 right-0 ${secondLayer}`}

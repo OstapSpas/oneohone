@@ -111,11 +111,11 @@ export function minutesBetween(start: string | null | undefined, end: string | n
   return Math.round(diffMs / 60000);
 }
 
-export function minutesUntil(isoDate: string | null | undefined): number | null {
+export function minutesUntil(isoDate: string | null | undefined, now: number = Date.now()): number | null {
   if (!isoDate) {
     return null;
   }
-  const diffMs = new Date(isoDate).getTime() - Date.now();
+  const diffMs = new Date(isoDate).getTime() - now;
   return Math.round(diffMs / 60000);
 }
 
