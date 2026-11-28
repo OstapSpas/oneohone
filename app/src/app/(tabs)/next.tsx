@@ -1,5 +1,6 @@
+import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { getPlaces, getRoute } from "@/api";
@@ -110,6 +111,11 @@ export default function NextScreen() {
       .catch(() => setMinutesToGate(null));
   }, [startNode, gate, accessible]);
 
+  function openFoodOnMap() {
+    const ids = nearby.map((item) => item.place.id).join(",");
+    router.navigate({ pathname: "/map", params: { places: ids } });
+  }
+
   if (!ticket) {
     return null;
   }
@@ -147,7 +153,9 @@ export default function NextScreen() {
 
       <View className="mt-6 flex-row items-center justify-between">
         <SectionLabel title="Near you" />
-        <Text className="mb-3 text-base font-semibold text-primary">See all on map</Text>
+        <Pressable onPress={openFoodOnMap}>
+          <Text className="mb-3 text-base font-semibold text-primary">See all on map</Text>
+        </Pressable>
       </View>
 
       {loading ? (
@@ -155,7 +163,12 @@ export default function NextScreen() {
       ) : (
         <View className="gap-3">
           {nearby.map((item) => (
-            <PlaceRow key={item.place.id} place={item.place} minutes={item.minutes} />
+            <PlaceRow
+              key={item.place.id}
+              place={item.place}
+              minutes={item.minutes}
+              onPress={() => router.navigate({ pathname: "/map", params: { routeTo: item.place.id } })}
+            />
           ))}
           {nearby.length === 0 ? <Text className="text-base text-muted">No places found nearby.</Text> : null}
         </View>
@@ -167,7 +180,7 @@ export default function NextScreen() {
       </View>
 
       <View className="mt-6">
-        <MiniMapCard locationName={locationName} />
+        <MiniMapCard locationName={locationName} onPress={() => router.navigate("/map")} />
       </View>
     </ScrollView>
   );

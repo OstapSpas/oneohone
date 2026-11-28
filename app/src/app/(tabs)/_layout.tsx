@@ -1,6 +1,7 @@
 import { Redirect, Tabs } from "expo-router";
 import { useEffect } from "react";
 
+import { TabBar } from "@/components/TabBar";
 import { useStore } from "@/store";
 
 const REFRESH_EVERY_MS = 60000;
@@ -20,9 +21,10 @@ export default function TabsLayout() {
   }
 
   return (
-    <Tabs screenOptions={{ headerShown: false }}>
+    <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <TabBar {...props} />}>
       <Tabs.Screen name="flight" options={{ title: "Flight" }} />
       <Tabs.Screen name="next" options={{ title: "What's next?" }} />
+      <Tabs.Screen name="map" options={{ title: "Map" }} />
     </Tabs>
   );
 }
