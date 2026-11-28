@@ -139,6 +139,14 @@ def get_place(place_id: str) -> dict | None:
     return _place_view(p) if p else None
 
 
+def airport_name(iata: str) -> str | None:
+    """'Lisbon Humberto Delgado' for 'LIS' (data/airports.json); None if unknown."""
+    if not HAVE_BACKEND or not iata:
+        return None
+    a = _data.airport(iata)
+    return a.get("name") if a else None
+
+
 def info_place_id() -> str:
     """The information counter the assistant routes to when it has no source."""
     if not HAVE_BACKEND:

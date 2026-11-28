@@ -8,11 +8,14 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 
 from app.ai import backend_bridge as back
 from app.ai import cache, llm
-from app.ai.prompts import FRIENDLY_ERROR, NUDGE_TOOLS, REFORMAT_PROMPT, build_system_prompt
+from app import config
+from app.ai.prompts import (FRIENDLY_ERROR, NUDGE_TOOLS, REFORMAT_PROMPT, build_system_prompt, has_airport_data,
+                            passenger_airport)
 from app.ai.tools import TOOL_SPECS, ToolContext, run_tool
 from app.models.schemas import ChatRequest, ChatResponse, Source
 
@@ -58,6 +61,8 @@ def _run_loop(messages: list[dict], ctx: ToolContext) -> dict:
                                  "content": run_tool(ctx, tc.function.name, tc.function.arguments)})
             continue
         final = _parse_final(msg.content)
+        if final and final.get("off_topic") is True:
+            return final  # refusal (off-topic / confidential): nothing to look up
         if final and not ctx.calls and not nudged:
             # answered from memory / chat history: ask once to fetch real sources
             nudged = True
@@ -75,7 +80,25 @@ def _run_loop(messages: list[dict], ctx: ToolContext) -> dict:
     return final
 
 
-def _build_response(final: dict, ctx: ToolContext) -> ChatResponse:
+_SECRET_SETTINGS = ("LLM_API_KEY", "AERODATABOX_KEY", "AVIATIONSTACK_KEY")
+
+
+def _redact_secrets(text: str) -> str:
+    """Last line of defence: the model never sees the keys, but never let one reach a passenger."""
+    for name in _SECRET_SETTINGS:
+        for value in (os.getenv(name, ""), getattr(config, name, "")):
+            value = str(value or "").strip()
+            if len(value) >= 8 and value in text:
+                text = text.replace(value, "[hidden]")
+    return text
+
+
+def _build_response(final: dict, ctx: ToolContext, *, airport_data: bool = True) -> ChatResponse:
+    answer_text = _redact_secrets(final["answer"].strip())
+    if final.get("off_topic") is True:
+        # refusal: no sources, no info-counter route, no screens opened
+        return ChatResponse(answer=answer_text, sources=[], confidence="low", actions=[])
+
     ids = [i for i in dict.fromkeys(final.get("source_ids") or []) if i in ctx.sources]
     if "€" in final.get("answer", "") and ctx.rights_source_ids:
         # amounts come from the deterministic rights calculation: always show its articles
@@ -92,20 +115,21 @@ def _build_response(final: dict, ctx: ToolContext) -> ChatResponse:
         confidence = "medium"
 
     actions = list(ctx.actions)
-    want = final.get("show_route_place_id")
-    if confidence == "low" and not want:
+    want = final.get("show_route_place_id") if airport_data else None
+    if confidence == "low" and not want and airport_data:
         want = back.info_place_id()
     if want and (want in ctx.places or back.get_place(want)):
         route = {"type": "show_route", "to_place_id": want}
         if route not in actions:
             actions.insert(0, route)
 
-    return ChatResponse(answer=final["answer"].strip(), sources=sources, confidence=confidence, actions=actions)
+    return ChatResponse(answer=answer_text, sources=sources, confidence=confidence, actions=actions)
 
 
-def _error_response(lang: str) -> ChatResponse:
+def _error_response(lang: str, airport_data: bool = True) -> ChatResponse:
+    actions = [{"type": "show_route", "to_place_id": back.info_place_id()}] if airport_data else []
     return ChatResponse(answer=FRIENDLY_ERROR.get(lang, FRIENDLY_ERROR["en"]), sources=[], confidence="low",
-                        actions=[{"type": "show_route", "to_place_id": back.info_place_id()}])
+                        actions=actions)
 
 
 def _live_flight(req: ChatRequest) -> dict | None:
@@ -142,9 +166,11 @@ def _answer(req: ChatRequest) -> tuple[ChatResponse, ToolContext]:
         ticket=_plain(req.ticket), flight=_plain(req.flight), location_node=req.location_node,
         needs=list(req.needs), lang=req.lang,
     )
+    airport = passenger_airport(ctx.ticket)
     system = build_system_prompt(
         ticket=ctx.ticket, flight=ctx.flight, location=back.node_name(req.location_node),
         needs=ctx.needs, lang=req.lang, wheelchair=ctx.wheelchair, info_place_id=back.info_place_id(),
+        airport=airport, airport_name=back.airport_name(airport),
     )
     messages = [{"role": "system", "content": system}]
     messages += [{"role": m.role, "content": m.content} for m in req.history[-MAX_HISTORY:]]
@@ -154,6 +180,6 @@ def _answer(req: ChatRequest) -> tuple[ChatResponse, ToolContext]:
         final = _run_loop(messages, ctx)
     except Exception as e:  # noqa: BLE001 — any provider error -> friendly message, never a 500
         log.warning("chat failed: %s", e)
-        return _error_response(req.lang), ctx
+        return _error_response(req.lang, has_airport_data(airport)), ctx
     log.info("chat tools=%s sources=%d", ctx.calls, len(ctx.sources))
-    return _build_response(final, ctx), ctx
+    return _build_response(final, ctx, airport_data=has_airport_data(airport)), ctx
