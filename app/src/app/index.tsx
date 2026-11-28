@@ -1,6 +1,6 @@
 import { Redirect } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Text, View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
 
 import { useStore } from "@/store";
 
@@ -25,9 +25,5 @@ export default function Index() {
     return <Redirect href="/onboarding" />;
   }
 
-  return (
-    <View className="flex-1 items-center justify-center bg-surface px-6">
-      <Text className="text-lg text-ink">Flight {ticket.flight_iata} saved.</Text>
-    </View>
-  );
+  return <Redirect href="/flight" />;
 }
