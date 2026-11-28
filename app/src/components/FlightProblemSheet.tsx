@@ -65,6 +65,16 @@ export function FlightProblemSheet({ routeText, onChoose }: FlightProblemSheetPr
           arrowClass="text-orange-dark"
           onPress={() => onChoose("delayed")}
         />
+        <ProblemOption
+          title="I missed it"
+          subtitle="The plane already left"
+          icon="planeDeparture"
+          iconColor="text2"
+          boxClass="border-line"
+          iconBoxClass="bg-stone"
+          arrowClass="text-muted"
+          onPress={() => onChoose("missed")}
+        />
         <Pressable onPress={() => onChoose("on_time")} className="mt-1 h-11 items-center justify-center rounded-2xl active:bg-field">
           <Text className="font-inter-semibold text-[15px] text-muted">Everything is fine</Text>
         </Pressable>

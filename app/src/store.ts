@@ -2,7 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
-import { getFlight, sendChat } from "@/api";
+import { getFlight, sendChat, toggleMockGatePhase } from "@/api";
 import { getFlightState, hasDeparted, type FlightState } from "@/flightState";
 import { addMinutes } from "@/format";
 import type { FlightStatus, Need, Ticket, UiChatMessage } from "@/types";
@@ -107,6 +107,7 @@ interface AppState {
   setLang: (lang: Lang) => void;
   refreshFlight: () => Promise<void>;
   reportFlightStatus: (state: FlightState) => Promise<void>;
+  toggleMockBoarding: () => Promise<void>;
   askBuddy: (text: string) => Promise<void>;
   clearChat: () => void;
   reset: () => void;
@@ -192,6 +193,11 @@ export const useStore = create<AppState>()(
         } else {
           set({ reportedStatus: state });
         }
+        await get().refreshFlight();
+      },
+
+      toggleMockBoarding: async () => {
+        toggleMockGatePhase();
         await get().refreshFlight();
       },
 

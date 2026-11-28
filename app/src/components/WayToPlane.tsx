@@ -120,11 +120,12 @@ interface WayToPlaneProps {
   minutesToBoarding: number | null;
   minutesToGate: number | null;
   onGatePress: () => void;
+  onBoardingLabelPress?: () => void;
 }
 
 const GATE_STEP_INDEX = 2;
 
-export function WayToPlane({ flight, phase, minutesToBoarding, minutesToGate, onGatePress }: WayToPlaneProps) {
+export function WayToPlane({ flight, phase, minutesToBoarding, minutesToGate, onGatePress, onBoardingLabelPress }: WayToPlaneProps) {
   const fill = useRef(new Animated.Value(0)).current;
   const gate = flight?.gate ?? null;
   const currentIndex = CURRENT_STEP[phase];
@@ -153,9 +154,11 @@ export function WayToPlane({ flight, phase, minutesToBoarding, minutesToGate, on
     <View className="rounded-[22px] border border-line bg-card px-4 py-3.5">
       <View className="flex-row justify-between">
         <MonoLabel sizeClass="text-[10.5px] tracking-[1.2px]">Your way to the plane</MonoLabel>
-        <MonoLabel sizeClass="text-[10.5px] tracking-[1.2px]" colorClass={LABEL_COLORS[phase]}>
-          {boardingText(phase, minutesToBoarding)}
-        </MonoLabel>
+        <Pressable onPress={onBoardingLabelPress} disabled={!onBoardingLabelPress} hitSlop={8}>
+          <MonoLabel sizeClass="text-[10.5px] tracking-[1.2px]" colorClass={LABEL_COLORS[phase]}>
+            {boardingText(phase, minutesToBoarding)}
+          </MonoLabel>
+        </Pressable>
       </View>
       <View className="relative mt-3.5 flex-row">
         <View className="absolute left-[12.5%] right-[12.5%] top-4 h-[3px] rounded-full bg-line">

@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 
-import { getPlaces, getRoute } from "@/api";
+import { getPlaces, getRoute, USE_MOCKS } from "@/api";
 import { Button } from "@/components/Button";
 import { DashedLine } from "@/components/DashedLine";
 import { FadeInUp } from "@/components/FadeInUp";
@@ -180,6 +180,7 @@ export function OnTimeView({ ticket, flight, onClose }: OnTimeViewProps) {
   const boarded = useStore((state) => state.boarded);
   const locationNode = useStore((state) => state.locationNode);
   const needs = useStore((state) => state.needs);
+  const toggleMockBoarding = useStore((state) => state.toggleMockBoarding);
   const now = useNow();
 
   const gate = flight?.gate ?? null;
@@ -267,6 +268,7 @@ export function OnTimeView({ ticket, flight, onClose }: OnTimeViewProps) {
           minutesToBoarding={minutesToBoarding}
           minutesToGate={minutesToGate}
           onGatePress={openGateRoute}
+          onBoardingLabelPress={USE_MOCKS ? toggleMockBoarding : undefined}
         />
       </FadeInUp>
       <MainAction

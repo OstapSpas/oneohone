@@ -103,6 +103,21 @@ export function addMinutes(isoDate: string | null | undefined, minutes: number):
   return shifted.toISOString().slice(0, 19) + offset;
 }
 
+function twoDigits(value: number): string {
+  return String(value).padStart(2, "0");
+}
+
+export function localIsoDate(timeMs: number): string {
+  const date = new Date(timeMs);
+  const offsetMinutes = -date.getTimezoneOffset();
+  const sign = offsetMinutes >= 0 ? "+" : "-";
+  const offsetHours = twoDigits(Math.floor(Math.abs(offsetMinutes) / 60));
+  const offsetRest = twoDigits(Math.abs(offsetMinutes) % 60);
+  const day = `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}`;
+  const time = `${twoDigits(date.getHours())}:${twoDigits(date.getMinutes())}:00`;
+  return `${day}T${time}${sign}${offsetHours}:${offsetRest}`;
+}
+
 export function minutesBetween(start: string | null | undefined, end: string | null | undefined): number | null {
   if (!start || !end) {
     return null;

@@ -6,7 +6,17 @@ import placesMock from "@/mocks/places.json";
 import rightsMock from "@/mocks/rights.json";
 import routeMock from "@/mocks/route.json";
 import ticketMock from "@/mocks/ticket.json";
-import { airlineName, cityName, compensationForDistance, flightNumber, longDate, shortDate, shortDuration } from "@/format";
+import {
+  airlineName,
+  cityName,
+  compensationForDistance,
+  flightNumber,
+  localIsoDate,
+  longDate,
+  minutesBetween,
+  shortDate,
+  shortDuration,
+} from "@/format";
 import type {
   ChatRequest,
   ChatResponse,
@@ -27,6 +37,12 @@ export const USE_MOCKS = process.env.EXPO_PUBLIC_USE_MOCKS !== "false";
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8000";
 
 const MOCK_DELAY_MS = 400;
+const MOCK_BOARDING_IN_MIN = 80;
+const MOCK_GATE_BOARDING_IN_MIN = 25;
+const MINUTE_MS = 60000;
+
+let mockBoardingAt = Date.now() + MOCK_BOARDING_IN_MIN * MINUTE_MS;
+let mockGatePhase = false;
 
 export interface UploadFile {
   uri: string;
@@ -88,9 +104,27 @@ async function postFile<T>(path: string, file: UploadFile): Promise<T> {
   return response.json();
 }
 
+export function toggleMockGatePhase() {
+  mockGatePhase = !mockGatePhase;
+  const minutes = mockGatePhase ? MOCK_GATE_BOARDING_IN_MIN : MOCK_BOARDING_IN_MIN;
+  mockBoardingAt = Date.now() + minutes * MINUTE_MS;
+}
+
 function getMockFlight(): FlightStatus {
   const flight = flightMock as FlightStatus;
-  return { ...flight, updated_at: new Date().toISOString() };
+  const boardingToDeparture = minutesBetween(flight.boarding_start, flight.scheduled_dep) ?? 0;
+  const flightLength = minutesBetween(flight.scheduled_dep, flight.scheduled_arr) ?? 0;
+  const departureAt = mockBoardingAt + boardingToDeparture * MINUTE_MS;
+  const arrivalAt = departureAt + flightLength * MINUTE_MS;
+  return {
+    ...flight,
+    boarding_start: localIsoDate(mockBoardingAt),
+    scheduled_dep: localIsoDate(departureAt),
+    estimated_dep: localIsoDate(departureAt),
+    scheduled_arr: localIsoDate(arrivalAt),
+    estimated_arr: localIsoDate(arrivalAt),
+    updated_at: new Date().toISOString(),
+  };
 }
 
 function disruptionSentence(flight: FlightStatus): string {
