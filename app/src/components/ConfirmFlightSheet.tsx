@@ -3,14 +3,16 @@ import { Animated, Pressable, Text, View } from "react-native";
 
 import { getFlight } from "@/api";
 import { EASE_BOUNCE, EASE_OUT, USE_NATIVE_DRIVER } from "@/animation";
+import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { DashedLine } from "@/components/DashedLine";
 import { Icon } from "@/components/Icon";
 import { Overlay } from "@/components/Overlay";
 import { SheetPanel } from "@/components/SheetPanel";
 import { AirportCode, Ticket as TicketShell, TicketFieldLabel, TicketHeaderRow } from "@/components/Ticket";
+import { getFlightState } from "@/flightState";
 import { airlineName, cityName, flightNumber, passengerShortName, shortDate, timeOf } from "@/format";
-import type { Ticket } from "@/types";
+import type { FlightStatus, Ticket } from "@/types";
 
 function GlidingPlane() {
   const progress = useRef(new Animated.Value(0)).current;
@@ -70,25 +72,33 @@ function Detail({ label, value }: DetailProps) {
   );
 }
 
+function departureOf(flight: FlightStatus | null): string | null {
+  if (!flight) {
+    return null;
+  }
+  return flight.actual_dep ?? flight.estimated_dep ?? flight.scheduled_dep;
+}
+
 interface SheetContentProps {
   ticket: Ticket;
-  onConfirm: () => void;
+  onConfirm: (flight: FlightStatus | null) => void;
   onReject: () => void;
 }
 
 function SheetContent({ ticket, onConfirm, onReject }: SheetContentProps) {
-  const [departure, setDeparture] = useState<string | null>(null);
+  const [flight, setFlight] = useState<FlightStatus | null>(null);
   const ticketStyle = useDropIn(450);
   const buttonsStyle = useFadeUp(900);
   const checkStyle = useFadeUp(600);
 
   useEffect(() => {
     getFlight(ticket.flight_iata, ticket.date)
-      .then((flight) => setDeparture(flight.estimated_dep ?? flight.scheduled_dep))
-      .catch(() => setDeparture(null));
+      .then((foundFlight) => setFlight(foundFlight))
+      .catch(() => setFlight(null));
   }, [ticket.flight_iata, ticket.date]);
 
   const hasPassenger = ticket.passenger_name !== "";
+  const flightState = getFlightState(flight, null);
 
   const top = (
     <>
@@ -102,12 +112,17 @@ function SheetContent({ ticket, onConfirm, onReject }: SheetContentProps) {
         <Text className="font-inter text-[14px] text-text2">{cityName(ticket.from)}</Text>
         <Text className="font-inter text-[14px] text-text2">{ticket.to ? cityName(ticket.to) : "—"}</Text>
       </View>
+      {flightState !== "on_time" ? (
+        <View className="mt-3 flex-row">
+          <Badge status={flightState} />
+        </View>
+      ) : null}
     </>
   );
 
   const bottom = (
     <View className="flex-row gap-2 px-5 pb-[18px] pt-4">
-      <Detail label="Departs" value={timeOf(departure)} />
+      <Detail label="Departs" value={timeOf(departureOf(flight))} />
       <Detail label="Seat" value={ticket.seat ?? "—"} />
       <Detail label="Passenger" value={hasPassenger ? passengerShortName(ticket.passenger_name) : "—"} />
     </View>
@@ -130,7 +145,7 @@ function SheetContent({ ticket, onConfirm, onReject }: SheetContentProps) {
       </Animated.View>
 
       <Animated.View className="mt-6 gap-2.5" style={buttonsStyle}>
-        <Button variant="blue" title="Yes, that's my flight" width="full" height={58} fontSize={17} shine onPress={onConfirm} />
+        <Button variant="blue" title="Yes, that's my flight" width="full" height={58} fontSize={17} shine onPress={() => onConfirm(flight)} />
         <Pressable onPress={onReject} className="h-12 items-center justify-center rounded-[14px] active:bg-field">
           <Text className="font-inter-semibold text-[16px] text-ink">Enter manually</Text>
         </Pressable>
@@ -141,7 +156,7 @@ function SheetContent({ ticket, onConfirm, onReject }: SheetContentProps) {
 
 interface ConfirmFlightSheetProps {
   ticket: Ticket | null;
-  onConfirm: () => void;
+  onConfirm: (flight: FlightStatus | null) => void;
   onReject: () => void;
 }
 

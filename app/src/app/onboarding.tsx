@@ -14,6 +14,7 @@ import { LanguagePill } from "@/components/LanguagePill";
 import { LogoBadge } from "@/components/LogoBadge";
 import { MonoLabel } from "@/components/MonoLabel";
 import { useStore } from "@/store";
+import type { FlightStatus } from "@/types";
 
 function OrDivider() {
   return (
@@ -80,8 +81,8 @@ export default function OnboardingScreen() {
     }
   }
 
-  function handleConfirm() {
-    confirmDraftTicket(null);
+  function handleConfirm(flight: FlightStatus | null) {
+    confirmDraftTicket(flight);
     router.replace("/");
   }
 
