@@ -152,7 +152,18 @@ curl -X POST localhost:8000/api/demo/flight -H 'Content-Type: application/json' 
      -d '{"flight_iata":"WR2345","status":"delayed","delay_min":150}'
 ```
 
-Add more stubs to `test_flights.json` the same way.
+Disruption test flights (same file, also free). Their times are relative to the moment the backend
+started (rounded to 5 min): restart the backend to move them to "now" again.
+
+| Flight | Scenario | Route | Times (from backend start) | EU261 |
+|---|---|---|---|---|
+| `WR1001` | cancelled | BUD → BCN | was due in 3 h | €400 (1,522 km) |
+| `WR1002` | delayed 2 h | BUD → CDG | due in 1 h 30, now +2 h | care (meals), no compensation |
+| `WR1003` | delayed 30 h, non-Schengen (gate B2) | BUD → LTN | due in 1 h, now +30 h | €250 (1,491 km) |
+| `WR1004` | yesterday, departed (missed) | BUD → AMS | 24 h ago | none |
+| `WR1005` | yesterday, cancelled | BUD → FCO | 24 h ago | €250 (837 km) |
+
+Add more stubs to `test_flights.json` the same way (fixed times like WR2345, or `departs_in_min`).
 
 ## One-command disruption for the live demo
 

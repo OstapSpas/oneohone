@@ -110,13 +110,46 @@ def _stub_flights() -> dict[str, dict]:
     return {code.upper(): data for code, data in (raw.get("flights") or {}).items()}
 
 
+# Відносні тестові рейси («вчора», «через 2 год») рахуються від старту бекенду: так час
+# стабільний протягом запуску (зворотний відлік іде), а «вчорашній» завжди вчорашній.
+_STUB_ANCHOR = datetime.now(BUDAPEST).replace(second=0, microsecond=0)
+_STUB_ANCHOR = _STUB_ANCHOR - timedelta(minutes=_STUB_ANCHOR.minute % 5)
+
+
+def _relative_stub(data: dict) -> dict:
+    """{"departs_in_min": -1440, "delay_min": 120, "status": ...} -> поля FlightStatus."""
+    status = data.get("status", "scheduled")
+    sched = _STUB_ANCHOR + timedelta(minutes=int(data["departs_in_min"]))
+    delay = int(data.get("delay_min") or 0)
+    estimated = sched + timedelta(minutes=delay)
+    distance = airport_distance_km(data.get("origin") or "", data.get("destination") or "")
+    block = _block_minutes(distance)
+    arrival = sched + timedelta(minutes=block) if block else None
+    cancelled = status == "cancelled"
+    fields = {k: data.get(k) for k in ("flight_iata", "gate", "terminal", "origin", "destination", "schengen")}
+    return {
+        **fields,
+        "status": status,
+        "scheduled_dep": iso(sched),
+        "estimated_dep": None if cancelled else iso(estimated),
+        "actual_dep": iso(estimated) if status == "departed" else None,
+        "scheduled_arr": iso(arrival) if arrival else None,
+        "estimated_arr": None if cancelled or not arrival else iso(arrival + timedelta(minutes=delay)),
+        "delay_min": None if cancelled else delay,
+        "boarding_start": None if cancelled else iso(estimated - timedelta(minutes=BOARDING_BEFORE_DEP_MIN)),
+        "gate": None if cancelled else data.get("gate"),
+    }
+
+
 def stub_flight(flight_iata: str) -> FlightStatus | None:
-    """Тестовий рейс (напр. WR2345) або None. Безкоштовно: без запитів до API."""
+    """Тестовий рейс (WR2345, WR1001…WR1005) або None. Безкоштовно: без запитів до API."""
     data = _stub_flights().get((flight_iata or "").upper().strip())
     if not data:
         return None
+    fields = _relative_stub(data) if "departs_in_min" in data else {
+        k: v for k, v in data.items() if not k.startswith("_")}
     return FlightStatus(**{
-        **data,
+        **fields,
         "distance_km": airport_distance_km(data.get("origin") or "", data.get("destination") or ""),
         "source": "test",
         "updated_at": now_iso(),

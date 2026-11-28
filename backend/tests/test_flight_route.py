@@ -304,3 +304,43 @@ def test_demo_time_shift_moves_boarding_and_arrival(client) -> None:
     assert dep == soon
     assert datetime.fromisoformat(flight["boarding_start"]) == soon - timedelta(minutes=40)
     assert datetime.fromisoformat(flight["scheduled_arr"]) - dep == timedelta(hours=3, minutes=5)
+
+
+# --------------------------------------------------------------------------- #
+#  Test flights WR1001…WR1005: disruption scenarios, times relative to backend start
+# --------------------------------------------------------------------------- #
+def test_disruption_test_flights(client) -> None:
+    now = datetime.now(BUDAPEST)
+    get = lambda code: client.get(f"/api/flight/{code}").json()           # noqa: E731
+    dep = lambda f, key="scheduled_dep": datetime.fromisoformat(f[key])   # noqa: E731
+
+    cancelled = get("WR1001")
+    assert cancelled["status"] == "cancelled" and cancelled["estimated_dep"] is None
+    assert cancelled["boarding_start"] is None and dep(cancelled) > now
+
+    two_h = get("WR1002")
+    assert two_h["status"] == "delayed" and two_h["delay_min"] == 120
+    assert dep(two_h, "estimated_dep") - dep(two_h) == timedelta(hours=2)
+
+    thirty_h = get("WR1003")
+    assert thirty_h["delay_min"] == 1800 and thirty_h["schengen"] is False and thirty_h["gate"].startswith("B")
+    assert dep(thirty_h, "estimated_dep") - dep(thirty_h) == timedelta(hours=30)
+
+    yesterday = (now - timedelta(days=1)).date()
+    departed = get("WR1004")
+    assert departed["status"] == "departed" and departed["actual_dep"]
+    assert dep(departed).date() == yesterday
+
+    old_cancelled = get("WR1005")
+    assert old_cancelled["status"] == "cancelled" and dep(old_cancelled).date() == yesterday
+    for code in ("WR1001", "WR1002", "WR1003", "WR1004", "WR1005"):
+        assert get(code)["source"] == "test"
+
+
+def test_disruption_test_flights_rights(client) -> None:
+    rights = lambda code: client.get("/api/rights", params={"flight_iata": code}).json()   # noqa: E731
+    assert rights("WR1001")["compensation_eur"] == 400      # cancelled, BUD-BCN 1,522 km (> 1,500)
+    assert rights("WR1002")["compensation_eur"] is None     # 2 h late: care (meals), no compensation
+    assert rights("WR1003")["compensation_eur"] == 250      # 30 h late, BUD-LTN 1,491 km
+    assert rights("WR1004")["compensation_eur"] is None     # left on time yesterday
+    assert rights("WR1005")["compensation_eur"] == 250      # cancelled yesterday, BUD-FCO 837 km
