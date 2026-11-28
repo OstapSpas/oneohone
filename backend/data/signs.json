@@ -8,14 +8,13 @@
     {"node_id": "security", "expected_texts": ["SECURITY", "BIZTONSAGI ELLENORZES", "BIZTONSÁGI ELLENŐRZÉS", "CHECK-IN", "SECURITY CHECK"]},
     {"node_id": "passport", "expected_texts": ["PASSPORT CONTROL", "UTLEVELLENORZES", "ÚTLEVÉLLENŐRZÉS", "PASSPORT"]},
     {"node_id": "skycourt", "expected_texts": ["SKYCOURT", "SKY COURT", "ATRIUM"]},
-    {"node_id": "pharm_n", "expected_texts": ["PHARMACY", "PATIKA", "GYOGYSZERTAR", "GYÓGYSZERTÁR"]},
     {"node_id": "land_c", "expected_texts": ["PRM", "PRM ASSISTANCE", "SPECIAL ASSISTANCE", "SEGITSEG", "SEGÍTSÉG"]},
     {"node_id": "lug_n", "expected_texts": ["LUGGAGE STORAGE", "CSOMAGMEGORZO", "CSOMAGMEGŐRZŐ", "BAGGAGE STORAGE"]},
     {"node_id": "entry_a", "expected_texts": ["CHECK-IN A", "2A", "TERMINAL 2A", "INDULAS", "INDULÁS"]},
     {"node_id": "entry_b", "expected_texts": ["CHECK-IN B", "2B", "TERMINAL 2B"]},
     {"node_id": "arr_hall", "expected_texts": ["ARRIVALS", "ERKEZES", "ÉRKEZÉS", "BAGGAGE CLAIM", "POGGYASZKIADAS", "POGGYÁSZKIADÁS"]},
     {"node_id": "skycourt", "expected_texts": ["WC", "TOILETS", "MOSDO", "MOSDÓ", "RESTROOM"]},
-    {"node_id": "skycourt", "expected_texts": ["COSTA", "COSTA COFFEE"]},
+    {"node_id": "skycourt", "expected_texts": ["STARBUCKS", "STARBUCKS COFFEE"]},
     {"node_id": "skycourt", "expected_texts": ["INFORMATION", "INFO", "INFORMACIO", "INFORMÁCIÓ", "i"]}
   ]
 }

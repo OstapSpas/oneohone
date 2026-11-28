@@ -81,3 +81,23 @@ def test_demo_file_record_and_replay(monkeypatch, tmp_path):
     monkeypatch.setattr(cache, "_demo", None)
     fake(monkeypatch, [llm.LLMUnavailable("down")])
     assert ask("demo question").answer == "recorded"
+
+
+def test_answer_with_flight_times_expires_when_times_change(monkeypatch):
+    from types import SimpleNamespace as NS2
+    flight = {"flight_iata": "W62269", "status": "scheduled", "gate": "B3", "delay_min": 0,
+              "scheduled_dep": "T1", "boarding_start": "B1"}
+    monkeypatch.setattr(back, "get_flight", lambda code, date=None: dict(flight))
+    replies = iter([
+        NS2(content=None, tool_calls=[NS2(id="c1", function=NS2(name="get_flight", arguments='{"flight_iata": "W62269"}'))]),
+        NS2(content=json.dumps({"answer": "Boarding B1", "source_ids": ["S1"], "confidence": "medium"}), tool_calls=None),
+        NS2(content=None, tool_calls=[NS2(id="c2", function=NS2(name="get_flight", arguments='{"flight_iata": "W62269"}'))]),
+        NS2(content=json.dumps({"answer": "Boarding B2", "source_ids": ["S1"], "confidence": "medium"}), tool_calls=None),
+    ])
+    monkeypatch.setattr(llm, "chat", lambda messages, **kw: next(replies))
+    ticket = {"passenger_name": "A/B", "pnr": "X", "flight_iata": "W62269", "airline_iata": "W6",
+              "from": "BUD", "to": "LTN", "date": "2026-11-28", "schengen": False}
+    assert ask("when is boarding?", ticket=ticket).answer == "Boarding B1"
+    assert ask("when is boarding?", ticket=ticket).answer == "Boarding B1"      # same times: cached
+    flight.update(scheduled_dep="T2", boarding_start="B2")
+    assert ask("when is boarding?", ticket=ticket).answer == "Boarding B2"      # times moved: fresh

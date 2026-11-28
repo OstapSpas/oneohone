@@ -85,7 +85,8 @@ def test_hours_are_parsable() -> None:
     """Години мають розбиратись у режимі «відкрито/закрито»."""
     for place in data.places():
         hours = place.get("hours")
-        assert hours, f"{place['id']}: немає годин роботи"
+        if not hours:  # unknown is allowed (never invent "24/7"); known hours must parse
+            continue
         # перевіряємо обидві половини доби, щоб не залежати від моменту запуску
         morning = geo.datetime(2026, 6, 15, 3, 0, tzinfo=geo.BUDAPEST)
         noon = geo.datetime(2026, 6, 15, 12, 0, tzinfo=geo.BUDAPEST)
@@ -132,3 +133,12 @@ def test_gates_have_real_coordinates() -> None:
     assert len(gates) >= 7
     missing = [g["id"] for g in gates if g.get("lat") is None]
     assert not missing, f"гейти без координат: {missing}"
+
+
+def test_bud_hu_places_are_backed_by_bud_hu() -> None:
+    """A place labelled "bud.hu" must link to bud.hu, and nothing claims a pharmacy
+    (bud.hu lists none) — the assistant quotes these as official facts."""
+    for p in data.places():
+        if "bud.hu" in (p.get("source") or ""):
+            assert (p.get("url") or "").startswith("https://www.bud.hu/"), p["id"]
+    assert not [p for p in data.places() if p["category"] == "pharmacy"]

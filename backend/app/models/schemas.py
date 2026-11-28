@@ -36,6 +36,10 @@ class FlightStatus(BaseModel):
     distance_km: Optional[float] = None
     source: str
     updated_at: str
+    # destination airport and whether it is in Schengen (passport control or not);
+    # optional — older clients ignore them
+    destination: Optional[str] = None
+    schengen: Optional[bool] = None
 
 
 class DemoFlightRequest(BaseModel):
@@ -71,6 +75,7 @@ class Place(BaseModel):
     hours: Optional[str] = None
     accessible: Optional[bool] = None
     source: str = "manual"
+    url: Optional[str] = None            # official page (e.g. bud.hu) the data comes from
     description: Optional[str] = None
     # реальні геокоординати з OSM (якщо є) — для зовнішніх карт і перевірки розмітки
     lat: Optional[float] = None

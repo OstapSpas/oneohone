@@ -114,7 +114,9 @@ def chat_key(req, live_flight: dict | None = None) -> str:
     return make_key("chat", {
         "q": normalize_text(req.message),
         "lang": req.lang,
-        "flight": {k: f.get(k) for k in ("flight_iata", "status", "gate", "delay_min", "boarding_start")},
+        # no times here: Backend's mock moves departure with the clock; answers that used the
+        # flight's times are checked separately (agent: flight_sig)
+        "flight": {k: f.get(k) for k in ("flight_iata", "status", "gate", "delay_min")},
         "ticket": {k: t.get(k) for k in ("flight_iata", "from", "to", "date")},
         "loc": req.location_node,
         "needs": sorted(n.lower() for n in req.needs),

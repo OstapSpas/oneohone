@@ -210,6 +210,15 @@ export function writeComplaint(request: ComplaintRequest): Promise<ComplaintResp
   return postJson("/api/complaint", request);
 }
 
+// Schengen comes from the backend (destination airport). Older backends don't send it:
+// then the pier tells us — Pier A gates are Schengen, Pier B gates need passport control.
+export function isSchengenFlight(flight: FlightStatus): boolean {
+  if (typeof flight.schengen === "boolean") {
+    return flight.schengen;
+  }
+  return !(flight.gate ?? "").toUpperCase().startsWith("B");
+}
+
 export function findTicketByFlightNumber(flightIata: string): Promise<Ticket> {
   if (USE_MOCKS) {
     return waitAndReturn(ticketMock as Ticket);
@@ -221,10 +230,10 @@ export function findTicketByFlightNumber(flightIata: string): Promise<Ticket> {
       flight_iata: flight.flight_iata,
       airline_iata: flight.flight_iata.slice(0, 2),
       from: "BUD",
-      to: "",
+      to: flight.destination ?? "",
       date: flight.scheduled_dep.slice(0, 10),
       seat: null,
-      schengen: true,
+      schengen: isSchengenFlight(flight),
     };
     return ticket;
   });

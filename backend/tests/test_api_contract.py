@@ -222,9 +222,9 @@ def test_places_categories(client) -> None:
 
 
 def test_place_by_id(client) -> None:
-    payload = client.get("/api/places/pharmacy").json()
-    assert payload["id"] == "pharmacy"
-    assert payload["category"] == "pharmacy"
+    payload = client.get("/api/places/luggage_storage").json()
+    assert payload["id"] == "luggage_storage"
+    assert payload["category"] == "luggage_storage"
 
 
 def test_place_404(client) -> None:
@@ -236,10 +236,10 @@ def test_place_404(client) -> None:
 
 def test_route_place_ids(client) -> None:
     payload = client.get(
-        "/api/route", params={"from": "gate_a2", "to": "pharmacy"}
+        "/api/route", params={"from": "gate_a2", "to": "luggage_storage"}
     ).json()
     assert payload["from_node"] == "gate_a2"
-    assert payload["to_node"] == "pharm_n"
+    assert payload["to_node"] == "lug_n"
     assert payload["distance_m"] > 0
     assert payload["minutes"] > 0
     assert payload["steps"]
@@ -305,7 +305,7 @@ def test_route_requires_from_and_to(client) -> None:
 
 def test_route_distance(client) -> None:
     payload = client.get(
-        "/api/route/distance", params={"from": "gate_a2", "to": "pharmacy"}
+        "/api/route/distance", params={"from": "gate_a2", "to": "luggage_storage"}
     ).json()
     assert payload["distance_m"] > 0
 

@@ -25,6 +25,8 @@ export interface FlightStatus {
   distance_km?: number | null;
   source: string;
   updated_at: string;
+  destination?: string | null;
+  schengen?: boolean | null;
 }
 
 export type PlaceCategory =

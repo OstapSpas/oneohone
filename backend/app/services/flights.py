@@ -14,6 +14,7 @@ import httpx
 
 from app import config
 from app.models.schemas import DemoFlightRequest, FlightStatus
+from app.services.data import is_schengen_airport
 from app.services.geo import BUDAPEST, airport_distance_km, iso, now_iso
 
 log = logging.getLogger("flights")
@@ -23,7 +24,10 @@ _DEMO_OVERRIDES: dict[str, DemoFlightRequest] = {}
 _LOCK = asyncio.Lock()
 
 # Гейти, які реально є у схемі терміналу (data/places.json → node_id).
-_MOCK_GATES = ["A1", "A2", "A3", "A4"]
+# Gates that exist in the terminal graph. Pier A = Schengen, Pier B = non-Schengen
+# (passport control), so a mock flight gets a gate on the pier of its destination.
+_MOCK_GATES_SCHENGEN = ["A1", "A2", "A3", "A4"]
+_MOCK_GATES_NON_SCHENGEN = ["B2", "B3", "B4"]
 
 
 # --------------------------------------------------------------------------- #
@@ -65,6 +69,8 @@ def _mock_base(flight_iata: str, dep_date: str | None = None) -> FlightStatus:
             dep = horizon.replace(minute=(horizon.minute // 5) * 5, second=0, microsecond=0)
     boarding = dep - timedelta(minutes=35)
     distance = airport_distance_km(frm, to)
+    schengen = is_schengen_airport(to)
+    gates = _MOCK_GATES_SCHENGEN if schengen else _MOCK_GATES_NON_SCHENGEN
 
     return FlightStatus(
         flight_iata=flight_iata,
@@ -74,11 +80,13 @@ def _mock_base(flight_iata: str, dep_date: str | None = None) -> FlightStatus:
         delay_min=0,
         # Гейт мусить існувати в графі терміналу (A1–A4, B2–B4), інакше
         # «До гейта» не зможе прокласти маршрут. W6 літає з Pier A (Шенген).
-        gate=_MOCK_GATES[sum(ord(c) for c in flight_iata) % len(_MOCK_GATES)],
-        terminal="2A" if to in {"LTN", "STN", "BCN", "CDG", "MXP", "AMS", "FRA", "ATH"} else "2B",
+        gate=gates[sum(ord(c) for c in flight_iata) % len(gates)],
+        terminal="2A" if schengen else "2B",
         boarding_start=iso(boarding),
         distance_km=distance,
         source="mock",
+        destination=to or None,
+        schengen=is_schengen_airport(to) if to else None,
         updated_at=now_iso(),
     )
 
@@ -212,6 +220,8 @@ async def _fetch_live(flight_iata: str, dep_date: str | None) -> FlightStatus | 
         boarding_start=boarding,
         distance_km=airport_distance_km(frm, to),
         source="AeroDataBox",
+        destination=to or None,
+        schengen=is_schengen_airport(to) if to else None,
         updated_at=now_iso(),
     )
 
@@ -295,6 +305,8 @@ async def _fetch_aviationstack(flight_iata: str, dep_date: str | None) -> Flight
         boarding_start=iso(datetime.fromisoformat(estimated) - timedelta(minutes=35)),
         distance_km=airport_distance_km(frm, to),
         source="AviationStack",
+        destination=to or None,
+        schengen=is_schengen_airport(to) if to else None,
         updated_at=now_iso(),
     )
 

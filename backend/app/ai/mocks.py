@@ -32,9 +32,9 @@ def _demo_flight() -> dict:
     return {
         "flight_iata": "W62269", "status": "scheduled",
         "scheduled_dep": dep.isoformat(), "estimated_dep": None, "delay_min": None,
-        "gate": "A12", "terminal": "2A", "boarding_start": (dep - dt.timedelta(minutes=40)).isoformat(),
+        "gate": "B4", "terminal": "2B",                  # LTN is not in Schengen -> Pier B "boarding_start": (dep - dt.timedelta(minutes=40)).isoformat(),
         "distance_km": distance_km("BUD", "LTN"),
-        "from": "BUD", "to": "LTN", "airline_iata": "W6",
+        "from": "BUD", "to": "LTN", "airline_iata": "W6", "destination": "LTN", "schengen": False,
         "source": "mock", "updated_at": dt.datetime.now(TZ).isoformat(timespec="seconds"),
     }
 

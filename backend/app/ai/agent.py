@@ -118,17 +118,26 @@ def _live_flight(req: ChatRequest) -> dict | None:
         return None
 
 
+def _flight_sig(f: dict | None) -> str | None:
+    return f"{f.get('scheduled_dep')}|{f.get('boarding_start')}|{f.get('estimated_dep')}" if f else None
+
+
 def answer(req: ChatRequest) -> ChatResponse:
-    key = cache.chat_key(req, _live_flight(req))
-    if (hit := cache.get(key)) is not None:
-        return ChatResponse(**hit)
-    resp = _answer(req)
+    live = _live_flight(req)
+    key = cache.chat_key(req, live)
+    hit = cache.get(key)
+    if hit is not None:
+        # an answer that quoted flight times is only valid for those times
+        if hit.get("flight_sig") in (None, _flight_sig(live)):
+            return ChatResponse(**hit["resp"])
+    resp, ctx = _answer(req)
     if resp.answer not in FRIENDLY_ERROR.values():  # never cache an outage message
-        cache.put(key, resp.model_dump(), label=f"chat: {req.message[:80]}")
+        sig = _flight_sig(live) if "get_flight" in ctx.calls else None
+        cache.put(key, {"resp": resp.model_dump(), "flight_sig": sig}, label=f"chat: {req.message[:80]}")
     return resp
 
 
-def _answer(req: ChatRequest) -> ChatResponse:
+def _answer(req: ChatRequest) -> tuple[ChatResponse, ToolContext]:
     ctx = ToolContext(
         ticket=_plain(req.ticket), flight=_plain(req.flight), location_node=req.location_node,
         needs=list(req.needs), lang=req.lang,
@@ -145,6 +154,6 @@ def _answer(req: ChatRequest) -> ChatResponse:
         final = _run_loop(messages, ctx)
     except Exception as e:  # noqa: BLE001 — any provider error -> friendly message, never a 500
         log.warning("chat failed: %s", e)
-        return _error_response(req.lang)
+        return _error_response(req.lang), ctx
     log.info("chat tools=%s sources=%d", ctx.calls, len(ctx.sources))
-    return _build_response(final, ctx)
+    return _build_response(final, ctx), ctx

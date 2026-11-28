@@ -101,6 +101,19 @@ curl -X POST localhost:8000/api/demo/flight -H 'Content-Type: application/json' 
 cd backend && python scripts/demo_check.py
 ```
 
+## Data accuracy (places shown on the map and quoted by the AI)
+
+`backend/data/places.json` is checked against bud.hu with `python tools/apply_budhu_corrections.py`:
+no pharmacy (bud.hu lists none), placeholder venues replaced by real bud.hu venues from the same
+area with official hours, facilities named and timed as on bud.hu, every "bud.hu" place links to
+its bud.hu page (`url`; enforced by `tests/test_data_integrity.py`). Unknown opening hours stay
+empty — never invent "24/7". Map dots of replaced venues are approximate until Front 2 places them.
+
+Flights: `FlightStatus` has optional `destination` and `schengen` (from the destination airport);
+mock flights get a gate on the right pier (A = Schengen, B = non-Schengen, passport control).
+The demo ticket BUD→LTN is **non-Schengen, Terminal 2B, €250** — adjust the pitch script
+(README §8 says "A12, Schengen, €400"), or use a Schengen destination over 1,500 km (e.g. LIS).
+
 ## Demo boarding pass (fake — never use a real one)
 
 ```bash

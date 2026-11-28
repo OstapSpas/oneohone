@@ -60,7 +60,7 @@ export default function FlightScreen() {
       {flight ? (
         <>
           <BoardingCountdown ticket={ticket} flight={flight} />
-          {flight.status !== "cancelled" ? <ZoneNote schengen={ticket.schengen} /> : null}
+          {flight.status !== "cancelled" ? <ZoneNote schengen={flight.schengen ?? ticket.schengen} /> : null}
           <SourceLine source={flight.source} updatedAt={flight.updated_at} />
         </>
       ) : (

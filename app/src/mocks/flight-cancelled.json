@@ -9,5 +9,7 @@
   "boarding_start": null,
   "distance_km": 1975,
   "source": "mock",
-  "updated_at": "2026-11-28T13:00:00+01:00"
+  "updated_at": "2026-11-28T13:00:00+01:00",
+  "destination": "MAD",
+  "schengen": true
 }

@@ -125,7 +125,10 @@ def _find_places(ctx: ToolContext, category: str, near_node: str | None = None, 
     places = places[:MAX_PLACES]
     for p in places:
         ctx.places[p["id"]] = p
-        p["source_id"] = ctx.add_source(f"Budapest Airport – {p['name']}", p.get("url"), "place")
+        src = (p.get("source") or "").lower()
+        title = (f"Budapest Airport – {p['name']}" if "bud.hu" in src
+                 else f"Airport map data – {p['name']} ({p.get('source') or 'unverified'})")
+        p["source_id"] = ctx.add_source(title, p.get("url"), "place")
     ctx.add_action({"type": "show_places", "place_ids": [p["id"] for p in places]})
     note = "Opening hours are from bud.hu and may change." if any(p.get("hours_today") for p in places) else None
     return {"places": places, "note": note}

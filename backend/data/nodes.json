@@ -14,7 +14,7 @@
     {"id": "land_b",     "x": 1150, "y": 720, "floor": 1, "zone": "landside",              "label": "Конкорс 2B"},
     {"id": "lug_n",      "x": 330,  "y": 780, "floor": 1, "zone": "landside",              "label": "Камера схову"},
     {"id": "toilet_l1",  "x": 450,  "y": 620, "floor": 1, "zone": "landside",              "label": "Туалети (landside)"},
-    {"id": "pharm_n",    "x": 800,  "y": 600, "floor": 1, "zone": "landside",              "label": "Аптека"},
+    {"id": "pharm_n",    "x": 800,  "y": 600, "floor": 1, "zone": "landside",              "label": "Landside — біля контролю безпеки"},
     {"id": "sec_entry",  "x": 800,  "y": 620, "floor": 1, "zone": "landside",              "label": "Перед контролем безпеки"},
     {"id": "security",   "x": 800,  "y": 500, "floor": 1, "zone": "landside",              "label": "Контроль безпеки"},
     {"id": "sec_exit",   "x": 800,  "y": 440, "floor": 1, "zone": "airside_schengen",      "label": "Після безпеки"},
