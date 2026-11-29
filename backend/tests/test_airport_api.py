@@ -326,6 +326,28 @@ def test_route_never_enters_airside_through_a_one_way_exit(client) -> None:
     assert "Go through passport control" in route["steps"]
 
 
+def test_every_place_snaps_to_a_node_in_its_own_zone() -> None:
+    g = ag._coordinate_graph(IATA)
+    for place in ag.places(IATA):
+        if place.get("node_id") not in g:
+            continue
+        attached = ag._with_endpoints(IATA, g, {"@place": (ag.place_point(place), place["node_id"])})
+        link = next(iter(attached["@place"]))
+        neighbours = [link]
+        if link.endswith(":walkway"):
+            neighbours = [n for n in attached[link] if n != "@place"]
+        for node in neighbours:
+            assert attached.nodes[node]["zone"] == place["zone"], f"{place['id']} snapped to {node}"
+            assert attached.nodes[node]["floor"] == place["floor"], f"{place['id']} snapped to {node}"
+
+
+def test_route_line_ends_at_the_place(client) -> None:
+    place = ag.place_index(IATA)["cafe_7725084344"]
+    route = client.get(f"{BASE}/route", params={"src": "A1", "dst": place["id"]}).json()
+    last = route["path"][-1]
+    assert (last["lat"], last["lon"], last["floor"]) == (place["lat"], place["lon"], place["floor"])
+
+
 def test_route_handles_unknown_point(client) -> None:
     r = client.get(f"{BASE}/route", params={"src": "НЕІСНУЄ", "dst": "A1"})
     assert r.status_code == 404

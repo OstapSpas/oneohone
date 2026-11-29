@@ -312,6 +312,18 @@ def _lon_lat(point: dict[str, Any]) -> Point:
     return point["lon"], point["lat"]
 
 
+def _same_zone(node: dict[str, Any], point: dict[str, Any]) -> bool:
+    return not point.get("zone") or node.get("zone") == point["zone"]
+
+
+def _same_spot(first: dict[str, Any], second: dict[str, Any]) -> bool:
+    return first["floor"] == second.get("floor") and _lon_lat(first) == _lon_lat(second)
+
+
+def place_point(place: dict[str, Any]) -> dict[str, Any]:
+    return {"lat": place["lat"], "lon": place["lon"], "floor": place["floor"], "zone": place.get("zone")}
+
+
 @lru_cache(maxsize=32)
 def _floor_passages(iata: str, floor: int) -> tuple[list[Polygon], list[Polygon], list[tuple[Point, Point]]]:
     raw = _read(iata, "osm_cache_indoor.json") or {}
@@ -370,6 +382,8 @@ def _walkway_attachment(iata: str, g: nx.Graph, point: dict[str, Any]):
     for a, b, edge in g.edges(data=True):
         if edge["inferred"] or edge["type"] != "walk" or {g.nodes[a]["floor"], g.nodes[b]["floor"]} != {floor}:
             continue
+        if not _same_zone(g.nodes[a], point) or not _same_zone(g.nodes[b], point):
+            continue
         fraction, projection = project(location, _lon_lat(g.nodes[a]), _lon_lat(g.nodes[b]))
         distance = haversine_m(location[1], location[0], projection[1], projection[0])
         if distance <= MAX_ACCESS_LINK_M:
@@ -386,7 +400,11 @@ def _estimated_attachment(iata: str, g: nx.Graph, point: dict[str, Any], anchor:
     floor = point["floor"]
     distance = lambda nid: haversine_m(point["lat"], point["lon"], g.nodes[nid]["lat"], g.nodes[nid]["lon"])
     component = nx.node_connected_component(g, anchor)
-    candidates = sorted((distance(nid), nid) for nid in component if g.nodes[nid]["floor"] == floor)
+    candidates = sorted(
+        (distance(nid), nid)
+        for nid in component
+        if g.nodes[nid]["floor"] == floor and _same_zone(g.nodes[nid], point)
+    )
     _, obstacles, walls = _floor_passages(iata, floor)
     for meters, node in candidates:
         if meters > MAX_ACCESS_LINK_M:
@@ -417,7 +435,7 @@ def _with_endpoints(iata: str, g: nx.Graph, endpoints: dict[str, tuple[dict[str,
             link = a if fraction == 0 else b
         else:
             link = f"{endpoint}:walkway"
-            result.add_node(link, lon=lon, lat=lat, floor=location["floor"])
+            result.add_node(link, lon=lon, lat=lat, floor=location["floor"], zone=location.get("zone"))
             splits.setdefault((a, b), []).append((fraction, link))
         result.add_edge(endpoint, link, type="walk", meters=distance, weight=distance, accessible=True, inferred=False)
 
@@ -468,27 +486,23 @@ def route(
         }
 
     view = nx.subgraph_view(g, filter_edge=lambda u, v: not accessible or g[u][v]["accessible"])
-    if origin is not None:
-        destination_point = {key: destination[key] for key in ("lat", "lon", "floor")} if destination else None
-        if origin == destination_point:
-            view = nx.Graph()
-            a = b = "@origin"
-            view.add_node(a, **origin)
-        else:
-            endpoints = {}
-            if (origin["floor"], _lon_lat(origin)) != (g.nodes[a]["floor"], _lon_lat(g.nodes[a])) or not view.degree(a):
-                endpoints["@origin"] = (origin, a)
-            if destination_point and (
-                (destination_point["floor"], _lon_lat(destination_point)) != (g.nodes[b]["floor"], _lon_lat(g.nodes[b]))
-                or not view.degree(b)
-            ):
-                endpoints["@destination"] = (destination_point, b)
-            if endpoints:
-                view = _with_endpoints(iata, view, endpoints)
-                if "@origin" in endpoints:
-                    a = "@origin"
-                if "@destination" in endpoints:
-                    b = "@destination"
+    destination_point = place_point(destination) if destination else None
+    if origin is not None and destination_point and _same_spot(origin, destination_point):
+        view = nx.Graph()
+        a = b = "@origin"
+        view.add_node(a, **origin)
+    else:
+        endpoints = {}
+        if origin is not None and (not _same_spot(origin, g.nodes[a]) or not view.degree(a)):
+            endpoints["@origin"] = ({**origin, "zone": g.nodes[a].get("zone")}, a)
+        if destination_point and (not _same_spot(destination_point, g.nodes[b]) or not view.degree(b)):
+            endpoints["@destination"] = (destination_point, b)
+        if endpoints:
+            view = _with_endpoints(iata, view, endpoints)
+            if "@origin" in endpoints:
+                a = "@origin"
+            if "@destination" in endpoints:
+                b = "@destination"
     route_graph = view
 
     def step_weight(start, end, edge):
