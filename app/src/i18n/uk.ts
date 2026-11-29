@@ -275,6 +275,7 @@ export const uk: Dictionary = {
   positionNotSet: "Натисніть на карті: я тут",
   mapNotAvailableNow: "Карта зараз недоступна.",
   imLost: "Я заблукав — оновити",
+  locateWithCamera: "Визначити місце камерою",
   places: "Місця",
   careMeals: "Їжа та напої",
   careHotel: "Готель на ніч",

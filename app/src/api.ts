@@ -36,6 +36,7 @@ import type {
   PlaceCategory,
   RightsResponse,
   Route,
+  RouteLocation,
   Ticket,
 } from "@/types";
 
@@ -429,8 +430,12 @@ export async function getAirportPlaces(airport = AIRPORT): Promise<Place[]> {
   return response.places;
 }
 
-export function getAirportRoute(from: string, to: string, accessible = false, airport = AIRPORT): Promise<Route> {
-  return getJson(`/api/airport/${airport}/route`, { src: from, dst: to, accessible });
+function routeOriginParams(origin?: RouteLocation): QueryParams {
+  return { start_lat: origin?.lat, start_lon: origin?.lon, start_floor: origin?.floor };
+}
+
+export function getAirportRoute(from: string, to: string, accessible = false, airport = AIRPORT, origin?: RouteLocation): Promise<Route> {
+  return getJson(`/api/airport/${airport}/route`, { src: from, dst: to, accessible, ...routeOriginParams(origin) });
 }
 
 export function getNearestNode(lat: number, lon: number, floor: number, airport = AIRPORT): Promise<MapNode> {
@@ -445,8 +450,8 @@ export function detectAirportAt(lat: number, lon: number): Promise<DetectRespons
   return getJson("/api/airports/detect", { lat, lon });
 }
 
-export function getExitRoute(from: string, accessible = false, airport = AIRPORT): Promise<Route> {
-  return getJson(`/api/airport/${airport}/exit-route`, { src: from, accessible });
+export function getExitRoute(from: string, accessible = false, airport = AIRPORT, origin?: RouteLocation): Promise<Route> {
+  return getJson(`/api/airport/${airport}/exit-route`, { src: from, accessible, ...routeOriginParams(origin) });
 }
 
 export function locateOnMap(photo: UploadFile, near: string | null, airport = AIRPORT): Promise<MapLocateResponse> {

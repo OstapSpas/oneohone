@@ -272,6 +272,7 @@ export const en = {
   positionNotSet: "Tap the map: I'm here",
   mapNotAvailableNow: "Map is not available right now.",
   imLost: "I'm lost — update",
+  locateWithCamera: "Locate with camera",
   places: "Places",
   careMeals: "Meals & drinks",
   careHotel: "Hotel overnight",

@@ -23,7 +23,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, File, HTTPException, Query, Response, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile
 
 from app.config import AIRPORTS_DIR
 from app.services import airport_graph as ag
@@ -215,12 +215,25 @@ async def get_nearest(
     )
 
 
+def _route_origin(
+    start_lat: float | None = Query(None, ge=-90, le=90),
+    start_lon: float | None = Query(None, ge=-180, le=180),
+    start_floor: int | None = Query(None),
+) -> dict[str, Any] | None:
+    if start_lat is None and start_lon is None and start_floor is None:
+        return None
+    if start_lat is None or start_lon is None or start_floor is None:
+        raise HTTPException(status_code=422, detail="Supply start_lat, start_lon, and start_floor together")
+    return {"lat": start_lat, "lon": start_lon, "floor": start_floor}
+
+
 @router.get("/route")
 async def get_route(
     iata: str,
     src: str = Query(..., description="node_id або place_id"),
     dst: str = Query(..., description="node_id або place_id"),
     accessible: bool = Query(False, description="true -> без сходів"),
+    origin: dict[str, Any] | None = Depends(_route_origin),
 ) -> Response:
     """Маршрут між точками в реальних координатах."""
     _pkg(iata)
@@ -231,14 +244,14 @@ async def get_route(
     if not ag.resolve(code, dst):
         raise HTTPException(status_code=404, detail=f"Невідома точка призначення '{dst}'")
 
-    result = ag.route(code, src, dst, accessible=accessible)
+    result = ag.route(code, src, dst, accessible=accessible, origin=origin)
     if result is None:
         detail = f"Маршрут {src} -> {dst} недоступний"
         if accessible:
             detail += " (доступним шляхом — можливо, потрібен ліфт)"
         raise HTTPException(status_code=404, detail=detail)
 
-    return _json(result)
+    return _json(result, cache="no-store" if origin is not None else CACHE_CONTROL)
 
 
 # --------------------------------------------------------------------------- #
@@ -260,6 +273,7 @@ async def get_exit_route(
     iata: str,
     src: str = Query(..., description="node_id або place_id (напр. гейт прильоту)"),
     accessible: bool = Query(False),
+    origin: dict[str, Any] | None = Depends(_route_origin),
 ) -> Response:
     """Маршрут до найближчого виходу — кнопка «до гейта» після прильоту стає «до виходу»."""
     _pkg(iata)
@@ -268,10 +282,10 @@ async def get_exit_route(
         raise HTTPException(status_code=404, detail=f"Unknown start point '{src}'")
     if not ag.exits(code):
         raise HTTPException(status_code=404, detail=f"No terminal exits known for {code}")
-    result = ag.route_to_exit(code, src, accessible=accessible)
+    result = ag.route_to_exit(code, src, accessible=accessible, origin=origin)
     if result is None:
         raise HTTPException(status_code=404, detail="No route to an exit")
-    return _json(result)
+    return _json(result, cache="no-store" if origin is not None else CACHE_CONTROL)
 
 
 # --------------------------------------------------------------------------- #

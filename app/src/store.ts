@@ -370,9 +370,13 @@ export const useStore = create<AppState>()(
 
       setDestination: (destination) => set({ navigation: { ...get().navigation, destination, route: null } }),
 
-      setNavPosition: (position) => set({ navigation: { ...get().navigation, position } }),
+      setNavPosition: (position) => set((state) => ({
+        navigation: { ...state.navigation, position, route: position ? state.navigation.route : null },
+      })),
 
-      setNavRoute: (route) => set({ navigation: { ...get().navigation, route } }),
+      setNavRoute: (route) => set((state) => ({
+        navigation: { ...state.navigation, route: state.navigation.destination ? route : null },
+      })),
 
       reset: () =>
         set({
@@ -393,11 +397,6 @@ export const useStore = create<AppState>()(
     {
       name: "bud-buddy",
       storage: createJSONStorage(() => AsyncStorage),
-      merge: (persisted, current) => {
-        const saved = persisted as Partial<AppState>;
-        const lang = saved.lang && LANGUAGE_LIST.includes(saved.lang) ? saved.lang : "en";
-        return { ...current, ...saved, lang };
-      },
       partialize: (state) => ({
         ticket: state.ticket,
         atAirport: state.atAirport,
@@ -408,9 +407,16 @@ export const useStore = create<AppState>()(
         needs: state.needs,
         lang: state.lang,
         chat: state.chat,
-        navigation: state.navigation,
+        navigation: { airport: state.navigation.airport },
         mode: state.mode,
       }),
+      merge: (persisted, current) => {
+        const saved = persisted as Partial<AppState> | undefined;
+        const lang = saved?.lang && LANGUAGE_LIST.includes(saved.lang) ? saved.lang : "en";
+        const savedAirport = saved?.navigation?.airport ?? current.navigation.airport;
+        const navigation = current.navigation === EMPTY_NAVIGATION ? { ...current.navigation, airport: savedAirport } : current.navigation;
+        return { ...current, ...saved, lang, navigation };
+      },
     },
   ),
 );

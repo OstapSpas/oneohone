@@ -84,9 +84,17 @@ export interface RouteExit {
   floor: number;
 }
 
+export interface RouteLocation {
+  lat: number;
+  lon: number;
+  floor: number;
+}
+
 export interface Route {
   airport?: string;
   exit?: RouteExit | null;
+  origin?: RouteLocation;
+  destination?: RouteLocation & { id: string };
   from_node: string;
   to_node: string;
   path: PathPoint[];

@@ -275,6 +275,7 @@ export const hu: Dictionary = {
   positionNotSet: "Koppintson a térképre: itt vagyok",
   mapNotAvailableNow: "A térkép most nem érhető el.",
   imLost: "Eltévedtem — frissítés",
+  locateWithCamera: "Helymeghatározás kamerával",
   places: "Helyek",
   careMeals: "Étel és ital",
   careHotel: "Szállás éjszakára",

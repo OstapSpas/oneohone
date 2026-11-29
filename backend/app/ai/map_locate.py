@@ -228,8 +228,9 @@ def navigate(image: bytes, mime: str, iata: str, dest: str, near: str | None = N
     pos = result["position"]
     route = None
     if pos:
+        origin = {key: pos[key] for key in ("lat", "lon", "floor")}
         if dest == "exit":
-            route = ag.route_to_exit(iata.upper(), pos["node_id"], accessible=accessible)
+            route = ag.route_to_exit(iata.upper(), pos["node_id"], accessible=accessible, origin=origin)
         else:
-            route = ag.route(iata.upper(), pos["node_id"], dest, accessible=accessible)
+            route = ag.route(iata.upper(), pos["node_id"], dest, accessible=accessible, origin=origin)
     return {**result, "route": route}

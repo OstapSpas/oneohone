@@ -275,6 +275,7 @@ export const de: Dictionary = {
   positionNotSet: "Auf die Karte tippen: Ich bin hier",
   mapNotAvailableNow: "Die Karte ist gerade nicht verfügbar.",
   imLost: "Ich habe mich verlaufen — aktualisieren",
+  locateWithCamera: "Mit der Kamera orten",
   places: "Orte",
   careMeals: "Essen & Getränke",
   careHotel: "Hotel über Nacht",

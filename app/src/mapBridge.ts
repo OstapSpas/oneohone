@@ -26,11 +26,13 @@ export interface AirportMapProps {
   airport: string;
   places: Place[];
   route: Route | null;
-  current: MapPoint | null;
+  current: (MapPoint & { animate?: boolean }) | null;
+  consumeCameraFocus: () => boolean;
   highlightIds: string[];
   focusPlace: Place | null;
   onSelectPlace: (placeId: string) => void;
   onTapMap: (point: MapPoint) => void;
+  onClearCurrent: () => void;
   onError: (message: string) => void;
 }
 
@@ -61,13 +63,17 @@ export function handleMapMessage(message: MapMessage | null, props: AirportMapPr
     props.onTapMap({ lat: message.lat, lon: message.lon, floor: message.floor });
     return;
   }
+  if (message.type === "clearCurrent") {
+    props.onClearCurrent();
+    return;
+  }
   if (message.type === "error") {
     props.onError(message.message ?? "unknown error");
   }
 }
 
 export function useMapCommands(ready: boolean, props: AirportMapProps, send: (command: MapCommand) => void) {
-  const { places, route, current, highlightIds, focusPlace } = props;
+  const { places, route, current, consumeCameraFocus, highlightIds, focusPlace } = props;
 
   useEffect(() => {
     if (ready) {
@@ -87,16 +93,16 @@ export function useMapCommands(ready: boolean, props: AirportMapProps, send: (co
   }, [ready, route]);
 
   useEffect(() => {
-    if (ready && current) {
-      send({ fn: "setCurrent", args: [current] });
-    }
-  }, [ready, current]);
-
-  useEffect(() => {
     if (ready && focusPlace && focusPlace.lat != null && focusPlace.lon != null) {
       send({ fn: "focus", args: [focusPlace.lon, focusPlace.lat] });
     }
   }, [ready, focusPlace]);
+
+  useEffect(() => {
+    if (ready) {
+      send({ fn: "setCurrent", args: [current, { animate: current?.animate, focus: !!current && consumeCameraFocus() }] });
+    }
+  }, [ready, current, consumeCameraFocus]);
 }
 
 export function gateCode(ref: string): string | null {

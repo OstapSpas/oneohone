@@ -35,6 +35,7 @@ import networkx as nx
 
 from app.config import AIRPORTS_DIR
 from app.services.geo import haversine_m
+from app.services.walkable_geometry import Point, Polygon, can_connect, crosses_obstacle, project
 
 DEFAULT_AIRPORT = "BUD"
 
@@ -181,12 +182,16 @@ def reload(iata: str | None = None) -> None:
         place_index.cache_clear()
         config.cache_clear()
         exit_points.cache_clear()
+        _floor_passages.cache_clear()
+        _coordinate_graph.cache_clear()
     else:
         _build.cache_clear()
         node_index.cache_clear()
         place_index.cache_clear()
         config.cache_clear()
         exit_points.cache_clear()
+        _floor_passages.cache_clear()
+        _coordinate_graph.cache_clear()
 
 
 # --------------------------------------------------------------------------- #
@@ -204,18 +209,20 @@ def resolve(iata: str, ref: str) -> str | None:
         return None
     if ref in node_index(iata):
         return ref
-    p = place_index(iata).get(ref) or place_index(iata).get(curated_links(iata).get(ref, ""))
-    if p and p.get("node_id"):
-        return p["node_id"]
+    place = resolve_place(iata, ref)
+    return place.get("node_id") if place else None
 
-    # `gate_a12` / `gate_A12` -> `A12`: старі id мають префікс категорії
-    key = ref.upper().replace("GATE", "").strip()
-    if key.startswith("_"):
-        key = key[1:]
-    for p in places(iata):
-        if p.get("category") == "gate" and key in gate_codes(p.get("name", "")):
-            return p.get("node_id")
-    return None
+
+def resolve_place(iata: str, ref: str) -> dict[str, Any] | None:
+    place = place_index(iata).get(ref) or place_index(iata).get(curated_links(iata).get(ref, ""))
+    if place:
+        return place
+    # Gate codes and IDs from the legacy map resolve to the same physical POI.
+    key = ref.upper().replace("GATE", "").strip().lstrip("_")
+    return next(
+        (p for p in places(iata) if p.get("category") == "gate" and key in gate_codes(p.get("name", ""))),
+        None,
+    )
 
 
 def gate_codes(name: str) -> set[str]:
@@ -289,11 +296,143 @@ def _walk_steps(g: nx.Graph, path: list[str], accessible: bool) -> list[str]:
     return steps
 
 
+MAX_ACCESS_LINK_M = 25
+ON_PATH_TOLERANCE_M = 0.02
+ESTIMATED_LINK_PENALTY_M = 100
+
+
+def _lon_lat(point: dict[str, Any]) -> Point:
+    return point["lon"], point["lat"]
+
+
+@lru_cache(maxsize=32)
+def _floor_passages(iata: str, floor: int) -> tuple[list[Polygon], list[Polygon], list[tuple[Point, Point]]]:
+    raw = _read(iata, "osm_cache_indoor.json") or {}
+    tags = {element["id"]: element.get("tags", {}) for element in raw.get("elements", []) if element["type"] == "way"}
+    passages, obstacles, walls = [], [], []
+    for feature in (_read(iata, "indoor.geojson") or {}).get("features", []):
+        props = feature["properties"]
+        if floor not in (props.get("levels") or [props.get("floor")]):
+            continue
+        geometry = feature["geometry"]
+        kind, coordinates = geometry["type"], geometry["coordinates"]
+        osm = tags.get(props.get("osm_id"), {})
+        restricted = (
+            osm.get("access") in {"private", "no"}
+            or osm.get("foot") in {"private", "no"}
+            or osm.get("oneway:foot") == "yes"
+            or osm.get("oneway") == "yes"
+            or any(control in (props.get("name") or "").lower() for control in ("security check", "passport control"))
+        )
+        walkable = props.get("indoor") == "corridor" or osm.get("highway") in {"corridor", "footway", "pedestrian"}
+        indoor = props.get("indoor")
+        # Unclassified indoor areas are drawn as solid features and have no
+        # verified through-access. A passage tag is required to cross one.
+        blocked = restricted or indoor in {"wall", "room"} or bool(props.get("shop")) or (indoor == "area" and not walkable)
+        if kind in {"Polygon", "MultiPolygon"}:
+            polygons = [coordinates] if kind == "Polygon" else coordinates
+            if blocked:
+                obstacles.extend(polygons)
+            elif walkable:
+                passages.extend(polygons)
+        elif blocked and kind in {"LineString", "MultiLineString"}:
+            lines = [coordinates] if kind == "LineString" else coordinates
+            for line in lines:
+                walls.extend(zip(line, line[1:]))
+    return passages, obstacles, walls
+
+
+@lru_cache(maxsize=8)
+def _coordinate_graph(iata: str) -> nx.Graph:
+    """Prefer clear mapped paths while retaining the original graph connectivity."""
+    g = graph(iata).copy()
+    for a, b, edge in g.edges(data=True):
+        start, end = g.nodes[a], g.nodes[b]
+        if edge["type"] == "walk" and start["floor"] == end["floor"] and not edge["inferred"]:
+            _, obstacles, walls = _floor_passages(iata, start["floor"])
+            edge["inferred"] = crosses_obstacle(_lon_lat(start), _lon_lat(end), obstacles, walls)
+        if edge["inferred"]:
+            edge["weight"] += ESTIMATED_LINK_PENALTY_M
+    return g
+
+
+def _walkway_attachment(iata: str, g: nx.Graph, point: dict[str, Any]):
+    location = _lon_lat(point)
+    floor = point["floor"]
+    candidates = []
+    for a, b, edge in g.edges(data=True):
+        if edge["inferred"] or edge["type"] != "walk" or {g.nodes[a]["floor"], g.nodes[b]["floor"]} != {floor}:
+            continue
+        fraction, projection = project(location, _lon_lat(g.nodes[a]), _lon_lat(g.nodes[b]))
+        distance = haversine_m(location[1], location[0], projection[1], projection[0])
+        if distance <= MAX_ACCESS_LINK_M:
+            candidates.append((distance, a, b, fraction, projection))
+    for candidate in sorted(candidates):
+        distance, _, _, _, projection = candidate
+        if distance <= ON_PATH_TOLERANCE_M or can_connect(location, projection, *_floor_passages(iata, floor)):
+            return candidate
+    return None
+
+
+def _estimated_attachment(iata: str, g: nx.Graph, point: dict[str, Any], anchor: str) -> tuple[str, float]:
+    location = _lon_lat(point)
+    floor = point["floor"]
+    distance = lambda nid: haversine_m(point["lat"], point["lon"], g.nodes[nid]["lat"], g.nodes[nid]["lon"])
+    component = nx.node_connected_component(g, anchor)
+    candidates = sorted((distance(nid), nid) for nid in component if g.nodes[nid]["floor"] == floor)
+    _, obstacles, walls = _floor_passages(iata, floor)
+    for meters, node in candidates:
+        if meters > MAX_ACCESS_LINK_M:
+            break
+        if not crosses_obstacle(location, _lon_lat(g.nodes[node]), obstacles, walls):
+            return node, meters
+    # Preserve the graph's existing nearest-node snap if the floor plan
+    # cannot verify a clear approach. The renderer marks this link as estimated.
+    if g.nodes[anchor]["floor"] == floor or not candidates:
+        return anchor, distance(anchor)
+    meters, node = candidates[0]
+    return node, meters
+
+
+def _with_endpoints(iata: str, g: nx.Graph, endpoints: dict[str, tuple[dict[str, Any], str]]) -> nx.Graph:
+    result = g.copy()
+    splits = {}
+    for endpoint, (location, anchor) in endpoints.items():
+        component = g.subgraph(nx.node_connected_component(g, anchor))
+        attachment = _walkway_attachment(iata, component, location)
+        result.add_node(endpoint, **location)
+        if attachment is None:
+            link, distance = _estimated_attachment(iata, component, location, anchor)
+            result.add_edge(endpoint, link, type="walk", meters=distance, weight=distance, accessible=True, inferred=True)
+            continue
+        distance, a, b, fraction, (lon, lat) = attachment
+        if fraction == 0 or fraction == 1:
+            link = a if fraction == 0 else b
+        else:
+            link = f"{endpoint}:walkway"
+            result.add_node(link, lon=lon, lat=lat, floor=location["floor"])
+            splits.setdefault((a, b), []).append((fraction, link))
+        result.add_edge(endpoint, link, type="walk", meters=distance, weight=distance, accessible=True, inferred=False)
+
+    for (a, b), cuts in splits.items():
+        original = g[a][b]
+        points = [(0.0, a), *sorted(cuts), (1.0, b)]
+        result.remove_edge(a, b)
+        for (start_fraction, start), (end_fraction, end) in zip(points, points[1:]):
+            fraction = end_fraction - start_fraction
+            result.add_edge(start, end, **{
+                **original, "weight": original["weight"] * fraction, "meters": original["meters"] * fraction,
+            })
+    return result
+
+
 def route(
     iata: str,
     src: str,
     dst: str,
     accessible: bool = False,
+    *,
+    origin: dict[str, Any] | None = None,
 ) -> dict[str, Any] | None:
     """Маршрут між точками. None — немає шляху або невідома точка."""
     a = resolve(iata, src)
@@ -301,33 +440,65 @@ def route(
     if not a or not b:
         return None
 
-    g = graph(iata)
+    g = graph(iata) if origin is None else _coordinate_graph(iata)
     if a not in g or b not in g:
         return None
 
-    view = nx.subgraph_view(
-        g,
-        filter_edge=lambda u, v: (
-            g[u][v].get("accessible", True)
-            if accessible
-            else True
-        ),
-    )
+    destination = resolve_place(iata, dst) if dst not in g else None
+    route_details = {"airport": iata}
+    if destination:
+        route_details["destination"] = {key: destination[key] for key in ("id", "lat", "lon", "floor")}
+    if origin is not None:
+        route_details.update(origin=origin, unmapped_endpoints=[])
+
+    def unavailable(unmapped_endpoints):
+        # The selected coordinates remain available for the map pins. A graph
+        # node reached only by proximity is not a valid route endpoint.
+        return {
+            **route_details, "from_node": a, "to_node": b, "unmapped_endpoints": unmapped_endpoints,
+            "path": [], "distance_m": 0, "minutes": 0, "steps": [], "accessible": accessible,
+            "crosses_floors": False, "inferred_edges_used": 0,
+        }
+
+    view = nx.subgraph_view(g, filter_edge=lambda u, v: not accessible or g[u][v]["accessible"])
+    if origin is not None:
+        destination_point = {key: destination[key] for key in ("lat", "lon", "floor")} if destination else None
+        if origin == destination_point:
+            view = nx.Graph()
+            a = b = "@origin"
+            view.add_node(a, **origin)
+        else:
+            endpoints = {}
+            if (origin["floor"], _lon_lat(origin)) != (g.nodes[a]["floor"], _lon_lat(g.nodes[a])) or not view.degree(a):
+                endpoints["@origin"] = (origin, a)
+            if destination_point and (
+                (destination_point["floor"], _lon_lat(destination_point)) != (g.nodes[b]["floor"], _lon_lat(g.nodes[b]))
+                or not view.degree(b)
+            ):
+                endpoints["@destination"] = (destination_point, b)
+            if endpoints:
+                view = _with_endpoints(iata, view, endpoints)
+                if "@origin" in endpoints:
+                    a = "@origin"
+                if "@destination" in endpoints:
+                    b = "@destination"
+    route_graph = view
 
     try:
-        path = nx.dijkstra_path(view, a, b, weight="weight")
+        path = nx.dijkstra_path(route_graph, a, b, weight="weight")
     except (nx.NetworkXNoPath, nx.NodeNotFound):
-        return None
+        return unavailable([]) if origin is not None else None
 
-    meters = sum(g[path[i]][path[i + 1]]["meters"] for i in range(len(path) - 1))
+    meters = sum(route_graph[path[i]][path[i + 1]]["meters"] for i in range(len(path) - 1))
     params = routing_params(iata)
     speed = params["wheelchair_mps"] if accessible else params["walk_mps"]
-    controls = sum(1 for i in range(len(path) - 1) if g[path[i]][path[i + 1]].get("type") in CONTROL_TYPES)
+    controls = sum(1 for i in range(len(path) - 1) if route_graph[path[i]][path[i + 1]].get("type") in CONTROL_TYPES)
     minutes = round(meters / speed / 60 + controls * 1.5, 1)
 
     points = []
-    for nid in path:
-        n = g.nodes[nid]
+    for index, nid in enumerate(path):
+        n = route_graph.nodes[nid]
+        incoming = route_graph[path[index - 1]][nid] if index else {}
         points.append(
             {
                 "node_id": nid,
@@ -336,19 +507,20 @@ def route(
                 "x": n.get("x"),
                 "y": n.get("y"),
                 "floor": n.get("floor", 1),
+                "estimated_from_previous": bool(incoming.get("inferred")),
             }
         )
 
-    inferred = sum(1 for i in range(len(path) - 1) if g[path[i]][path[i + 1]].get("inferred"))
+    inferred = sum(1 for i in range(len(path) - 1) if route_graph[path[i]][path[i + 1]].get("inferred"))
 
     return {
-        "airport": iata,
+        **route_details,
         "from_node": a,
         "to_node": b,
         "path": points,
         "distance_m": round(meters, 1),
         "minutes": minutes,
-        "steps": _walk_steps(g, path, accessible),
+        "steps": _walk_steps(route_graph, path, accessible),
         "accessible": accessible,
         "crosses_floors": len({p["floor"] for p in points}) > 1,
         "inferred_edges_used": inferred,
@@ -419,21 +591,28 @@ def exits(iata: str) -> tuple[str, ...]:
 
 
 def route_to_nearest(
-    iata: str, src: str, targets: list[str] | tuple[str, ...], accessible: bool = False
+    iata: str, src: str, targets: list[str] | tuple[str, ...], accessible: bool = False,
+    *, origin: dict[str, Any] | None = None,
 ) -> dict[str, Any] | None:
     """Найкоротший (за хвилинами) маршрут до будь-якої з цілей."""
     best = None
+    unavailable = None
     for target in targets:
-        r = route(iata, src, target, accessible=accessible)
-        if r and (best is None or r["minutes"] < best["minutes"]):
+        r = route(iata, src, target, accessible=accessible, origin=origin)
+        if r is None:
+            continue
+        if not r["path"]:
+            unavailable = r
+        elif best is None or r["minutes"] < best["minutes"]:
             best = r
-    return best
+    return best or unavailable
 
 
-def route_to_exit(iata: str, src: str, accessible: bool = False) -> dict[str, Any] | None:
+def route_to_exit(iata: str, src: str, accessible: bool = False,
+                  *, origin: dict[str, Any] | None = None) -> dict[str, Any] | None:
     """Після прильоту: маршрут до найближчого виходу з терміналу."""
-    r = route_to_nearest(iata, src, exits(iata), accessible=accessible)
-    if r:
+    r = route_to_nearest(iata, src, exits(iata), accessible=accessible, origin=origin)
+    if r and r["path"]:
         end = node_index(iata)[r["to_node"]]
         info = next((x for x in exit_points(iata) if x["node_id"] == r["to_node"]), {})
         r["exit"] = {"node_id": r["to_node"], "name": info.get("name"), "lat": end["lat"], "lon": end["lon"],

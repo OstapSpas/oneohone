@@ -221,6 +221,54 @@ def test_route_between_gates(client) -> None:
         assert "floor" in point
 
 
+@pytest.mark.parametrize(("origin_id", "destination_id"), [
+    ("seating_14406196302", "toilet_6298792770"),
+    ("food_7728076184", "atm_7728076183"),
+    ("food_7728076184", "shop_5027887027"),
+])
+def test_coordinate_route_uses_mapped_endpoint_connections(client, origin_id, destination_id) -> None:
+    origin = ag.place_index(IATA)[origin_id]
+    destination = ag.place_index(IATA)[destination_id]
+    response = client.get(f"{BASE}/route", params={
+        "src": origin["node_id"], "dst": destination["id"],
+        "start_lat": origin["lat"], "start_lon": origin["lon"], "start_floor": origin["floor"],
+    })
+    assert response.status_code == 200
+    route = response.json()
+    assert route["unmapped_endpoints"] == []
+    for point, expected in ((route["path"][0], origin), (route["path"][-1], destination)):
+        assert (point["lat"], point["lon"], point["floor"]) == (expected["lat"], expected["lon"], expected["floor"])
+    assert route["destination"]["id"] == destination["id"]
+    core = [point["node_id"] for point in route["path"] if not point["node_id"].startswith("@")]
+    for start, end in zip(core, core[1:]):
+        assert ag._coordinate_graph(IATA).has_edge(start, end)
+
+
+def test_coordinate_route_marks_estimated_endpoint_links(client) -> None:
+    origin = {"lat": 47.43359123696831, "lon": 19.261462384981996, "floor": 1}
+    destination = ag.place_index(IATA)["shop_13130548222"]  # CSOKOLADE
+    response = client.get(f"{BASE}/route", params={
+        "src": "n0130", "dst": destination["id"],
+        "start_lat": origin["lat"], "start_lon": origin["lon"], "start_floor": origin["floor"],
+    })
+    assert response.status_code == 200
+    route = response.json()
+    assert route["unmapped_endpoints"] == []
+    assert route["destination"]["id"] == destination["id"]
+    assert route["path"][0]["lat"] == origin["lat"]
+    assert route["path"][1]["estimated_from_previous"]
+    assert route["path"][-1]["lon"] == destination["lon"]
+    assert route["path"][-1]["estimated_from_previous"]
+
+
+def test_coordinate_graph_penalizes_walkways_that_conflict_with_shop_geometry() -> None:
+    original = ag.graph(IATA)["n0131"]["n0132"]
+    estimated = ag._coordinate_graph(IATA)["n0131"]["n0132"]
+    assert not original["inferred"]
+    assert estimated["inferred"]
+    assert estimated["weight"] > original["weight"]
+
+
 def test_route_steps_are_not_repetitive(client) -> None:
     route = client.get(f"{BASE}/route", params={"src": "A12", "dst": "A1"}).json()
     steps = route["steps"]
