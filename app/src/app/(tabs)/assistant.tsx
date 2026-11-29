@@ -10,7 +10,7 @@ import { LogoBadge } from "@/components/LogoBadge";
 import { MonoLabel } from "@/components/MonoLabel";
 import { QuickQuestions } from "@/components/QuickQuestions";
 import { flightNumber, passengerFirstName } from "@/format";
-import { useStore } from "@/store";
+import { DEFAULT_AIRPORT, useStore } from "@/store";
 import type { Need, UiChatMessage } from "@/types";
 
 const NEED_LABELS: Record<Need, string> = {
@@ -25,11 +25,16 @@ const DEFAULT_LOCATION = "SkyCourt";
 function useContextChips(): string[] {
   const ticket = useStore((state) => state.ticket);
   const needs = useStore((state) => state.needs);
+  const airport = useStore((state) => state.airport);
   const chips: string[] = [];
   if (ticket) {
     chips.push(flightNumber(ticket.flight_iata));
   }
-  chips.push(DEFAULT_LOCATION);
+  if (airport && airport.iata !== DEFAULT_AIRPORT) {
+    chips.push(airport.city);
+  } else {
+    chips.push(DEFAULT_LOCATION);
+  }
   for (const need of needs) {
     chips.push(NEED_LABELS[need]);
   }

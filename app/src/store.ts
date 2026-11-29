@@ -6,6 +6,7 @@ import { detectAirportAt, getFlight, sendChat, setDemoBoardingIn, setDemoFlightS
 import { getFlightState, hasDeparted, hasLanded, type FlightState } from "@/flightState";
 import { addMinutes, cityName, localIsoDate, minutesBetween } from "@/format";
 import { readCoordinates } from "@/location";
+import { isPositionFresh } from "@/position";
 import type {
   DetectResponse,
   FlightStatus,
@@ -125,6 +126,20 @@ function applyReport(flight: FlightStatus, reported: ReportedStatus | null): Fli
   return flight;
 }
 
+function chatAirport(airport: CurrentAirport | null, ticket: Ticket | null): string {
+  if (airport) {
+    return airport.iata;
+  }
+  return ticket ? ticket.from : DEFAULT_AIRPORT;
+}
+
+function chatLocationNode(navigation: NavigationState, legacyNode: string | null): string | null {
+  if (navigation.airport !== DEFAULT_AIRPORT && isPositionFresh(navigation.position)) {
+    return navigation.position ? navigation.position.nodeId : null;
+  }
+  return legacyNode;
+}
+
 function makeId(): string {
   return Date.now().toString() + Math.random().toString().slice(2, 8);
 }
@@ -161,6 +176,7 @@ interface AppState {
   reportFlightStatus: (state: FlightState) => Promise<void>;
   toggleMockBoarding: () => Promise<void>;
   askBuddy: (text: string) => Promise<void>;
+  addAssistantNote: (text: string) => void;
   clearChat: () => void;
   setNavAirport: (airport: string) => void;
   setDestination: (destination: NavDestination | null) => void;
@@ -304,9 +320,10 @@ export const useStore = create<AppState>()(
             lang: state.lang,
             ticket: state.ticket,
             flight: state.flight,
-            location_node: state.locationNode,
+            location_node: chatLocationNode(state.navigation, state.locationNode),
             needs: state.needs,
             history,
+            airport: chatAirport(state.airport, state.ticket),
           });
           reply = {
             id: makeId(),
@@ -325,6 +342,11 @@ export const useStore = create<AppState>()(
           };
         }
         set({ chat: [...get().chat, reply], chatLoading: false });
+      },
+
+      addAssistantNote: (text) => {
+        const note: UiChatMessage = { id: makeId(), role: "assistant", content: text };
+        set({ chat: [...get().chat, note] });
       },
 
       clearChat: () => set({ chat: [] }),

@@ -124,6 +124,7 @@ export interface ChatRequest {
   location_node?: string | null;
   needs?: string[];
   history?: ChatMessage[];
+  airport?: string | null;
 }
 
 export interface ChatResponse {

@@ -24,7 +24,7 @@ import { MonoLabel } from "@/components/MonoLabel";
 import { SignCamera } from "@/components/SignCamera";
 import { Toast } from "@/components/Toast";
 import { findMapPlace, gateCode, type MapPoint } from "@/mapBridge";
-import { isPositionFresh, minutesSince } from "@/navigation";
+import { isPositionFresh, minutesSince } from "@/position";
 import { DEFAULT_AIRPORT, useStore } from "@/store";
 import type { MapLocateResponse, MapSpot, NavDestination, NavPosition, Place, PositionSource, Route } from "@/types";
 

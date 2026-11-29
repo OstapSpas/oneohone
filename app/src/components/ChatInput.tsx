@@ -2,7 +2,7 @@ import * as ImagePicker from "expo-image-picker";
 import { useRef, useState } from "react";
 import { ActivityIndicator, Pressable, TextInput, View, type TextInputInstance } from "react-native";
 
-import { locate } from "@/api";
+import { locateOnMap, type UploadFile } from "@/api";
 import colors from "@/colors";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
@@ -14,7 +14,10 @@ interface ChatInputProps {
 }
 
 export function ChatInput({ onSend, disabled = false }: ChatInputProps) {
-  const setLocationNode = useStore((state) => state.setLocationNode);
+  const detectedAirport = useStore((state) => state.airport);
+  const navigation = useStore((state) => state.navigation);
+  const setNavPosition = useStore((state) => state.setNavPosition);
+  const addAssistantNote = useStore((state) => state.addAssistantNote);
   const [text, setText] = useState("");
   const [focused, setFocused] = useState(false);
   const [locating, setLocating] = useState(false);
@@ -48,17 +51,32 @@ export function ChatInput({ onSend, disabled = false }: ChatInputProps) {
     if (result.canceled) {
       return;
     }
-    const photo = result.assets[0];
+    const asset = result.assets[0];
+    await locatePhoto({
+      uri: asset.uri,
+      name: asset.fileName ?? "photo.jpg",
+      type: asset.mimeType ?? "image/jpeg",
+    });
+  }
+
+  async function locatePhoto(photo: UploadFile) {
+    if (detectedAirport && !detectedAirport.hasMap) {
+      addAssistantNote(`There's no map for ${detectedAirport.city} yet, so I can't place you from a photo.`);
+      return;
+    }
     setLocating(true);
     try {
-      const location = await locate({
-        uri: photo.uri,
-        name: photo.fileName ?? "photo.jpg",
-        type: photo.mimeType ?? "image/jpeg",
-      });
-      if (location.node_id) {
-        setLocationNode(location.node_id);
+      const near = navigation.position ? navigation.position.nodeId : null;
+      const location = await locateOnMap(photo, near, navigation.airport);
+      const spot = location.position;
+      if (spot) {
+        setNavPosition({ nodeId: spot.node_id, lat: spot.lat, lon: spot.lon, floor: spot.floor, source: "photo", at: Date.now() });
+        addAssistantNote(`Got it, you're at ${spot.name}. The Map tab can now show you the way.`);
+      } else {
+        addAssistantNote("I couldn't place you from that photo. Try a gate number or a shop name.");
       }
+    } catch {
+      addAssistantNote("Sorry, I couldn't reach the server. Please try again.");
     } finally {
       setLocating(false);
     }

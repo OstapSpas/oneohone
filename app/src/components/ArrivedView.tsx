@@ -11,7 +11,8 @@ import { MonoLabel } from "@/components/MonoLabel";
 import { SourceLine } from "@/components/SourceLine";
 import { Ticket, TicketFieldLabel } from "@/components/Ticket";
 import { cityName, flightNumber, timeOf } from "@/format";
-import { isPositionFresh, openMap } from "@/navigation";
+import { openMap } from "@/navigation";
+import { isPositionFresh } from "@/position";
 import { useStore } from "@/store";
 import type { FlightStatus, Ticket as TicketData } from "@/types";
 
