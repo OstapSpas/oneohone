@@ -64,9 +64,10 @@ function GreyTime({ caption, time, alignRight = false }: GreyTimeProps) {
 interface MissedViewProps {
   ticket: TicketData;
   flight: FlightStatus;
+  onClose: () => void;
 }
 
-export function MissedView({ ticket, flight }: MissedViewProps) {
+export function MissedView({ ticket, flight, onClose }: MissedViewProps) {
   const locationNode = useStore((state) => state.locationNode);
   const needs = useStore((state) => state.needs);
   const reset = useStore((state) => state.reset);
@@ -141,7 +142,7 @@ export function MissedView({ ticket, flight }: MissedViewProps) {
         onPress={openDeskRoute}
       />
       <FadeInUp index={2} className="mt-[22px]">
-        <FlightHeader label={`My flight · ${dayLabel(ticket.date)}`} title={`To ${cityName(ticket.to)}`} status="missed" />
+        <FlightHeader label={`My flight · ${dayLabel(ticket.date)}`} title={`To ${cityName(ticket.to)}`} status="missed" onClose={onClose} />
       </FadeInUp>
       <FadeInUp index={3} className="mt-4">
         <Ticket top={top} bottom={bottom} />

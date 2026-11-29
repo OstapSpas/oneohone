@@ -30,7 +30,7 @@ function FlightContent({ ticket, flight, boarded, onClose }: FlightContentProps)
     return <CancelledView ticket={ticket} flight={flight} />;
   }
   if (flight && state === "missed") {
-    return <MissedView ticket={ticket} flight={flight} />;
+    return <MissedView ticket={ticket} flight={flight} onClose={onClose} />;
   }
   if (flight && state === "delayed") {
     return <DelayedView ticket={ticket} flight={flight} />;
