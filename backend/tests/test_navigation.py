@@ -32,7 +32,8 @@ def reads(monkeypatch):
 @pytest.mark.parametrize("lat,lon,iata,at_airport,has_map", [
     (47.4330, 19.2610, "BUD", True, True),      # in the terminal
     (47.5000, 19.0500, "BUD", False, True),     # Budapest city centre, 17 km away
-    (40.4719, -3.5626, "MAD", True, False),     # landed in Madrid (no map package yet)
+    (40.4914, -3.5916, "MAD", True, True),      # landed in Madrid, terminal 4 (map package)
+    (38.7742, -9.1342, "LIS", True, False),     # Lisbon: no map package
 ])
 def test_detect_airport_from_geolocation(client, lat, lon, iata, at_airport, has_map) -> None:
     r = client.get("/api/airports/detect", params={"lat": lat, "lon": lon}).json()
@@ -156,7 +157,24 @@ def test_navigate_unknown_destination_is_404(client, reads) -> None:
 
 
 def test_airport_without_map_package_is_404(client) -> None:
-    assert client.post("/api/airport/MAD/locate", files={"file": PHOTO}).status_code == 404
+    assert client.post("/api/airport/LIS/locate", files={"file": PHOTO}).status_code == 404
+
+
+# ---------------------------------------------------------------- Madrid T4 package
+
+def test_madrid_paired_gates_route_and_exit(client) -> None:
+    """MAD T4 gates are paired in OSM ("H1/H3"): either number works."""
+    r = client.get("/api/airport/MAD/route", params={"src": "H3", "dst": "K98"}).json()
+    assert r["minutes"] > 0
+    exit_route = client.get("/api/airport/MAD/exit-route", params={"src": "J51"}).json()
+    assert exit_route["exit"] and exit_route["steps"][-1] == "Exit the terminal here"
+
+
+def test_madrid_gate_photo(client, reads) -> None:
+    reads["texts"] = ["H3"]
+    r = client.post("/api/airport/MAD/locate", files={"file": PHOTO}).json()
+    assert r["position"]["name"] == "H1/H3" and r["confidence"] == "high"
+    assert "Madrid" in reads["airport"]
 
 
 # ---------------------------------------------------------------- AI knows the current airport

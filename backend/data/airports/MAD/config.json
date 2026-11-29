@@ -1,0 +1,164 @@
+{
+ "iata": "MAD",
+ "name": "Madrid Barajas",
+ "center": [
+  -3.590707,
+  40.490968
+ ],
+ "zoom": 16.6,
+ "bearing": 0,
+ "timezone": "Europe/Madrid",
+ "geofence_radius_m": 1500,
+ "default_floor": 1,
+ "floors": [
+  {
+   "floor": 0,
+   "name": "Arrivals · Érkezés",
+   "plan_url": "/static/airports/MAD/plan_L0.png",
+   "corners": [
+    [
+     -3.5977966,
+     40.4970412
+    ],
+    [
+     -3.5891768,
+     40.4970412
+    ],
+    [
+     -3.5891768,
+     40.485935
+    ],
+    [
+     -3.5977966,
+     40.485935
+    ]
+   ],
+   "size_px": [
+    1459,
+    2473
+   ]
+  },
+  {
+   "floor": 1,
+   "name": "Departures · Indulás",
+   "plan_url": "/static/airports/MAD/plan_L1.png",
+   "corners": [
+    [
+     -3.5977966,
+     40.4970412
+    ],
+    [
+     -3.5891768,
+     40.4970412
+    ],
+    [
+     -3.5891768,
+     40.485935
+    ],
+    [
+     -3.5977966,
+     40.485935
+    ]
+   ],
+   "size_px": [
+    1459,
+    2473
+   ]
+  },
+  {
+   "floor": 2,
+   "name": "Mezzanine · SkyCourt",
+   "plan_url": "/static/airports/MAD/plan_L2.png",
+   "corners": [
+    [
+     -3.5977966,
+     40.4970412
+    ],
+    [
+     -3.5891768,
+     40.4970412
+    ],
+    [
+     -3.5891768,
+     40.485935
+    ],
+    [
+     -3.5977966,
+     40.485935
+    ]
+   ],
+   "size_px": [
+    1459,
+    2473
+   ]
+  },
+  {
+   "floor": 3,
+   "name": "Level 3",
+   "plan_url": "/static/airports/MAD/plan_L3.png",
+   "corners": [
+    [
+     -3.5977966,
+     40.4970412
+    ],
+    [
+     -3.5891768,
+     40.4970412
+    ],
+    [
+     -3.5891768,
+     40.485935
+    ],
+    [
+     -3.5977966,
+     40.485935
+    ]
+   ],
+   "size_px": [
+    1459,
+    2473
+   ]
+  },
+  {
+   "floor": 4,
+   "name": "Level 4",
+   "plan_url": "/static/airports/MAD/plan_L4.png",
+   "corners": [
+    [
+     -3.5977966,
+     40.4970412
+    ],
+    [
+     -3.5891768,
+     40.4970412
+    ],
+    [
+     -3.5891768,
+     40.485935
+    ],
+    [
+     -3.5977966,
+     40.485935
+    ]
+   ],
+   "size_px": [
+    1459,
+    2473
+   ]
+  }
+ ],
+ "zones_enforced": false,
+ "routing": {
+  "walk_mps": 1.2,
+  "wheelchair_mps": 0.9,
+  "control_penalty_m": 100,
+  "elevator_cost_m": 25.0,
+  "stairs_cost_m": 20.0
+ },
+ "tiles": {
+  "style": "https://tiles.openfreemap.org/styles/liberty",
+  "fallback_style": "https://demotiles.maplibre.org/style.json"
+ },
+ "attribution": "© OpenStreetMap contributors",
+ "license": "ODbL 1.0"
+}

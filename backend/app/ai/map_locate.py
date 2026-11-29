@@ -49,10 +49,6 @@ class MapSign:
     direction_to: tuple[str, ...] = ()   # landmark: a direction sign naming all these piers puts you here
 
 
-def _gate_code(name: str) -> str:
-    return re.sub(r"\s+", "", normalize(name).replace("GATE", ""))
-
-
 def _own_names(iata: str) -> set[str]:
     """The airport's own name and city: printed everywhere, so they never locate anyone."""
     a = data.airport(iata) or {}
@@ -73,9 +69,10 @@ def map_signs(iata: str) -> tuple[MapSign, ...]:
         common = dict(node_id=p["node_id"], place_id=p["id"], name=name,
                       lat=p["lat"], lon=p["lon"], floor=p.get("floor", 1))
         if p.get("category") == "gate":
-            code = _gate_code(name)
-            if _CODE.fullmatch(code):
-                signs.append(MapSign(kind="gate", texts=(code, f"GATE {code}"), **common))
+            # paired gates ("H1/H3", Madrid T4): either number on a screen means this spot
+            for code in sorted(ag.gate_codes(name)):
+                if _CODE.fullmatch(code):
+                    signs.append(MapSign(kind="gate", texts=(code, f"GATE {code}"), **common))
         elif p.get("category") in PLACE_CATEGORIES:
             text = normalize(name)
             if len(text) >= MIN_LEN and text not in generic:

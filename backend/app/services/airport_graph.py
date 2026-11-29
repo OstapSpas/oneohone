@@ -202,9 +202,15 @@ def resolve(iata: str, ref: str) -> str | None:
     if key.startswith("_"):
         key = key[1:]
     for p in places(iata):
-        if p.get("category") == "gate" and (p.get("name", "").upper().replace("GATE", "").strip() == key):
+        if p.get("category") == "gate" and key in gate_codes(p.get("name", "")):
             return p.get("node_id")
     return None
+
+
+def gate_codes(name: str) -> set[str]:
+    """'A12' -> {'A12'}; 'Gate H1/H3' (paired gates, e.g. Madrid T4) -> {'H1', 'H3', 'H1/H3'}."""
+    base = (name or "").upper().replace("GATE", "").replace(" ", "")
+    return {base} | {part for part in base.split("/") if part}
 
 
 def nearest_node(
