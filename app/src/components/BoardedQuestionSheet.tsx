@@ -7,6 +7,7 @@ import { SheetPanel } from "@/components/SheetPanel";
 import { hasJustDeparted } from "@/flightState";
 import { flightNumber } from "@/format";
 import { useStore } from "@/store";
+import { useTripPhase } from "@/useTripPhase";
 
 function doNothing() {}
 
@@ -15,8 +16,9 @@ export function BoardedQuestionSheet() {
   const flight = useStore((state) => state.flight);
   const boarded = useStore((state) => state.boarded);
   const answerBoarding = useStore((state) => state.answerBoarding);
+  const phase = useTripPhase();
 
-  const visible = ticket !== null && boarded === null && hasJustDeparted(flight);
+  const visible = ticket !== null && boarded === null && phase === "departure" && hasJustDeparted(flight);
 
   return (
     <Overlay visible={visible} onClose={doNothing}>

@@ -1,8 +1,9 @@
 import { minutesBetween } from "@/format";
-import type { FlightStatus } from "@/types";
+import type { FlightStatus, Ticket } from "@/types";
 
 export type FlightState = "on_time" | "delayed" | "cancelled" | "missed";
 export type BoardingPhase = "start" | "plan" | "gate" | "boarded";
+export type TripPhase = "departure" | "arrived";
 
 export const DELAY_THRESHOLD_MIN = 15;
 export const GATE_PHASE_MIN = 40;
@@ -10,6 +11,7 @@ export const GATE_PHASE_MIN = 40;
 const CANCELLED_STATUSES = ["canceled", "cancelled"];
 const DEPARTED_STATUSES = ["departed", "enroute", "landed", "arrived"];
 const JUST_DEPARTED_STATUSES = ["departed", "enroute"];
+const LANDED_STATUSES = ["landed", "arrived"];
 
 function simpleStatus(flight: FlightStatus): string {
   return flight.status.toLowerCase().replace(/[^a-z]/g, "");
@@ -27,6 +29,29 @@ export function hasJustDeparted(flight: FlightStatus | null): boolean {
     return false;
   }
   return JUST_DEPARTED_STATUSES.includes(simpleStatus(flight));
+}
+
+export function hasLanded(flight: FlightStatus | null): boolean {
+  if (!flight) {
+    return false;
+  }
+  return LANDED_STATUSES.includes(simpleStatus(flight));
+}
+
+export function getTripPhase(
+  ticket: Ticket,
+  flight: FlightStatus | null,
+  boarded: boolean | null,
+  airportIata: string | null,
+  atAirport: boolean,
+): TripPhase {
+  if (atAirport && airportIata === ticket.to) {
+    return "arrived";
+  }
+  if (hasLanded(flight) && boarded !== false) {
+    return "arrived";
+  }
+  return "departure";
 }
 
 export function getFlightState(flight: FlightStatus | null, boarded: boolean | null): FlightState {

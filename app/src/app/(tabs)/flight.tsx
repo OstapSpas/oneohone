@@ -3,6 +3,7 @@ import { useState } from "react";
 import { RefreshControl, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { ArrivedView } from "@/components/ArrivedView";
 import { CancelledView } from "@/components/CancelledView";
 import { DelayedView } from "@/components/DelayedView";
 import { FlightProblemSheet } from "@/components/FlightProblemSheet";
@@ -11,9 +12,10 @@ import { OnTimeView } from "@/components/OnTimeView";
 import { Overlay } from "@/components/Overlay";
 import { RemoveFlightPopup } from "@/components/RemoveFlightPopup";
 import { cityName, flightNumber } from "@/format";
-import { getFlightState, type FlightState } from "@/flightState";
+import { getFlightState, type FlightState, type TripPhase } from "@/flightState";
 import { useStore } from "@/store";
 import type { FlightStatus, Ticket } from "@/types";
+import { useTripPhase } from "@/useTripPhase";
 
 type OverlayKind = "none" | "remove" | "problem";
 
@@ -21,10 +23,14 @@ interface FlightContentProps {
   ticket: Ticket;
   flight: FlightStatus | null;
   boarded: boolean | null;
+  phase: TripPhase;
   onClose: () => void;
 }
 
-function FlightContent({ ticket, flight, boarded, onClose }: FlightContentProps) {
+function FlightContent({ ticket, flight, boarded, phase, onClose }: FlightContentProps) {
+  if (phase === "arrived") {
+    return <ArrivedView ticket={ticket} flight={flight} onClose={onClose} />;
+  }
   const state = getFlightState(flight, boarded);
   if (flight && state === "cancelled") {
     return <CancelledView ticket={ticket} flight={flight} onClose={onClose} />;
@@ -47,6 +53,7 @@ export default function FlightScreen() {
   const refreshFlight = useStore((state) => state.refreshFlight);
   const reportFlightStatus = useStore((state) => state.reportFlightStatus);
   const reset = useStore((state) => state.reset);
+  const phase = useTripPhase();
   const [overlay, setOverlay] = useState<OverlayKind>("none");
 
   if (!ticket) {
@@ -75,7 +82,7 @@ export default function FlightScreen() {
         contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: 24 }}
         refreshControl={<RefreshControl refreshing={flightLoading} onRefresh={refreshFlight} />}
       >
-        <FlightContent ticket={ticket} flight={flight} boarded={boarded} onClose={() => setOverlay("remove")} />
+        <FlightContent ticket={ticket} flight={flight} boarded={boarded} phase={phase} onClose={() => setOverlay("remove")} />
       </ScrollView>
 
       <Overlay visible={overlay !== "none"} onClose={() => setOverlay("none")}>

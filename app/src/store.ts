@@ -3,7 +3,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 import { detectAirportAt, getFlight, sendChat, setDemoBoardingIn, setDemoFlightStatus, toggleMockGatePhase } from "@/api";
-import { getFlightState, hasDeparted, type FlightState } from "@/flightState";
+import { getFlightState, hasDeparted, hasLanded, type FlightState } from "@/flightState";
 import { addMinutes, cityName, localIsoDate, minutesBetween } from "@/format";
 import { readCoordinates } from "@/location";
 import type { DetectResponse, FlightStatus, Need, Ticket, UiChatMessage } from "@/types";
@@ -172,8 +172,8 @@ export const useStore = create<AppState>()(
         if (!draft) {
           return;
         }
-        const departed = hasDeparted(flight);
-        const boarded = departed ? false : null;
+        const missed = hasDeparted(flight) && !hasLanded(flight);
+        const boarded = missed ? false : null;
         set({
           ticket: draft,
           draftTicket: null,
