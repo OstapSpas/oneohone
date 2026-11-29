@@ -5,7 +5,7 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import { detectAirportAt, getFlight, isServerUnreachable, sendChat, setDemoBoardingIn, setDemoFlightStatus, toggleMockGatePhase } from "@/api";
 import { getFlightState, hasDeparted, hasLanded, type FlightState } from "@/flightState";
 import { addMinutes, cityName, localIsoDate, minutesBetween } from "@/format";
-import { readCoordinates } from "@/location";
+import { readCoordinates, type Coordinates } from "@/location";
 import { LANGUAGES as LANGUAGE_LIST, translate, type Lang } from "@/i18n/translate";
 import { isPositionFresh } from "@/position";
 import type {
@@ -33,6 +33,12 @@ export interface CurrentAirport {
   mapBuilding: boolean;
 }
 
+export interface NearestAirport {
+  iata: string;
+  km: number;
+  timeZone: string | null;
+}
+
 export const DEFAULT_AIRPORT = "BUD";
 
 const EMPTY_NAVIGATION: NavigationState = {
@@ -43,6 +49,13 @@ const EMPTY_NAVIGATION: NavigationState = {
 };
 
 const MAP_BUILD_STATUSES = ["queued", "running"];
+
+function nearestFromDetection(result: DetectResponse): NearestAirport | null {
+  if (!result.airport || result.distance_m === null) {
+    return null;
+  }
+  return { iata: result.airport.iata, km: result.distance_m / 1000, timeZone: result.airport.timezone ?? null };
+}
 
 function airportFromDetection(result: DetectResponse): CurrentAirport | null {
   const found = result.airport;
@@ -148,6 +161,8 @@ interface AppState {
   ticket: Ticket | null;
   draftTicket: Ticket | null;
   airport: CurrentAirport | null;
+  userPosition: Coordinates | null;
+  nearestAirport: NearestAirport | null;
   atAirport: boolean;
   atAirportManual: boolean;
   locationAsked: boolean;
@@ -193,6 +208,8 @@ export const useStore = create<AppState>()(
       ticket: null,
       draftTicket: null,
       airport: null,
+      userPosition: null,
+      nearestAirport: null,
       atAirport: false,
       atAirportManual: false,
       locationAsked: false,
@@ -240,17 +257,25 @@ export const useStore = create<AppState>()(
       detectAirport: async () => {
         const coordinates = await readCoordinates();
         if (!coordinates) {
+          set({ userPosition: null, nearestAirport: null });
           return;
         }
         let result: DetectResponse;
         try {
           result = await detectAirportAt(coordinates.lat, coordinates.lon);
         } catch {
+          set({ userPosition: coordinates, nearestAirport: null });
           return;
         }
         const airport = airportFromDetection(result);
         const atAirport = airport !== null || get().atAirportManual;
-        set({ airport, atAirport, mode: pickMode(atAirport, get().flight, get().boarded) });
+        set({
+          airport,
+          userPosition: coordinates,
+          nearestAirport: nearestFromDetection(result),
+          atAirport,
+          mode: pickMode(atAirport, get().flight, get().boarded),
+        });
         get().setNavAirport(airport ? airport.iata : DEFAULT_AIRPORT);
       },
 

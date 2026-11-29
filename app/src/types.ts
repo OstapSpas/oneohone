@@ -201,6 +201,29 @@ export interface MapBuildStatus {
   status: string;
 }
 
+export interface TransitStop {
+  name: string;
+  lat: number;
+  lon: number;
+  distance_km: number;
+  next_departures: string[];
+}
+
+export interface TransitOption {
+  mode: "bus" | "taxi";
+  title: string;
+  description: string;
+  price_huf?: number | null;
+  duration_min?: number | null;
+  nearest_stop?: TransitStop | null;
+  url?: string | null;
+}
+
+export interface TransitResponse {
+  options: TransitOption[];
+  updated_at: string;
+}
+
 export interface DetectResponse {
   airport: DetectedAirport | null;
   at_airport: boolean;

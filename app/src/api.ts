@@ -37,6 +37,7 @@ import type {
   RightsResponse,
   Route,
   Ticket,
+  TransitResponse,
 } from "@/types";
 
 export const USE_MOCKS = process.env.EXPO_PUBLIC_USE_MOCKS !== "false";
@@ -332,6 +333,10 @@ export function getRoute(from: string, to: string, accessible = false): Promise<
     return waitAndReturn(getMockRoute(to));
   }
   return getJson("/api/route", { from, to, accessible });
+}
+
+export function getTransit(lat: number, lon: number): Promise<TransitResponse> {
+  return getJson("/api/transit", { lat, lon });
 }
 
 export function getHotels(maxKm = 10, limit = 5): Promise<Hotel[]> {
