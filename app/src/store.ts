@@ -126,11 +126,11 @@ function applyReport(flight: FlightStatus, reported: ReportedStatus | null): Fli
   return flight;
 }
 
-function chatAirport(airport: CurrentAirport | null, ticket: Ticket | null): string {
+function chatAirport(airport: CurrentAirport | null, navigation: NavigationState): string {
   if (airport) {
     return airport.iata;
   }
-  return ticket ? ticket.from : DEFAULT_AIRPORT;
+  return navigation.airport || DEFAULT_AIRPORT;
 }
 
 function chatLocationNode(navigation: NavigationState, legacyNode: string | null): string | null {
@@ -327,7 +327,7 @@ export const useStore = create<AppState>()(
             location_node: chatLocationNode(state.navigation, state.locationNode),
             needs: state.needs,
             history,
-            airport: chatAirport(state.airport, state.ticket),
+            airport: chatAirport(state.airport, state.navigation),
           });
           reply = {
             id: makeId(),
