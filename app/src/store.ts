@@ -368,7 +368,9 @@ export const useStore = create<AppState>()(
         navigation: { ...state.navigation, position, route: position ? state.navigation.route : null },
       })),
 
-      setNavRoute: (route) => set({ navigation: { ...get().navigation, route } }),
+      setNavRoute: (route) => set((state) => ({
+        navigation: { ...state.navigation, route: state.navigation.destination ? route : null },
+      })),
 
       reset: () =>
         set({
@@ -399,12 +401,7 @@ export const useStore = create<AppState>()(
         needs: state.needs,
         lang: state.lang,
         chat: state.chat,
-        navigation: {
-          airport: state.navigation.airport,
-          destination: state.navigation.destination,
-          // Coordinate routes contain the session's current position.
-          route: state.navigation.route?.origin ? null : state.navigation.route,
-        },
+        navigation: { airport: state.navigation.airport },
         mode: state.mode,
       }),
       merge: (persisted, current) => {
@@ -412,13 +409,10 @@ export const useStore = create<AppState>()(
         return {
           ...current,
           ...saved,
-          navigation: {
-            ...current.navigation,
-            ...saved?.navigation,
-            route: current.navigation.route ?? (saved?.navigation?.route?.origin ? null : saved?.navigation?.route ?? null),
-            // Older saves included a position. Only keep the active session's value.
-            position: current.navigation.position,
-          },
+          // Older saves included trip navigation. Only restore the airport.
+          navigation: current.navigation === EMPTY_NAVIGATION
+            ? { ...current.navigation, airport: saved?.navigation?.airport ?? current.navigation.airport }
+            : current.navigation,
         };
       },
     },

@@ -42,7 +42,7 @@
   .maplibregl-popup-content { padding: 10px 12px; border-radius: 9px; color: #292d30; font-size: 12px; box-shadow: 0 4px 18px #292d3025; }
   .poi { font-family: Archivo, sans-serif; display: flex; align-items: center; gap: 5px; padding: 0; border: 0; background: transparent; color: #343a37; cursor: pointer; white-space: nowrap; text-align: left; transition: opacity 160ms ease; pointer-events: none; }
   .poi-icon { display: grid; flex: none; width: 25px; height: 25px; place-items: center; border: 1px solid #d1d1cb; border-radius: 7px; background: rgba(255,255,255,.97); box-shadow: 0 2px 7px #292d301c; pointer-events: auto; }
-  .poi-icon svg { width: 15px; height: 15px; fill: none; stroke: #414744; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+  .poi-icon svg { width: 15px; height: 15px; fill: none; stroke: var(--poi-stroke, #414744); stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
   .poi.selected .poi-icon { border-color: #1e56e8; box-shadow: 0 0 0 2px #1e56e833; }
   .poi-label { font-family: Archivo, sans-serif; max-width: 125px; overflow: hidden; color: #343a37; font-size: 11px; font-weight: 600; line-height: 1.15; text-overflow: ellipsis; text-shadow: 0 1px 3px #f1f0ed, 0 0 4px #f1f0ed; pointer-events: auto; }
   .poi-label.hidden { visibility: hidden; }
@@ -105,6 +105,19 @@ const base = `./airports/${encodeURIComponent(iata)}/`;
 const empty = features => ({ type: 'FeatureCollection', features });
 const neutralStyle = { version: 8, sources: {}, layers: [{ id: 'ground', type: 'background', paint: { 'background-color': '#f1f0ed' } }] };
 const unknownFloor = '__unknown__';
+const poiStrokes = {
+  cafe: '#B87528',
+  food: '#D56B32',
+  shop: '#8954C4',
+  atm: '#199568',
+  info: '#287AC9',
+  stairs: '#536FA5',
+  escalator: '#536FA5',
+  elevator: '#536FA5',
+  toilet: '#168B99',
+  prm_assist: '#168B99',
+  gate: '#536579',
+};
 const icons = {
   gate: '<path d="M3 12h18M6 12l2-5h8l2 5M8 12v4m8-4v4M9 7V4h6v3"/>',
   cafe: '<path d="M4 8h12v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V8Zm12 1h1.5a2.5 2.5 0 0 1 0 5H16M3 20h15M8 4v1m4-1v1"/>',
@@ -141,7 +154,10 @@ function belongsTo(properties, floor) {
   return floor === unknownFloor ? levels.length === 0 : levels.includes(floor);
 }
 async function getJSON(url) { const response = await fetch(url); if (!response.ok) throw new Error(`${url}: ${response.status}`); return response.json(); }
-function makeIcon(category) { return `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[category] || icons.default}</svg>`; }
+function makeIcon(category) {
+  const stroke = Object.hasOwn(poiStrokes, category) ? ` style="--poi-stroke:${poiStrokes[category]}"` : '';
+  return `<svg viewBox="0 0 24 24" aria-hidden="true"${stroke}>${icons[category] || icons.default}</svg>`;
+}
 async function init() {
   const config = await getJSON(base + 'config.json');
   const optional = async (name, fallback) => { try { return await getJSON(base + name); } catch { return fallback; } };

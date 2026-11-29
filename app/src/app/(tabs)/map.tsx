@@ -12,7 +12,6 @@ import {
   getRoute,
   isServerUnreachable,
   locateOnMap,
-  navigateByPhoto,
   type UploadFile,
 } from "@/api";
 import colors from "@/colors";
@@ -175,10 +174,6 @@ export default function MapScreen() {
   const target = destination && placesLoaded ? resolveTarget(destination, mapPlaces, legacyPlaces) : null;
   const mapRef = target ? target.mapRef : null;
   const legacyId = target && airport === DEFAULT_AIRPORT ? target.legacyId : null;
-  const origin = route?.origin;
-  const routeMatchesPosition = !!origin && !!position
-    && origin.lat === position.lat && origin.lon === position.lon && origin.floor === position.floor
-    && route?.accessible === accessible;
 
   useEffect(() => {
     setPlacesLoaded(false);
@@ -225,9 +220,6 @@ export default function MapScreen() {
         setSheet("where");
         return;
       }
-      if (routeMatchesPosition && position.source !== "tap") {
-        return;
-      }
       const request = mapRef === "exit"
         ? getExitRoute(position.nodeId, accessible, airport, position)
         : getAirportRoute(position.nodeId, mapRef, accessible, airport, position);
@@ -259,12 +251,11 @@ export default function MapScreen() {
     setMessage(NOT_ON_MAP);
   }, [destination, placesLoaded, mapRef, legacyId, position, accessible, airport]);
 
-  function acceptSpot(spot: MapSpot, source: PositionSource, spotRoute: Route | null) {
+  function acceptSpot(spot: MapSpot, source: PositionSource) {
     mapTapRequest.current += 1;
     const localized = spotToPosition(spot, source);
     cameraFocusPosition.current = localized;
     setNavPosition(localized);
-    setNavRoute(spotRoute);
     setLocateResult(null);
     setSheet("none");
     setMessage(null);
@@ -273,7 +264,7 @@ export default function MapScreen() {
   function showLocateResult(result: MapLocateResponse) {
     setLocateResult(result);
     if (result.position && result.confidence === "high") {
-      acceptSpot(result.position, "photo", result.route ?? null);
+      acceptSpot(result.position, "photo");
       setToast(`You're at ${result.position.name}`);
       return;
     }
@@ -294,9 +285,7 @@ export default function MapScreen() {
     setMessage(null);
     const near = position ? position.nodeId : null;
     try {
-      const result = mapRef
-        ? await navigateByPhoto(photo, mapRef, near, accessible, airport)
-        : await locateOnMap(photo, near, airport);
+      const result = await locateOnMap(photo, near, airport);
       showLocateResult(result);
     } catch (error) {
       setMessage(isServerUnreachable(error) ? "Can't reach the server. Try the photo again." : "Couldn't check the photo. Try again.");
@@ -341,7 +330,7 @@ export default function MapScreen() {
     if (sheet === "candidates" && locateResult) {
       const candidate = locateResult.candidates.find((spot) => spot.place_id === placeId);
       if (candidate) {
-        acceptSpot(candidate, "candidate", null);
+        acceptSpot(candidate, "candidate");
         return;
       }
     }
@@ -440,7 +429,7 @@ export default function MapScreen() {
 
         {mapRoute
           ? <Button variant="blue" title="I'm lost — update" icon="camera" width="full" height={52} onPress={openCamera} />
-          : <Button variant="white" title="Locate with camera" icon="camera" width="full" height={44} onPress={openCamera} />}
+          : <Button variant="white" title="Locate with camera" icon="camera" width="full" height={44} onPress={() => setSheet("where")} />}
 
         {serverDown ? <ServerError onRetry={() => setReloadCount(reloadCount + 1)} /> : null}
 
@@ -477,7 +466,7 @@ export default function MapScreen() {
           name={locateResult.position.name}
           onYes={() => {
             if (locateResult.position) {
-              acceptSpot(locateResult.position, "photo", locateResult.route ?? null);
+              acceptSpot(locateResult.position, "photo");
             }
           }}
           onRetake={openCamera}
@@ -486,7 +475,7 @@ export default function MapScreen() {
         />
       ) : null}
       {sheet === "candidates" ? (
-        <CandidatesSheet candidates={candidates} onPick={(spot) => acceptSpot(spot, "candidate", null)} onClose={closeSheet} />
+        <CandidatesSheet candidates={candidates} onPick={(spot) => acceptSpot(spot, "candidate")} onClose={closeSheet} />
       ) : null}
       {sheet === "noSign" && locateResult ? (
         <NoSignSheet readText={locateResult.read_text} onRetake={openCamera} onTapMap={startTapMode} onClose={closeSheet} />
