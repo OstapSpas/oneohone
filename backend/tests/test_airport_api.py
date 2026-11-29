@@ -348,6 +348,28 @@ def test_route_line_ends_at_the_place(client) -> None:
     assert (last["lat"], last["lon"], last["floor"]) == (place["lat"], place["lon"], place["floor"])
 
 
+def test_route_steps_follow_the_language(client) -> None:
+    params = {"src": "n0181", "dst": "gate_2199892799"}
+    english = client.get(f"{BASE}/route", params=params).json()["steps"]
+    ukrainian = client.get(f"{BASE}/route", params={**params, "lang": "uk"}).json()["steps"]
+    hungarian = client.get(f"{BASE}/route", params={**params, "lang": "hu"}).json()["steps"]
+    assert "Go through security" in english
+    assert "Walk towards Viewing terrace" in english
+    assert "Пройдіть контроль безпеки" in ukrainian
+    assert ukrainian[-1] == "Ви на місці"
+    assert any("Kilátó terasz" in step for step in hungarian)
+
+
+def test_exit_route_steps_follow_the_language(client) -> None:
+    route = client.get(f"{BASE}/exit-route", params={"src": "gate_b4", "lang": "de"}).json()
+    assert route["steps"][-1] == "Hier verlassen Sie das Terminal"
+
+
+def test_route_rejects_unknown_language(client) -> None:
+    response = client.get(f"{BASE}/route", params={"src": "A12", "dst": "A1", "lang": "xx"})
+    assert response.status_code == 422
+
+
 def test_route_handles_unknown_point(client) -> None:
     r = client.get(f"{BASE}/route", params={"src": "НЕІСНУЄ", "dst": "A1"})
     assert r.status_code == 404

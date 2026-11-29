@@ -242,6 +242,7 @@ async def get_route(
     dst: str = Query(..., description="node_id або place_id"),
     accessible: bool = Query(False, description="true -> без сходів"),
     origin: dict[str, Any] | None = Depends(_route_origin),
+    lang: str = Query("en", pattern="^(en|uk|hu|de)$"),
 ) -> Response:
     """Маршрут між точками в реальних координатах."""
     _pkg(iata)
@@ -252,7 +253,7 @@ async def get_route(
     if not ag.resolve(code, dst):
         raise HTTPException(status_code=404, detail=f"Невідома точка призначення '{dst}'")
 
-    result = ag.route(code, src, dst, accessible=accessible, origin=origin)
+    result = ag.route(code, src, dst, accessible=accessible, origin=origin, lang=lang)
     if result is None:
         detail = f"Маршрут {src} -> {dst} недоступний"
         if accessible:
@@ -282,6 +283,7 @@ async def get_exit_route(
     src: str = Query(..., description="node_id або place_id (напр. гейт прильоту)"),
     accessible: bool = Query(False),
     origin: dict[str, Any] | None = Depends(_route_origin),
+    lang: str = Query("en", pattern="^(en|uk|hu|de)$"),
 ) -> Response:
     """Маршрут до найближчого виходу — кнопка «до гейта» після прильоту стає «до виходу»."""
     _pkg(iata)
@@ -290,7 +292,7 @@ async def get_exit_route(
         raise HTTPException(status_code=404, detail=f"Unknown start point '{src}'")
     if not ag.exits(code):
         raise HTTPException(status_code=404, detail=f"No terminal exits known for {code}")
-    result = ag.route_to_exit(code, src, accessible=accessible, origin=origin)
+    result = ag.route_to_exit(code, src, accessible=accessible, origin=origin, lang=lang)
     if result is None:
         raise HTTPException(status_code=404, detail="No route to an exit")
     return _json(result, cache="no-store" if origin is not None else CACHE_CONTROL)

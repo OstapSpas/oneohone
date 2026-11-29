@@ -34,6 +34,7 @@ from typing import Any
 import networkx as nx
 
 from app.config import AIRPORTS_DIR
+from app.services import route_text
 from app.services.geo import haversine_m
 from app.services.walkable_geometry import Point, Polygon, can_connect, crosses_obstacle, project
 
@@ -184,6 +185,7 @@ def reload(iata: str | None = None) -> None:
         config.cache_clear()
         exit_points.cache_clear()
         _floor_passages.cache_clear()
+        english_names.cache_clear()
         _coordinate_graph.cache_clear()
     else:
         _build.cache_clear()
@@ -192,6 +194,7 @@ def reload(iata: str | None = None) -> None:
         config.cache_clear()
         exit_points.cache_clear()
         _floor_passages.cache_clear()
+        english_names.cache_clear()
         _coordinate_graph.cache_clear()
 
 
@@ -248,16 +251,21 @@ def nearest_node(
 # --------------------------------------------------------------------------- #
 #  маршрут
 # --------------------------------------------------------------------------- #
-STEP_TEXT = {
-    "security": "Go through security",
-    "passport": "Go through passport control",
-    "elevator": "Take the lift",
-    "escalator": "Take the escalator",
-    "stairs": "Take the stairs",
-}
+MOVE_TYPES = {"elevator", "escalator", "stairs"}
 
 
-def _walk_steps(g: nx.Graph, path: list[str], accessible: bool) -> list[str]:
+@lru_cache(maxsize=8)
+def english_names(iata: str) -> dict[str, str]:
+    names = {}
+    for cache in ("osm_cache_graph.json", "osm_cache_indoor.json"):
+        for element in (_read(iata, cache) or {}).get("elements", []):
+            tags = element.get("tags", {})
+            if tags.get("name") and tags.get("name:en"):
+                names[tags["name"]] = tags["name:en"]
+    return names
+
+
+def _walk_steps(iata: str, g: nx.Graph, path: list[str], lang: str = route_text.DEFAULT_LANG) -> list[str]:
     """Людські кроки: переходи поверхів, контролі й ключові повороти.
 
     Важливо не спамити: назва зали (`T2 1-indulási szint`) трапляється на
@@ -282,24 +290,25 @@ def _walk_steps(g: nx.Graph, path: list[str], accessible: bool) -> list[str]:
         leaving_airside = etype == "security" and target.get("zone") == "landside"
         if etype in CONTROL_TYPES:
             if not leaving_airside:
-                add(STEP_TEXT[etype])
+                add(route_text.step(lang, etype))
             if floor != last_floor:
-                add(f"Go to level {floor}")
-        elif etype in STEP_TEXT:
-            text = STEP_TEXT[etype]
-            if etype in PARTICULAR_FLOOR_CHANGE and floor != last_floor:
-                text += f" to level {floor}"
-            add(text)
+                add(route_text.step(lang, "go_to_level", floor=floor))
+        elif etype in MOVE_TYPES:
+            if floor != last_floor:
+                add(route_text.step(lang, f"{etype}_to", floor=floor))
+            else:
+                add(route_text.step(lang, etype))
         elif floor != last_floor:
-            add(f"Go to level {floor}")
+            add(route_text.step(lang, "go_to_level", floor=floor))
 
         # проміжний коридор — згадуємо орієнтир, але лише раз на назву
         if etype == "walk" and target.get("label") and i % 4 == 0:
-            add(f'Walk towards {target["label"]}')
+            name = route_text.label(target["label"], english_names(iata), lang)
+            add(route_text.step(lang, "walk_towards", label=name))
 
         last_floor = floor
 
-    steps.append("You have arrived")
+    steps.append(route_text.step(lang, "arrived"))
     return steps
 
 
@@ -458,6 +467,7 @@ def route(
     accessible: bool = False,
     *,
     origin: dict[str, Any] | None = None,
+    lang: str = route_text.DEFAULT_LANG,
 ) -> dict[str, Any] | None:
     """Маршрут між точками. None — немає шляху або невідома точка."""
     a = resolve(iata, src)
@@ -546,7 +556,7 @@ def route(
         "path": points,
         "distance_m": round(meters, 1),
         "minutes": minutes,
-        "steps": _walk_steps(route_graph, path, accessible),
+        "steps": _walk_steps(iata, route_graph, path, lang),
         "accessible": accessible,
         "crosses_floors": len({p["floor"] for p in points}) > 1,
         "inferred_edges_used": inferred,
@@ -618,13 +628,13 @@ def exits(iata: str) -> tuple[str, ...]:
 
 def route_to_nearest(
     iata: str, src: str, targets: list[str] | tuple[str, ...], accessible: bool = False,
-    *, origin: dict[str, Any] | None = None,
+    *, origin: dict[str, Any] | None = None, lang: str = route_text.DEFAULT_LANG,
 ) -> dict[str, Any] | None:
     """Найкоротший (за хвилинами) маршрут до будь-якої з цілей."""
     best = None
     unavailable = None
     for target in targets:
-        r = route(iata, src, target, accessible=accessible, origin=origin)
+        r = route(iata, src, target, accessible=accessible, origin=origin, lang=lang)
         if r is None:
             continue
         if not r["path"]:
@@ -635,16 +645,17 @@ def route_to_nearest(
 
 
 def route_to_exit(iata: str, src: str, accessible: bool = False,
-                  *, origin: dict[str, Any] | None = None) -> dict[str, Any] | None:
+                  *, origin: dict[str, Any] | None = None,
+                  lang: str = route_text.DEFAULT_LANG) -> dict[str, Any] | None:
     """Після прильоту: маршрут до найближчого виходу з терміналу."""
-    r = route_to_nearest(iata, src, exits(iata), accessible=accessible, origin=origin)
+    r = route_to_nearest(iata, src, exits(iata), accessible=accessible, origin=origin, lang=lang)
     if r and r["path"]:
         end = node_index(iata)[r["to_node"]]
         info = next((x for x in exit_points(iata) if x["node_id"] == r["to_node"]), {})
         r["exit"] = {"node_id": r["to_node"], "name": info.get("name"), "lat": end["lat"], "lon": end["lon"],
                      "floor": end.get("floor", 1)}
-        if r["steps"] and r["steps"][-1] == "You have arrived":
-            r["steps"][-1] = "Exit the terminal here"
+        if r["steps"] and r["steps"][-1] == route_text.step(lang, "arrived"):
+            r["steps"][-1] = route_text.step(lang, "exit")
     return r
 
 
