@@ -3,13 +3,18 @@
  "links": {
   "food_bottega_2a": {
    "osm_place_id": "cafe_12568293981",
-   "rule": "brand 'BOTTEGA', eat, zone airside_schengen",
+   "rule": "same bud.hu venue, same zone",
    "osm_name": "Bottega"
   },
   "food_leroy_skycourt": {
    "osm_place_id": "cafe_7728113090",
-   "rule": "brand 'LEROY', eat, zone airside_schengen",
+   "rule": "same bud.hu venue, same zone",
    "osm_name": "Leroy Bistro"
+  },
+  "shop_heinemann_skycourt": {
+   "osm_place_id": "shop_827442244",
+   "rule": "same bud.hu venue, same zone",
+   "osm_name": "Heinemann Duty Free"
   }
  }
 }

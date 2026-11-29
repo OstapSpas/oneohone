@@ -100,6 +100,11 @@ def signs(iata: str) -> list[dict[str, Any]]:
     return (_read(iata, "signs.json") or {}).get("signs", [])
 
 
+def venue_info(iata: str) -> dict[str, dict[str, Any]]:
+    """OSM place id -> bud.hu venue {budhu_name, area, hours (weekly), url} (tools/enrich_map_places.py)."""
+    return (_read(iata, "venue_info.json") or {}).get("venues", {})
+
+
 def curated_links(iata: str) -> dict[str, str]:
     """Curated place id (data/places.json) -> OSM place id (tools/link_curated_places.py)."""
     links = (_read(iata, "curated_links.json") or {}).get("links", {})

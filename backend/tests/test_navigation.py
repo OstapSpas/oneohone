@@ -336,3 +336,23 @@ def test_madrid_terminal_4_lettering_gives_entrances(client, reads) -> None:
     near = r["candidates"][0]["node_id"]
     r = client.post("/api/airport/MAD/locate", params={"near": near}, files={"file": PHOTO}).json()
     assert r["position"]["node_id"] == near
+
+
+# ---------------------------------------------------------------- bud.hu hours on the OSM map
+
+def test_map_places_get_budhu_hours(client) -> None:
+    places = client.get("/api/airport/BUD/places").json()["places"]
+    enriched = [p for p in places if p.get("info_source") == "bud.hu"]
+    assert len(enriched) >= 15
+    assert all(p["url"].startswith("https://www.bud.hu/") and p["hours_week"] for p in enriched)
+
+
+def test_sunglasses_shop_is_not_the_duty_free(client) -> None:
+    """Word containment: 'Heinemann Sunglasses Sport' must not be glued onto 'Heinemann Duty Free'."""
+    places = client.get("/api/airport/BUD/places").json()["places"]
+    assert not any("Sunglasses" in (p.get("budhu_name") or "") for p in places)
+
+
+def test_curated_heinemann_linked_via_budhu_venue(client) -> None:
+    hein = next(p for p in client.get("/api/places").json() if p["id"] == "shop_heinemann_skycourt")
+    assert hein["map_place_id"]

@@ -7,6 +7,8 @@ pairs, so a link is made ONLY when all of these hold:
   * the brand word (first significant word of the name) is equal;
   * exactly one such place on the map, in the SAME zone (a zone conflict means one source is
     wrong, and a link could send someone to the wrong side of security).
+Also: the curated name equals a bud.hu venue that tools/enrich_map_places.py placed on the map,
+and the zones agree (run that tool first).
 Everything else is printed for a human to decide; hand-checked pairs go into MANUAL below.
 
 Run:  python tools/link_curated_places.py BUD
@@ -40,11 +42,18 @@ def brand(name: str) -> str | None:
 
 def build(iata: str) -> dict:
     osm = ag.places(iata)
+    venues = ag.venue_info(iata)
     links, review = {}, []
     for p in data.places():
         family = FAMILY.get(p.get("category"))
         if p["id"] in MANUAL.get(iata, {}):
             links[p["id"]] = {"osm_place_id": MANUAL[iata][p["id"]], "rule": "manual"}
+            continue
+        # the curated name is a bud.hu venue already placed on the map (tools/enrich_map_places.py)
+        via = next((oid for oid, v in venues.items() if normalize(v["budhu_name"]) == normalize(p["name"])), None)
+        if via and ag.place_index(iata)[via].get("zone") == p.get("zone"):
+            links[p["id"]] = {"osm_place_id": via, "rule": "same bud.hu venue, same zone",
+                              "osm_name": ag.place_index(iata)[via]["name"]}
             continue
         if not family:
             continue
