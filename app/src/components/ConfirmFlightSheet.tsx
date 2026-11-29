@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Animated, Pressable, Text, View } from "react-native";
+import { Animated, Text, View } from "react-native";
 
 import { getFlight } from "@/api";
 import { EASE_BOUNCE, EASE_OUT, USE_NATIVE_DRIVER } from "@/animation";
@@ -82,10 +82,10 @@ function departureOf(flight: FlightStatus | null): string | null {
 interface SheetContentProps {
   ticket: Ticket;
   onConfirm: (flight: FlightStatus | null) => void;
-  onReject: () => void;
+  onClose: () => void;
 }
 
-function SheetContent({ ticket, onConfirm, onReject }: SheetContentProps) {
+function SheetContent({ ticket, onConfirm, onClose }: SheetContentProps) {
   const [flight, setFlight] = useState<FlightStatus | null>(null);
   const ticketStyle = useDropIn(450);
   const buttonsStyle = useFadeUp(900);
@@ -129,7 +129,7 @@ function SheetContent({ ticket, onConfirm, onReject }: SheetContentProps) {
   );
 
   return (
-    <SheetPanel className="rounded-t-[32px] px-[22px]">
+    <SheetPanel className="rounded-t-[32px] px-[22px]" onSwipeDown={onClose}>
       <View className="mt-3.5 flex-row items-center gap-2">
         <Animated.View className="h-[22px] w-[22px] items-center justify-center rounded-full bg-green-soft" style={checkStyle}>
           <Icon name="check" color="green-dark" size={14} strokeWidth={3} />
@@ -144,11 +144,8 @@ function SheetContent({ ticket, onConfirm, onReject }: SheetContentProps) {
         <TicketShell top={top} bottom={bottom} />
       </Animated.View>
 
-      <Animated.View className="mt-6 gap-2.5" style={buttonsStyle}>
+      <Animated.View className="mt-6" style={buttonsStyle}>
         <Button variant="blue" title="Yes, that's my flight" width="full" height={58} fontSize={17} shine onPress={() => onConfirm(flight)} />
-        <Pressable onPress={onReject} className="h-12 items-center justify-center rounded-[14px] active:bg-field">
-          <Text className="font-inter-semibold text-[16px] text-ink">Enter manually</Text>
-        </Pressable>
       </Animated.View>
     </SheetPanel>
   );
@@ -163,7 +160,7 @@ interface ConfirmFlightSheetProps {
 export function ConfirmFlightSheet({ ticket, onConfirm, onReject }: ConfirmFlightSheetProps) {
   return (
     <Overlay visible={ticket !== null} onClose={onReject} blur>
-      {ticket ? <SheetContent ticket={ticket} onConfirm={onConfirm} onReject={onReject} /> : null}
+      {ticket ? <SheetContent ticket={ticket} onConfirm={onConfirm} onClose={onReject} /> : null}
     </Overlay>
   );
 }
