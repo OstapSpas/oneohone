@@ -356,3 +356,15 @@ def test_sunglasses_shop_is_not_the_duty_free(client) -> None:
 def test_curated_heinemann_linked_via_budhu_venue(client) -> None:
     hein = next(p for p in client.get("/api/places").json() if p["id"] == "shop_heinemann_skycourt")
     assert hein["map_place_id"]
+
+
+# ---------------------------------------------------------------- map page data (Front 2 renderer)
+
+def test_map_page_data_bundled_for_bud_and_packaged_for_others(client) -> None:
+    assert client.get("/map/?airport=BUD").status_code == 200
+    assert client.get("/map/airports/BUD/plan_L1.png").status_code == 200          # Front 2's bundled plan
+    mad = client.get("/map/airports/MAD/config.json")
+    assert mad.status_code == 200 and mad.json()["name"] == "Madrid Barajas"        # backend package
+    assert client.get("/map/airports/MAD/osm_pois.json").status_code == 200
+    assert client.get("/map/airports/MAD/circulation.json").status_code == 404      # optional, not invented
+    assert client.get("/map/airports/BUD/..%2F..%2Fapp%2Fconfig.py").status_code == 404

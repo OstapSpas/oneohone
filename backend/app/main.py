@@ -25,6 +25,7 @@ from app.routers import (
     flight,
     hotels,
     map as map_router,
+    map_assets,
     places,
     push,
     route,
@@ -80,6 +81,7 @@ app.include_router(demo.router)
 app.include_router(places.router)
 app.include_router(route.router)
 app.include_router(map_router.router)
+app.include_router(map_assets.router)   # before the /map static mount: package data for any airport
 app.include_router(airport.router)
 app.include_router(airports.router)
 app.include_router(hotels.router)

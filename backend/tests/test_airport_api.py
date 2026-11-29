@@ -306,8 +306,10 @@ def test_web_map_page_is_served(client) -> None:
     assert r.status_code == 200
     assert "text/html" in r.headers["content-type"]
     assert "maplibre-gl.js" in r.text
-    # сторінка має звертатися саме до нашого API
-    assert f"/api/airport/" in r.text
+    # сторінка (рендерер Front 2) читає ./airports/{IATA}/… — це віддає бекенд (routers/map_assets.py):
+    # вбудовані дані для BUD, пакет data/airports/{IATA} для інших аеропортів
+    assert "./airports/" in r.text
+    assert client.get("/map/airports/BUD/config.json").status_code == 200
 
     for url in ("/static/vendor/maplibre-gl.js", "/static/vendor/maplibre-gl.css"):
         assert client.get(url).status_code == 200, url

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BUD Buddy · map editor</title>
+  </head>
+  <body>
+    <div id="app">
+      <header id="topbar">
+        <h1>BUD Buddy · map editor</h1>
+        <div class="btn-group" id="floor-group" role="group" aria-label="Floor">
+          <button data-floor="0">L0</button>
+          <button data-floor="1" class="active">L1</button>
+          <button data-floor="2">L2</button>
+        </div>
+        <div class="btn-group" id="mode-group" role="group" aria-label="Mode">
+          <button data-mode="select" class="active">Select</button>
+          <button data-mode="add">Add place</button>
+          <button data-mode="connect">Connect</button>
+        </div>
+        <label class="edge-kind-label" for="edge-kind">edge:</label>
+        <select id="edge-kind" title="Kind used when creating edges in Connect mode">
+          <option value="walk">walk</option>
+          <option value="lift">lift</option>
+          <option value="escalator">escalator</option>
+        </select>
+        <div class="spacer"></div>
+        <button id="export-places" class="accent">Download places.json</button>
+        <button id="export-graph" class="accent">Download graph.json</button>
+      </header>
+
+      <div id="body">
+        <aside id="sidebar">
+          <div id="form-panel" hidden>
+            <h2 id="form-title">New place</h2>
+            <label>Name <input id="f-name" type="text" placeholder="Place name" /></label>
+            <label>Category <select id="f-category"></select></label>
+            <label>Zone <select id="f-zone"></select></label>
+            <label>Floor <input id="f-floor" type="text" disabled /></label>
+            <label>Hours <input id="f-hours" type="text" placeholder="e.g. 06:00–22:00" /></label>
+            <div class="form-actions">
+              <button id="f-save" class="accent">Save</button>
+              <button id="f-cancel">Cancel</button>
+              <button id="f-delete" class="danger" hidden>Delete place</button>
+            </div>
+          </div>
+          <h2 id="list-title">Places · L1</h2>
+          <ul id="place-list"></ul>
+        </aside>
+        <div id="map"></div>
+      </div>
+
+      <footer id="hint">
+        Select: click list item / marker to select · drag markers to move (updates place + graph node)
+        &nbsp;|&nbsp; Add place: click the map to create a place at that spot
+        &nbsp;|&nbsp; Connect: click marker A then marker B to toggle an edge (kind from the dropdown; Esc = cancel)
+        &nbsp;|&nbsp; Export buttons download the edited JSON
+      </footer>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
