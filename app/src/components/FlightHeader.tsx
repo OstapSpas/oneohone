@@ -4,6 +4,7 @@ import { Badge } from "@/components/Badge";
 import { Icon } from "@/components/Icon";
 import { MonoLabel } from "@/components/MonoLabel";
 import type { FlightState } from "@/flightState";
+import { useT } from "@/i18n/useT";
 
 interface FlightHeaderProps {
   label: string;
@@ -13,6 +14,7 @@ interface FlightHeaderProps {
 }
 
 export function FlightHeader({ label, title, status, onClose }: FlightHeaderProps) {
+  const t = useT();
   return (
     <View className="flex-row items-center">
       <View className="flex-1">
@@ -23,7 +25,7 @@ export function FlightHeader({ label, title, status, onClose }: FlightHeaderProp
       {onClose ? (
         <Pressable
           onPress={onClose}
-          accessibilityLabel="Remove flight"
+          accessibilityLabel={t("removeFlight")}
           className="ml-2 h-8 w-8 items-center justify-center rounded-full border border-line bg-card active:bg-field"
         >
           <Icon name="close" color="muted" size={14} strokeWidth={2.8} />

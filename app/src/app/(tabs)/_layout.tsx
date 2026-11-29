@@ -5,10 +5,12 @@ import colors from "@/colors";
 import { BoardedQuestionSheet } from "@/components/BoardedQuestionSheet";
 import { TabBar } from "@/components/TabBar";
 import { useStore } from "@/store";
+import { useT } from "@/i18n/useT";
 
 const REFRESH_EVERY_MS = 60000;
 
 export default function TabsLayout() {
+  const t = useT();
   const ticket = useStore((state) => state.ticket);
   const refreshFlight = useStore((state) => state.refreshFlight);
 
@@ -28,10 +30,10 @@ export default function TabsLayout() {
         screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg } }}
         tabBar={(props) => <TabBar {...props} />}
       >
-        <Tabs.Screen name="flight" options={{ title: "Flight" }} />
-        <Tabs.Screen name="next" options={{ title: "What's next?" }} />
-        <Tabs.Screen name="map" options={{ title: "Map" }} />
-        <Tabs.Screen name="assistant" options={{ title: "Assistant" }} />
+        <Tabs.Screen name="flight" options={{ title: t("tabFlight") }} />
+        <Tabs.Screen name="next" options={{ title: t("tabNext") }} />
+        <Tabs.Screen name="map" options={{ title: t("tabMap") }} />
+        <Tabs.Screen name="assistant" options={{ title: t("tabAssistant") }} />
       </Tabs>
       <BoardedQuestionSheet />
     </>

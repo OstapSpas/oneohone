@@ -1,6 +1,7 @@
 import { getPlaces, getRoute } from "@/api";
 import { closingTime } from "@/format";
 import type { Place, PlaceCategory } from "@/types";
+import type { TFunction } from "@/i18n/useT";
 
 export type PlaceKind =
   | "food" | "coffee" | "shop" | "pharmacy" | "wc"
@@ -104,13 +105,13 @@ export function isOpenNow(hours: string | null | undefined, now: number): boolea
   return current >= opens || current < closes;
 }
 
-export function openUntilText(hours: string | null | undefined): string | null {
+export function openUntilText(hours: string | null | undefined, t: TFunction): string | null {
   if (hours === "24/7") {
-    return "Open 24/7";
+    return t("open247");
   }
   const closes = closingTime(hours);
   if (closes) {
-    return `Open til ${closes}`;
+    return t("openUntil", { time: closes });
   }
   return null;
 }

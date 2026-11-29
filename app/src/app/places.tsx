@@ -24,6 +24,7 @@ import {
 import { openMap } from "@/navigation";
 import { useStore } from "@/store";
 import { useNow } from "@/useNow";
+import { useT } from "@/i18n/useT";
 
 const DEFAULT_START_NODE = "skycourt";
 
@@ -63,6 +64,7 @@ function readMinutes(value: string | undefined): number {
 }
 
 export default function PlacesScreen() {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const now = useNow();
   const params = useLocalSearchParams<PlacesParams>();
@@ -112,7 +114,7 @@ export default function PlacesScreen() {
     freeMinutes: readMinutes(params.free),
     now,
   });
-  const section = buildSection(readSection(params.section), found, gate, needsStepFree);
+  const section = buildSection(readSection(params.section), found, gate, needsStepFree, t);
 
   return (
     <ScrollView
@@ -124,7 +126,7 @@ export default function PlacesScreen() {
         <Pressable
           onPress={goBack}
           accessibilityRole="button"
-          accessibilityLabel="Back"
+          accessibilityLabel={t("back")}
           className="h-10 w-10 items-center justify-center rounded-full border border-line bg-card active:bg-field"
         >
           <Icon name="back" size={18} strokeWidth={2.4} />
@@ -150,7 +152,7 @@ export default function PlacesScreen() {
             </View>
           ) : null}
           {!serverDown && section.items.length === 0 ? (
-            <Text className="py-6 text-center font-inter-bold text-[16px] text-ink">Nothing fits right now</Text>
+            <Text className="py-6 text-center font-inter-bold text-[16px] text-ink">{t("nothingFits")}</Text>
           ) : null}
         </FadeInUp>
       )}

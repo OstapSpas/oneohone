@@ -5,11 +5,13 @@ import { Icon } from "@/components/Icon";
 import { MonoLabel } from "@/components/MonoLabel";
 import { SheetPanel } from "@/components/SheetPanel";
 import type { MapSpot, MapSpotKind } from "@/types";
+import type { TextKey } from "@/i18n/translate";
+import { useT } from "@/i18n/useT";
 
-const KIND_LABELS: Record<MapSpotKind, string> = {
-  gate: "Gate",
-  place: "Place",
-  landmark: "Landmark",
+const KIND_LABELS: Record<MapSpotKind, TextKey> = {
+  gate: "gate",
+  place: "kindPlace",
+  landmark: "kindLandmark",
 };
 
 interface TextButtonProps {
@@ -50,13 +52,14 @@ interface WhereAreYouSheetProps {
 }
 
 export function WhereAreYouSheet({ lastMinutesAgo, onPhoto, onTapMap, onUseLast, onClose }: WhereAreYouSheetProps) {
+  const t = useT();
   return (
     <SheetPanel onSwipeDown={onClose}>
-      <SheetTitle label="Start of the route" title="Where are you?" text="A photo of the nearest sign tells me exactly where you stand." />
-      <Button variant="blue" title="Take a photo of a sign" icon="camera" width="full" onPress={onPhoto} />
+      <SheetTitle label={t("routeStart")} title={t("whereAreYou")} text={t("whereAreYouHint")} />
+      <Button variant="blue" title={t("takeSignPhoto")} icon="camera" width="full" onPress={onPhoto} />
       <View className="mt-2">
-        <TextButton title="Tap the map instead" onPress={onTapMap} />
-        {lastMinutesAgo !== null ? <TextButton title={`Use last position (${lastMinutesAgo} min ago)`} onPress={onUseLast} /> : null}
+        <TextButton title={t("tapMapInstead")} onPress={onTapMap} />
+        {lastMinutesAgo !== null ? <TextButton title={t("useLastPosition", { minutes: lastMinutesAgo })} onPress={onUseLast} /> : null}
       </View>
     </SheetPanel>
   );
@@ -71,16 +74,17 @@ interface NearSheetProps {
 }
 
 export function NearSheet({ name, onYes, onRetake, onPickOnMap, onClose }: NearSheetProps) {
+  const t = useT();
   return (
     <SheetPanel onSwipeDown={onClose}>
-      <SheetTitle label="Check your position" title={`Are you near ${name}?`} />
-      <Button variant="blue" title="Yes" icon="check" width="full" onPress={onYes} />
+      <SheetTitle label={t("checkPosition")} title={t("areYouNear", { name })} />
+      <Button variant="blue" title={t("yes")} icon="check" width="full" onPress={onYes} />
       <View className="mt-2 flex-row">
         <View className="flex-1">
-          <TextButton title="Retake" onPress={onRetake} />
+          <TextButton title={t("retake")} onPress={onRetake} />
         </View>
         <View className="flex-1">
-          <TextButton title="Pick on map" onPress={onPickOnMap} />
+          <TextButton title={t("pickOnMap")} onPress={onPickOnMap} />
         </View>
       </View>
     </SheetPanel>
@@ -94,9 +98,10 @@ interface CandidatesSheetProps {
 }
 
 export function CandidatesSheet({ candidates, onPick, onClose }: CandidatesSheetProps) {
+  const t = useT();
   return (
     <SheetPanel onSwipeDown={onClose}>
-      <SheetTitle label="Same sign in several places" title="Which one?" text="They are highlighted on the map." />
+      <SheetTitle label={t("sameSign")} title={t("whichOne")} text={t("highlightedOnMap")} />
       <View className="overflow-hidden rounded-[18px] border border-line bg-card">
         {candidates.map((spot, index) => (
           <Pressable
@@ -107,7 +112,7 @@ export function CandidatesSheet({ candidates, onPick, onClose }: CandidatesSheet
             <Icon name="pin" color="blue" size={18} />
             <View className="flex-1">
               <Text className="font-inter-semibold text-[16px] text-ink">{spot.name}</Text>
-              <MonoLabel sizeClass="text-[10px] tracking-[1px]">{`${KIND_LABELS[spot.kind]} · Level ${spot.floor}`}</MonoLabel>
+              <MonoLabel sizeClass="text-[10px] tracking-[1px]">{`${t(KIND_LABELS[spot.kind])} · ${t("levelValue", { floor: spot.floor })}`}</MonoLabel>
             </View>
             <Icon name="chevronRight" color="muted" size={16} />
           </Pressable>
@@ -125,13 +130,14 @@ interface NoSignSheetProps {
 }
 
 export function NoSignSheet({ readText, onRetake, onTapMap, onClose }: NoSignSheetProps) {
-  const text = readText ? `I read: "${readText}"` : "I couldn't read any text on the photo.";
+  const t = useT();
+  const text = readText ? t("iRead", { text: readText }) : t("couldNotReadText");
   return (
     <SheetPanel onSwipeDown={onClose}>
-      <SheetTitle label="Photo checked" title="Couldn't read a sign" text={text} />
-      <Button variant="blue" title="Retake" icon="camera" width="full" onPress={onRetake} />
+      <SheetTitle label={t("photoChecked")} title={t("couldNotReadSign")} text={text} />
+      <Button variant="blue" title={t("retake")} icon="camera" width="full" onPress={onRetake} />
       <View className="mt-2">
-        <TextButton title="Tap the map" onPress={onTapMap} />
+        <TextButton title={t("tapTheMap")} onPress={onTapMap} />
       </View>
     </SheetPanel>
   );

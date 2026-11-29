@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { MonoLabel } from "@/components/MonoLabel";
 import { minutesAgo } from "@/format";
+import { useT } from "@/i18n/useT";
 
 interface SourceLineProps {
   source: string;
@@ -12,7 +13,8 @@ interface SourceLineProps {
 }
 
 export function SourceLine({ source, updatedAt, suffix, detail }: SourceLineProps) {
-  const parts = ["Source", source, detail ?? `updated ${minutesAgo(updatedAt)}`];
+  const t = useT();
+  const parts = [t("source"), source, detail ?? t("updatedAgo", { ago: minutesAgo(updatedAt, t) })];
   if (suffix) {
     parts.push(suffix);
   }

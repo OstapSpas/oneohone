@@ -3,6 +3,7 @@ import { Text } from "react-native";
 import { FadeInUp } from "@/components/FadeInUp";
 import { PressScale } from "@/components/PressScale";
 import { FILTER_IDS, FILTER_LABELS, type FilterId } from "@/placeSections";
+import { useT } from "@/i18n/useT";
 
 const ACTIVE_CHIP_CLASS = "border-[1.5px] border-blue-light bg-blue-soft";
 const IDLE_CHIP_CLASS = "border border-line bg-card";
@@ -36,10 +37,11 @@ interface FilterChipsProps {
 }
 
 export function FilterChips({ active, onToggle }: FilterChipsProps) {
+  const t = useT();
   return (
     <FadeInUp distance={-6} className="mt-2.5 flex-row flex-wrap gap-1.5">
       {FILTER_IDS.map((id) => (
-        <FilterChip key={id} label={FILTER_LABELS[id]} active={active.includes(id)} onPress={() => onToggle(id)} />
+        <FilterChip key={id} label={t(FILTER_LABELS[id])} active={active.includes(id)} onPress={() => onToggle(id)} />
       ))}
     </FadeInUp>
   );

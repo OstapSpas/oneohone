@@ -6,6 +6,7 @@ import { detectAirportAt, getFlight, isServerUnreachable, sendChat, setDemoBoard
 import { getFlightState, hasDeparted, hasLanded, type FlightState } from "@/flightState";
 import { addMinutes, cityName, localIsoDate, minutesBetween } from "@/format";
 import { readCoordinates } from "@/location";
+import { LANGUAGES as LANGUAGE_LIST, translate, type Lang } from "@/i18n/translate";
 import { isPositionFresh } from "@/position";
 import type {
   DetectResponse,
@@ -19,11 +20,10 @@ import type {
   UiChatMessage,
 } from "@/types";
 
-export type Lang = "en" | "uk" | "hu" | "sk";
+export type { Lang } from "@/i18n/translate";
+export { LANGUAGES } from "@/i18n/translate";
 export type Mode = "home" | "airport" | "delayed" | "disruption";
 export type ReportedStatus = "delayed" | "cancelled" | "missed";
-
-export const LANGUAGES: Lang[] = ["en", "uk", "hu", "sk"];
 
 export interface CurrentAirport {
   iata: string;
@@ -341,7 +341,7 @@ export const useStore = create<AppState>()(
           reply = {
             id: makeId(),
             role: "assistant",
-            content: "Sorry, I couldn't reach the server. Please try again.",
+            content: translate(state.lang, "chatServerError"),
             confidence: "low",
           };
         }
@@ -387,6 +387,11 @@ export const useStore = create<AppState>()(
     {
       name: "bud-buddy",
       storage: createJSONStorage(() => AsyncStorage),
+      merge: (persisted, current) => {
+        const saved = persisted as Partial<AppState>;
+        const lang = saved.lang && LANGUAGE_LIST.includes(saved.lang) ? saved.lang : "en";
+        return { ...current, ...saved, lang };
+      },
       partialize: (state) => ({
         ticket: state.ticket,
         atAirport: state.atAirport,

@@ -1,10 +1,12 @@
 import { Button } from "@/components/Button";
 import { openAirlineDesk } from "@/navigation";
+import { useT } from "@/i18n/useT";
 
 interface AirlineDeskButtonProps {
   airline: string;
 }
 
 export function AirlineDeskButton({ airline }: AirlineDeskButtonProps) {
-  return <Button variant="ink" title={`Route to ${airline} desk`} icon="navigate" onPress={openAirlineDesk} />;
+  const t = useT();
+  return <Button variant="ink" title={t("routeToDesk", { airline })} icon="navigate" onPress={openAirlineDesk} />;
 }

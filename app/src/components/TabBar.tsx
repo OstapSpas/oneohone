@@ -2,20 +2,23 @@ import type { BottomTabBarProps } from "expo-router/tabs";
 import { Pressable, Text, View } from "react-native";
 
 import { Icon, type IconName } from "@/components/Icon";
+import type { TextKey } from "@/i18n/translate";
+import { useT } from "@/i18n/useT";
 
 interface TabInfo {
-  label: string;
+  label: TextKey;
   icon: IconName;
 }
 
 const TABS: Record<string, TabInfo> = {
-  flight: { label: "Flight", icon: "plane" },
-  next: { label: "What's next?", icon: "compass" },
-  map: { label: "Map", icon: "map" },
-  assistant: { label: "Assistant", icon: "chat" },
+  flight: { label: "tabFlight", icon: "plane" },
+  next: { label: "tabNext", icon: "compass" },
+  map: { label: "tabMap", icon: "map" },
+  assistant: { label: "tabAssistant", icon: "chat" },
 };
 
 export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
+  const t = useT();
   return (
     <View
       className="flex-row gap-1.5 border-t border-line bg-card px-2.5 pt-2"
@@ -38,7 +41,7 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
             accessibilityState={{ selected: focused }}
           >
             <Icon name={tab.icon} color={focused ? "blue" : "muted"} size={22} />
-            <Text className={`text-[12px] ${textClass}`}>{tab.label}</Text>
+            <Text className={`text-[12px] ${textClass}`}>{t(tab.label)}</Text>
           </Pressable>
         );
       })}

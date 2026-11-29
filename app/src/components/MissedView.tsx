@@ -15,6 +15,7 @@ import { flightAirline, cityName, dayLabel, flightNumber, timeOf } from "@/forma
 import { openAirlineDesk } from "@/navigation";
 import { useStore } from "@/store";
 import type { FlightStatus, Ticket as TicketData } from "@/types";
+import { useT } from "@/i18n/useT";
 
 const PLANE_SIZE = 20;
 
@@ -67,6 +68,7 @@ interface MissedViewProps {
 }
 
 export function MissedView({ ticket, flight, onClose }: MissedViewProps) {
+  const t = useT();
   const reset = useStore((state) => state.reset);
 
   const airline = flightAirline(ticket.airline_iata, flight);
@@ -80,15 +82,15 @@ export function MissedView({ ticket, flight, onClose }: MissedViewProps) {
 
   const top = (
     <>
-      <TicketHeaderRow left={`${flightNumber(ticket.flight_iata)} · ${airline}`} right={`Terminal ${flight.terminal ?? "—"}`} />
+      <TicketHeaderRow left={`${flightNumber(ticket.flight_iata)} · ${airline}`} right={t("terminalValue", { terminal: flight.terminal ?? "—" })} />
       <View className="mt-3.5 flex-row items-center gap-3.5">
         <AirportCode code={ticket.from} />
         <PlaneFlyingAway />
         <AirportCode code={ticket.to} />
       </View>
       <View className="mt-2 flex-row justify-between">
-        <GreyTime caption={`${cityName(ticket.from)} · departed`} time={departedTime} />
-        <GreyTime caption={`${cityName(ticket.to)} · lands`} time={landsTime} alignRight />
+        <GreyTime caption={t("departedCaption", { city: cityName(ticket.from) })} time={departedTime} />
+        <GreyTime caption={t("landsCaption", { city: cityName(ticket.to) })} time={landsTime} alignRight />
       </View>
     </>
   );
@@ -96,16 +98,15 @@ export function MissedView({ ticket, flight, onClose }: MissedViewProps) {
   const bottom = (
     <View className="gap-2.5 px-5 pb-4 pt-3.5">
       <Text className="font-inter text-[14px] leading-5 text-text2">
-        The plane left without you. Don't worry — the <Text className="font-inter-bold text-ink">{airline} desk</Text> can put
-        you on the next flight to {cityName(ticket.to)}.
+        {t("missedNoteStart")} <Text className="font-inter-bold text-ink">{t("missedDesk", { airline })}</Text>{" "}
+        {t("missedNoteEnd", { city: cityName(ticket.to) })}
       </Text>
       <View className="flex-row items-start gap-2.5 rounded-[14px] bg-bg px-3 py-2.5">
         <Icon name="info" color="text2" size={17} strokeWidth={2.2} />
         <Text className="flex-1 font-inter text-[13px] leading-[18px] text-text2">
-          Missing a flight usually means <Text className="font-inter-bold">no compensation</Text> and a fee for the new ticket.
-          Late because of a connecting flight on the same booking?{" "}
+          {t("missedInfoStart")} <Text className="font-inter-bold">{t("missedInfoBold")}</Text> {t("missedInfoEnd")}{" "}
           <Text className="font-inter-bold text-blue" onPress={() => router.navigate("/assistant")}>
-            Then you are protected →
+            {t("missedInfoLink")}
           </Text>
         </Text>
       </View>
@@ -116,24 +117,24 @@ export function MissedView({ ticket, flight, onClose }: MissedViewProps) {
     <View>
       <DisruptionBanner
         kind="missed"
-        title="Your flight has already left"
-        subtitle={`Departed ${departedTime} · here is what you can do`}
+        title={t("missedTitle")}
+        subtitle={t("missedBannerHint", { time: departedTime })}
         onPress={openAirlineDesk}
       />
       <FadeInUp index={2} className="mt-[22px]">
-        <FlightHeader label={`My flight · ${dayLabel(ticket.date)}`} title={`To ${cityName(ticket.to)}`} status="missed" onClose={onClose} />
+        <FlightHeader label={t("myFlightLabel", { day: dayLabel(ticket.date) })} title={t("toCity", { city: cityName(ticket.to) })} status="missed" onClose={onClose} />
       </FadeInUp>
       <FadeInUp index={3} className="mt-4">
         <Ticket top={top} bottom={bottom} />
       </FadeInUp>
       <FadeInUp index={4}>
-        <SourceLine source={flight.source} updatedAt={flight.updated_at} detail={`departed ${departedTime}`} />
+        <SourceLine source={flight.source} updatedAt={flight.updated_at} detail={t("departedAt", { time: departedTime })} />
       </FadeInUp>
       <FadeInUp index={5} className="mt-5">
         <AirlineDeskButton airline={airline} />
       </FadeInUp>
       <FadeInUp index={5} className="mt-2">
-        <Button variant="white" title="Add another flight" icon="plus" height={48} radius={16} fontSize={15} onPress={addAnotherFlight} />
+        <Button variant="white" title={t("addAnotherFlight")} icon="plus" height={48} radius={16} fontSize={15} onPress={addAnotherFlight} />
       </FadeInUp>
     </View>
   );

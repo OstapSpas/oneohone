@@ -30,10 +30,10 @@ import { AIRLINE_DESK_PLACE } from "@/navigation";
 import { isPositionFresh, minutesSince } from "@/position";
 import { DEFAULT_AIRPORT, useStore } from "@/store";
 import type { MapLocateResponse, MapSpot, NavDestination, NavPosition, Place, PositionSource, Route } from "@/types";
+import { useT, type TFunction } from "@/i18n/useT";
 
 const DEFAULT_START_NODE = "skycourt";
 const TOAST_MS = 2500;
-const NOT_ON_MAP = "This place is not on the map yet. Follow the signs.";
 
 type SheetKind = "none" | "where" | "near" | "candidates" | "noSign";
 
@@ -57,15 +57,15 @@ function deskFallback(mapPlaces: Place[], id: string): Place | null {
   return mapPlaces.find((place) => place.category === "info") ?? null;
 }
 
-function resolveTarget(destination: NavDestination, mapPlaces: Place[], legacyPlaces: Place[]): Target {
+function resolveTarget(destination: NavDestination, mapPlaces: Place[], legacyPlaces: Place[], t: TFunction): Target {
   if (destination.type === "exit") {
-    return { name: "Nearest exit", mapRef: "exit", legacyId: null };
+    return { name: t("nearestExitName"), mapRef: "exit", legacyId: null };
   }
   const id = destination.id ?? "";
   if (destination.type === "gate") {
     const code = gateCode(id) ?? id.toUpperCase();
     const gate = findMapPlace(mapPlaces, code);
-    return { name: `Gate ${code}`, mapRef: gate ? gate.id : null, legacyId: `gate_${code.toLowerCase()}` };
+    return { name: t("gateValue", { gate: code }), mapRef: gate ? gate.id : null, legacyId: `gate_${code.toLowerCase()}` };
   }
   const legacy = legacyPlaces.find((place) => place.id === id) ?? null;
   const linkedId = legacy?.map_place_id ?? id;
@@ -89,20 +89,21 @@ interface RoutePanelProps {
 }
 
 function RoutePanel({ name, route, onMap, onClose }: RoutePanelProps) {
+  const t = useT();
   return (
     <Card className="gap-2">
       <View className="flex-row items-center gap-2">
         <Icon name="navigate" color="blue" size={18} />
         <View className="flex-1">
-          <MonoLabel>Route to</MonoLabel>
+          <MonoLabel>{t("routeTo")}</MonoLabel>
           <Text className="font-inter-bold text-[17px] text-ink">{name}</Text>
         </View>
-        <Pressable onPress={onClose} hitSlop={12} accessibilityLabel="Close route">
+        <Pressable onPress={onClose} hitSlop={12} accessibilityLabel={t("closeRoute")}>
           <Icon name="close" color="muted" size={18} />
         </Pressable>
       </View>
       <Text className="font-inter-semibold text-[15px] text-blue">
-        {Math.max(1, Math.round(route.minutes))} min · {Math.round(route.distance_m)} m
+        {t("minutesMeters", { minutes: Math.max(1, Math.round(route.minutes)), meters: Math.round(route.distance_m) })}
       </Text>
       <ScrollView className="max-h-28">
         {route.steps.map((step, index) => (
@@ -111,7 +112,7 @@ function RoutePanel({ name, route, onMap, onClose }: RoutePanelProps) {
           </Text>
         ))}
       </ScrollView>
-      {onMap ? null : <Text className="font-inter text-[12.5px] text-muted">{NOT_ON_MAP}</Text>}
+      {onMap ? null : <Text className="font-inter text-[12.5px] text-muted">{t("notOnMap")}</Text>}
     </Card>
   );
 }
@@ -122,25 +123,27 @@ interface NoMapCardProps {
 }
 
 function NoMapCard({ city, building }: NoMapCardProps) {
+  const t = useT();
   const text = building
-    ? "I'm building it from OpenStreetMap. Check back in a few minutes, or ask me the way."
-    : "Ask me the way and I'll explain it step by step.";
+    ? t("mapBuilding")
+    : t("askTheWay");
   return (
     <View className="flex-1 items-center justify-center gap-3 px-6">
       <Icon name="map" color="muted" size={34} />
-      <Text className="text-center font-inter-extrabold text-[22px] tracking-[-0.4px] text-ink">{`No map for ${city} yet`}</Text>
+      <Text className="text-center font-inter-extrabold text-[22px] tracking-[-0.4px] text-ink">{t("noMapForCity", { city })}</Text>
       <Text className="mb-2 text-center font-inter text-[15px] leading-[22px] text-text2">{text}</Text>
-      <Button variant="blue" title="Ask the assistant" icon="chat" onPress={() => router.navigate("/assistant")} />
+      <Button variant="blue" title={t("askAssistant")} icon="chat" onPress={() => router.navigate("/assistant")} />
     </View>
   );
 }
 
 function ReadingOverlay() {
+  const t = useT();
   return (
     <View className="absolute inset-0 items-center justify-center bg-ink/20">
       <View className="flex-row items-center gap-3 rounded-card bg-card px-5 py-4">
         <ActivityIndicator color={colors.blue} />
-        <Text className="font-inter-semibold text-[15px] text-ink">Reading the sign…</Text>
+        <Text className="font-inter-semibold text-[15px] text-ink">{t("readingSign")}</Text>
       </View>
     </View>
   );
@@ -151,6 +154,7 @@ interface WhereAmIButtonProps {
 }
 
 function WhereAmIButton({ onPress }: WhereAmIButtonProps) {
+  const t = useT();
   return (
     <Pressable
       onPress={onPress}
@@ -158,12 +162,13 @@ function WhereAmIButton({ onPress }: WhereAmIButtonProps) {
       className="absolute bottom-12 right-3 h-11 flex-row items-center gap-2 rounded-full border border-line bg-card px-4 active:bg-field"
     >
       <Icon name="camera" color="blue" size={18} />
-      <Text className="font-inter-bold text-[14px] text-ink">Where am I?</Text>
+      <Text className="font-inter-bold text-[14px] text-ink">{t("whereAmI")}</Text>
     </Pressable>
   );
 }
 
 export default function MapScreen() {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ places?: string }>();
   const needs = useStore((state) => state.needs);
@@ -189,7 +194,7 @@ export default function MapScreen() {
   const [message, setMessage] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
-  const target = destination && placesLoaded ? resolveTarget(destination, mapPlaces, legacyPlaces) : null;
+  const target = destination && placesLoaded ? resolveTarget(destination, mapPlaces, legacyPlaces, t) : null;
   const mapRef = target ? target.mapRef : null;
   const legacyId = target && airport === DEFAULT_AIRPORT ? target.legacyId : null;
   const positionNode = position ? position.nodeId : null;
@@ -245,10 +250,10 @@ export default function MapScreen() {
           setOffMapRoute(legacyRoute);
           setMessage(null);
         })
-        .catch(() => setMessage(NOT_ON_MAP));
+        .catch(() => setMessage(t("notOnMap")));
       return;
     }
-    setMessage(NOT_ON_MAP);
+    setMessage(t("notOnMap"));
   }, [destination, placesLoaded, mapRef, legacyId, positionNode, positionAt, accessible]);
 
   function loadMapRoute(ref: string, from: string) {
@@ -260,7 +265,7 @@ export default function MapScreen() {
       })
       .catch(() => {
         setNavRoute(null);
-        setMessage(accessible ? "No step-free route found." : "No route found.");
+        setMessage(accessible ? t("noStepFreeRoute") : t("noRoute"));
       });
   }
 
@@ -276,7 +281,7 @@ export default function MapScreen() {
     setLocateResult(result);
     if (result.position && result.confidence === "high") {
       acceptSpot(result.position, "photo", result.route ?? null);
-      setToast(`You're at ${result.position.name}`);
+      setToast(t("youAreAt", { airport: result.position.name }));
       return;
     }
     if (result.position) {
@@ -301,7 +306,7 @@ export default function MapScreen() {
         : await locateOnMap(photo, near, airport);
       showLocateResult(result);
     } catch (error) {
-      setMessage(isServerUnreachable(error) ? "Can't reach the server. Try the photo again." : "Couldn't check the photo. Try again.");
+      setMessage(isServerUnreachable(error) ? t("photoServerError") : t("photoCheckError"));
     } finally {
       setReading(false);
     }
@@ -314,7 +319,7 @@ export default function MapScreen() {
 
   function startTapMode() {
     setSheet("none");
-    setMessage("Tap the map where you are.");
+    setMessage(t("tapMapWhereYouAre"));
   }
 
   function reuseLastPosition() {
@@ -331,7 +336,7 @@ export default function MapScreen() {
         setSheet("none");
         setMessage(null);
       })
-      .catch(() => setMessage("Could not find that spot on the map."));
+      .catch(() => setMessage(t("spotNotFound")));
   }
 
   function handleSelectPlace(placeId: string) {
@@ -380,13 +385,13 @@ export default function MapScreen() {
   const requestedIds = splitIds(params.places);
   const requestedPlaces = [...legacyPlaces, ...mapPlaces].filter((place) => requestedIds.includes(place.id));
   const positionFresh = isPositionFresh(position);
-  const statusText = positionFresh ? "You are here · set" : "Tap the map: I'm here";
+  const statusText = positionFresh ? t("positionSet") : t("positionNotSet");
 
   if (detectedAirport && !detectedAirport.hasMap) {
     return (
       <View className="flex-1 bg-bg px-5" style={{ paddingTop: insets.top + 16 }}>
         <View className="flex-row items-end justify-between">
-          <Text className="font-inter-extrabold text-[26px] tracking-[-0.6px] text-ink">Map</Text>
+          <Text className="font-inter-extrabold text-[26px] tracking-[-0.6px] text-ink">{t("tabMap")}</Text>
           <MonoLabel className="mb-1">{detectedAirport.iata}</MonoLabel>
         </View>
         <View className="mb-4 mt-4 flex-1 rounded-card border border-line bg-card">
@@ -399,7 +404,7 @@ export default function MapScreen() {
   return (
     <View className="flex-1 bg-bg px-5" style={{ paddingTop: insets.top + 16 }}>
       <View className="flex-row items-end justify-between">
-        <Text className="font-inter-extrabold text-[26px] tracking-[-0.6px] text-ink">Map</Text>
+        <Text className="font-inter-extrabold text-[26px] tracking-[-0.6px] text-ink">{t("tabMap")}</Text>
         <MonoLabel className="mb-1">{`${airport} · ${statusText}`}</MonoLabel>
       </View>
 
@@ -414,7 +419,7 @@ export default function MapScreen() {
           focusPlace={focusPlace}
           onSelectPlace={handleSelectPlace}
           onTapMap={handleTapMap}
-          onError={() => setMessage("Map is not available right now.")}
+          onError={() => setMessage(t("mapNotAvailableNow"))}
         />
         <WhereAmIButton onPress={openCamera} />
         <Toast text={toast} />
@@ -424,7 +429,7 @@ export default function MapScreen() {
       <View className="mb-4 mt-3 gap-3">
         {panelRoute && target ? <RoutePanel name={target.name} route={panelRoute} onMap={mapRoute !== null} onClose={closeRoute} /> : null}
 
-        {mapRoute ? <Button variant="blue" title="I'm lost — update" icon="camera" width="full" height={52} onPress={openCamera} /> : null}
+        {mapRoute ? <Button variant="blue" title={t("imLost")} icon="camera" width="full" height={52} onPress={openCamera} /> : null}
 
         {serverDown ? <ServerError onRetry={() => setReloadCount(reloadCount + 1)} /> : null}
 
@@ -432,7 +437,7 @@ export default function MapScreen() {
 
         {requestedPlaces.length > 0 && !destination ? (
           <Card className="gap-2">
-            <MonoLabel>Places</MonoLabel>
+            <MonoLabel>{t("places")}</MonoLabel>
             {requestedPlaces.map((place) => (
               <Pressable
                 key={place.id}

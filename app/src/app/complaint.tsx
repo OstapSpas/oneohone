@@ -14,6 +14,7 @@ import { Icon } from "@/components/Icon";
 import { MonoLabel } from "@/components/MonoLabel";
 import { flightAirline, flightNumber, hidePnr, shortDate } from "@/format";
 import { useStore } from "@/store";
+import { useT } from "@/i18n/useT";
 
 const COPIED_MESSAGE_MS = 2000;
 
@@ -39,6 +40,7 @@ function Chip({ text, highlighted = false }: { text: string; highlighted?: boole
 }
 
 function CopiedToast() {
+  const t = useT();
   const progress = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -59,13 +61,14 @@ function CopiedToast() {
         style={{ opacity: progress, transform: [{ translateY }] }}
       >
         <Text className="font-mono text-[11px] text-green-bright">✓</Text>
-        <Text className="font-mono text-[11px] tracking-[1px] text-white">COPIED — PASTE IT IN ANY EMAIL APP</Text>
+        <Text className="font-mono text-[11px] tracking-[1px] text-white">{t("copiedToast")}</Text>
       </Animated.View>
     </View>
   );
 }
 
 export default function ComplaintScreen() {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const ticket = useStore((state) => state.ticket);
   const flight = useStore((state) => state.flight);
@@ -100,7 +103,7 @@ export default function ComplaintScreen() {
         setSubject(hidePnr(letter.subject, ticket.pnr));
         setBody(hidePnr(letter.body, ticket.pnr));
       })
-      .catch(() => Alert.alert("Could not write the letter", "Please try again in a moment."))
+      .catch(() => Alert.alert(t("letterError"), t("letterErrorHint")))
       .finally(() => setLoading(false));
     getRights(ticket.flight_iata, ticket)
       .then((rights) => setCompensation(rights.compensation_eur ?? null))
@@ -130,7 +133,7 @@ export default function ComplaintScreen() {
     try {
       await Linking.openURL(url);
     } catch {
-      Alert.alert("No mail app found", "Copy the letter and send it from your email.");
+      Alert.alert(t("noMailApp"), t("noMailAppHint"));
     }
   }
 
@@ -155,8 +158,8 @@ export default function ComplaintScreen() {
   }
 
   const airline = flightAirline(ticket.airline_iata, flight);
-  const amountText = compensation ? `€${compensation}` : "compensation";
-  const receiptsText = receiptCount === 0 ? "· PHOTO" : `· ${receiptCount} ADDED`;
+  const amountText = compensation ? `€${compensation}` : t("compensation");
+  const receiptsText = receiptCount === 0 ? t("receiptsPhoto") : t("receiptsAdded", { count: receiptCount });
 
   return (
     <KeyboardAvoidingView className="flex-1 bg-bg" behavior={Platform.OS === "ios" ? "padding" : undefined}>
@@ -164,61 +167,61 @@ export default function ComplaintScreen() {
         <FadeInUp index={0} className="flex-row items-center gap-2.5">
           <Pressable
             onPress={goBack}
-            accessibilityLabel="Back"
+            accessibilityLabel={t("back")}
             className="h-10 w-10 items-center justify-center rounded-full border border-line bg-card active:bg-field"
           >
             <Icon name="back" size={18} strokeWidth={2.4} />
           </Pressable>
           <View>
-            <MonoLabel sizeClass="text-[10.5px] tracking-[1.2px]">{`Letter to ${airline}`}</MonoLabel>
-            <Text className="mt-0.5 font-inter-extrabold text-[22px] tracking-[-0.5px] text-ink">{`Claim your ${amountText}`}</Text>
+            <MonoLabel sizeClass="text-[10.5px] tracking-[1.2px]">{t("letterTo", { airline })}</MonoLabel>
+            <Text className="mt-0.5 font-inter-extrabold text-[22px] tracking-[-0.5px] text-ink">{t("claimYour", { amount: amountText })}</Text>
           </View>
         </FadeInUp>
 
         <FadeInUp index={1} className="flex-row flex-wrap gap-1.5">
           {compensation ? <Chip text={`€${compensation} · EU261 Art. 7`} highlighted /> : null}
           <Chip text={`${flightNumber(ticket.flight_iata)} · ${shortDate(ticket.date)}`} />
-          <Chip text="+ Meals & hotel" />
+          <Chip text={t("mealsHotelChip")} />
         </FadeInUp>
 
         {loading ? (
           <View className="flex-1 items-center justify-center gap-3">
             <ActivityIndicator color={colors.blue} />
-            <Text className="font-inter text-[14px] text-muted">Writing your letter…</Text>
+            <Text className="font-inter text-[14px] text-muted">{t("writingLetter")}</Text>
           </View>
         ) : (
           <FadeInUp index={2} className="flex-1 gap-2.5">
             <View>
-              <FieldLabel title="To" />
+              <FieldLabel title={t("fieldTo")} />
               <TextInput
                 value={to}
                 onChangeText={setTo}
-                placeholder="Airline complaints email"
+                placeholder={t("airlineEmailPlaceholder")}
                 placeholderTextColor={colors.muted}
                 keyboardType="email-address"
                 autoCapitalize="none"
-                accessibilityLabel="To"
+                accessibilityLabel={t("fieldTo")}
                 className="mt-[5px] h-11 rounded-[14px] border border-line bg-card px-3.5 font-inter text-[14px] text-ink"
               />
             </View>
             <View>
-              <FieldLabel title="Subject" />
+              <FieldLabel title={t("fieldSubject")} />
               <TextInput
                 value={subject}
                 onChangeText={setSubject}
                 multiline
-                accessibilityLabel="Subject"
+                accessibilityLabel={t("fieldSubject")}
                 className="mt-[5px] min-h-[60px] rounded-[14px] border border-line bg-card px-3.5 py-2.5 font-inter text-[14px] leading-5 text-ink"
               />
             </View>
             <View className="min-h-[160px] flex-1">
-              <FieldLabel title="Letter · you can edit it" />
+              <FieldLabel title={t("fieldLetter")} />
               <TextInput
                 value={body}
                 onChangeText={setBody}
                 multiline
                 textAlignVertical="top"
-                accessibilityLabel="Letter"
+                accessibilityLabel={t("letter")}
                 className="mt-[5px] flex-1 rounded-2xl border border-line bg-card px-3.5 py-3 font-inter text-[13.5px] leading-5 text-ink"
               />
             </View>
@@ -227,15 +230,15 @@ export default function ComplaintScreen() {
               className="h-[46px] flex-row items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-dashed border-dash bg-field active:border-blue active:bg-card"
             >
               <Icon name="camera" size={18} />
-              <Text className="font-inter-semibold text-[14px] text-ink">Add receipts</Text>
+              <Text className="font-inter-semibold text-[14px] text-ink">{t("addReceipts")}</Text>
               <Text className="font-mono text-[10px] tracking-[0.8px] text-muted">{receiptsText}</Text>
             </Pressable>
           </FadeInUp>
         )}
 
         <FadeInUp index={3} className="mt-1 flex-row gap-2.5">
-          <Button variant="white" title="Copy" icon="copy" width="flex" height={54} fontSize={15} disabled={loading} onPress={copyLetter} />
-          <Button variant="blue" title="Open in Mail" icon="mail" width="flex" height={54} fontSize={15} disabled={loading} onPress={openMail} />
+          <Button variant="white" title={t("copy")} icon="copy" width="flex" height={54} fontSize={15} disabled={loading} onPress={copyLetter} />
+          <Button variant="blue" title={t("openInMail")} icon="mail" width="flex" height={54} fontSize={15} disabled={loading} onPress={openMail} />
         </FadeInUp>
       </View>
 

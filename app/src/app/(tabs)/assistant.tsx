@@ -12,15 +12,18 @@ import { QuickQuestions } from "@/components/QuickQuestions";
 import { flightNumber, passengerFirstName } from "@/format";
 import { useStore } from "@/store";
 import type { Need, UiChatMessage } from "@/types";
+import type { TextKey } from "@/i18n/translate";
+import { useT } from "@/i18n/useT";
 
-const NEED_LABELS: Record<Need, string> = {
-  wheelchair: "Wheelchair",
-  kids: "With kids",
-  pet: "Pet",
-  luggage: "Large luggage",
+const NEED_LABELS: Record<Need, TextKey> = {
+  wheelchair: "needWheelchair",
+  kids: "needKids",
+  pet: "needPet",
+  luggage: "needLuggage",
 };
 
 function useContextChips(): string[] {
+  const t = useT();
   const ticket = useStore((state) => state.ticket);
   const needs = useStore((state) => state.needs);
   const airport = useStore((state) => state.airport);
@@ -32,7 +35,7 @@ function useContextChips(): string[] {
     chips.push(airport.city);
   }
   for (const need of needs) {
-    chips.push(NEED_LABELS[need]);
+    chips.push(t(NEED_LABELS[need]));
   }
   return chips;
 }
@@ -44,7 +47,8 @@ interface WelcomeProps {
 }
 
 function Welcome({ firstName, chips, onAsk }: WelcomeProps) {
-  const greeting = firstName ? `Hi ${firstName}, how can I help?` : "Hi, how can I help?";
+  const t = useT();
+  const greeting = firstName ? t("greetingName", { name: firstName }) : t("greeting");
   return (
     <ScrollView contentContainerClassName="flex-grow justify-center gap-[22px] px-5 py-4" keyboardShouldPersistTaps="handled">
       <View className="items-center">
@@ -54,7 +58,7 @@ function Welcome({ firstName, chips, onAsk }: WelcomeProps) {
         <FadeInUp index={1} className="items-center">
           <Text className="text-center font-inter-extrabold text-[26px] leading-[30px] tracking-[-0.6px] text-ink">{greeting}</Text>
           <Text className="mt-2 text-center font-inter text-[15px] leading-[22px] text-text2">
-            Ask me anything about the airport.{"\n"}I already know your trip.
+            {t("welcomeText")}
           </Text>
         </FadeInUp>
         <FadeInUp index={2} className="mt-3 flex-row flex-wrap justify-center gap-1.5">
@@ -78,6 +82,7 @@ interface ChatHeaderProps {
 }
 
 function ChatHeader({ chips, onNewChat }: ChatHeaderProps) {
+  const t = useT();
   return (
     <View className="flex-row items-center gap-2.5 border-b border-line bg-bg px-4 pb-3">
       <View className="h-11 w-10">
@@ -89,12 +94,12 @@ function ChatHeader({ chips, onNewChat }: ChatHeaderProps) {
       <View className="flex-1">
         <Text className="font-inter-extrabold text-[17px] text-ink">Air Buddy</Text>
         <MonoLabel sizeClass="text-[10px] tracking-[0.8px]" className="mt-0.5">
-          {["Knows", ...chips].join(" · ")}
+          {[t("knows"), ...chips].join(" · ")}
         </MonoLabel>
       </View>
       <Pressable
         onPress={onNewChat}
-        accessibilityLabel="New chat"
+        accessibilityLabel={t("newChat")}
         className="h-10 w-10 items-center justify-center rounded-full border border-line bg-card active:bg-bg"
       >
         <Icon name="edit" size={18} />

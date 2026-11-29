@@ -1,3 +1,5 @@
+import type { TFunction } from "@/i18n/useT";
+
 const AIRLINE_NAMES: Record<string, string> = {
   W6: "Wizz Air",
   FR: "Ryanair",
@@ -149,15 +151,15 @@ export function shortDuration(totalMinutes: number): string {
   return `${hours}h ${String(minutes).padStart(2, "0")}m`;
 }
 
-export function minutesAgo(isoDate: string): string {
+export function minutesAgo(isoDate: string, t: TFunction): string {
   const minutes = Math.max(0, Math.round((Date.now() - new Date(isoDate).getTime()) / 60000));
   if (minutes < 1) {
-    return "just now";
+    return t("justNow");
   }
   if (minutes < 60) {
-    return `${minutes} min ago`;
+    return t("minAgo", { minutes });
   }
-  return `${Math.floor(minutes / 60)} h ago`;
+  return t("hoursAgo", { hours: Math.floor(minutes / 60) });
 }
 
 export function closingTime(hours: string | null | undefined): string | null {

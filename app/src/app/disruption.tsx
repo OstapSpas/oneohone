@@ -19,6 +19,8 @@ import { getFlightState } from "@/flightState";
 import { AIRLINE_DESK_PLACE, openAirlineDesk, openMap } from "@/navigation";
 import { useStore } from "@/store";
 import type { FlightStatus, Hotel, RightsResponse, Ticket } from "@/types";
+import type { TextKey } from "@/i18n/translate";
+import { useT, type TFunction } from "@/i18n/useT";
 
 const DEFAULT_START_NODE = "skycourt";
 const ASSISTANCE_DESK_PLACE = "prm_sky";
@@ -30,51 +32,51 @@ interface ChecklistStep {
 }
 
 interface CareItem {
-  label: string;
+  label: TextKey;
   icon: IconName;
   color: IconColor;
   boxClass: string;
 }
 
 const CARE_ITEMS: CareItem[] = [
-  { label: "Meals & drinks", icon: "coffee", color: "peach", boxClass: "bg-peach-soft" },
-  { label: "Hotel overnight", icon: "bed", color: "purple", boxClass: "bg-purple-soft" },
-  { label: "Hotel transfer", icon: "bus", color: "sand", boxClass: "bg-sand-soft" },
-  { label: "2 calls or emails", icon: "phone", color: "green-dark", boxClass: "bg-green-soft" },
+  { label: "careMeals", icon: "coffee", color: "peach", boxClass: "bg-peach-soft" },
+  { label: "careHotel", icon: "bed", color: "purple", boxClass: "bg-purple-soft" },
+  { label: "careTransfer", icon: "bus", color: "sand", boxClass: "bg-sand-soft" },
+  { label: "careCalls", icon: "phone", color: "green-dark", boxClass: "bg-green-soft" },
 ];
 
-function checklistSteps(ticket: Ticket, flight: FlightStatus | null): ChecklistStep[] {
+function checklistSteps(ticket: Ticket, flight: FlightStatus | null, t: TFunction): ChecklistStep[] {
   const airline = flightAirline(ticket.airline_iata, flight);
   if (getFlightState(flight, null) === "cancelled") {
     return [
-      { id: "desk", title: `Go to the ${airline} desk`, hint: `Gate area ${flight?.terminal ?? ""} · they rebook or refund`.trim() },
-      { id: "choose", title: "Choose: new flight or refund", hint: "It is your choice, not the airline's" },
-      { id: "receipts", title: "Keep every receipt", hint: "Food, hotel, taxi — you get it back" },
+      { id: "desk", title: t("stepDesk", { airline }), hint: t("stepDeskHint", { terminal: flight?.terminal ?? "" }).trim() },
+      { id: "choose", title: t("stepChoose"), hint: t("stepChooseHint") },
+      { id: "receipts", title: t("stepReceipts"), hint: t("stepReceiptsHintCancelled") },
     ];
   }
   return [
-    { id: "gate", title: `Stay near gate ${flight?.gate ?? ""}`.trim(), hint: "Watch the screens — the time can change" },
-    { id: "voucher", title: `Ask ${airline} for a meal voucher`, hint: "Free when you wait 2 hours or more" },
-    { id: "receipts", title: "Keep every receipt", hint: "Food and drinks — you get it back" },
+    { id: "gate", title: t("stepStayNearGate", { gate: flight?.gate ?? "" }).trim(), hint: t("stepStayNearGateHint") },
+    { id: "voucher", title: t("stepVoucher", { airline }), hint: t("stepVoucherHint") },
+    { id: "receipts", title: t("stepReceipts"), hint: t("stepReceiptsHintDelayed") },
   ];
 }
 
-function statusLabel(flight: FlightStatus | null): string {
+function statusLabel(flight: FlightStatus | null, t: TFunction): string {
   if (getFlightState(flight, null) === "cancelled") {
-    return "Flight cancelled";
+    return t("flightCancelled");
   }
-  return `Flight delayed ${shortDuration(flight?.delay_min ?? 0)}`;
+  return t("flightDelayed", { delay: shortDuration(flight?.delay_min ?? 0) });
 }
 
-function introText(ticket: Ticket, flight: FlightStatus | null): string {
+function introText(ticket: Ticket, flight: FlightStatus | null, t: TFunction): string {
   const airline = flightAirline(ticket.airline_iata, flight);
   const departure = timeOf(flight?.scheduled_dep);
   const destination = cityName(ticket.to);
   if (getFlightState(flight, null) === "cancelled") {
-    return `${airline} cancelled your ${departure} flight to ${destination}. You have rights, and we'll walk you through them.`;
+    return t("introCancelled", { airline, time: departure, city: destination });
   }
   const delay = shortDuration(flight?.delay_min ?? 0);
-  return `${airline} delayed your ${departure} flight to ${destination} by ${delay}. You have rights, and we'll walk you through them.`;
+  return t("introDelayed", { airline, time: departure, city: destination, delay });
 }
 
 interface ChecklistRowProps {
@@ -122,12 +124,13 @@ function PopInAmount({ amount }: { amount: number }) {
 }
 
 function CareTile({ item }: { item: CareItem }) {
+  const t = useT();
   return (
     <View className="w-[48.5%] flex-row items-center gap-2 rounded-[14px] bg-field p-2.5">
       <View className={`h-7 w-7 items-center justify-center rounded-[9px] ${item.boxClass}`}>
         <Icon name={item.icon} color={item.color} size={15} strokeWidth={2.2} />
       </View>
-      <Text className="flex-1 font-inter-semibold text-[13px] text-ink">{item.label}</Text>
+      <Text className="flex-1 font-inter-semibold text-[13px] text-ink">{t(item.label)}</Text>
     </View>
   );
 }
@@ -139,21 +142,22 @@ interface RightsCardProps {
 }
 
 function RightsCard({ rights, loading, flight }: RightsCardProps) {
+  const t = useT();
   const cancelled = getFlightState(flight, null) === "cancelled";
-  const distance = flight?.distance_km ? ` · ~${kilometers(flight.distance_km)} km in the EU` : "";
+  const distance = flight?.distance_km ? t("distanceInEu", { km: kilometers(flight.distance_km) }) : "";
 
   return (
     <Card>
-      <MonoLabel>Your rights</MonoLabel>
+      <MonoLabel>{t("yourRights")}</MonoLabel>
       {loading ? <ActivityIndicator className="my-4" color={colors.blue} /> : null}
       {!loading && !rights ? (
-        <Text className="mt-3 font-inter text-[14px] text-muted">Could not load your rights. Ask at the airline desk.</Text>
+        <Text className="mt-3 font-inter text-[14px] text-muted">{t("rightsLoadError")}</Text>
       ) : null}
       {rights ? (
         <>
           {rights.compensation_eur ? (
             <View className="mt-3 rounded-[18px] bg-blue-soft p-4">
-              <Text className="font-inter text-[14px] text-blue-dark">You may be entitled to</Text>
+              <Text className="font-inter text-[14px] text-blue-dark">{t("entitledTo")}</Text>
               <PopInAmount amount={rights.compensation_eur} />
               <MonoLabel colorClass="text-blue" sizeClass="text-[10px] tracking-[1px]" className="mt-1">
                 {`EU 261/2004 · Art. 7${distance}`}
@@ -164,7 +168,7 @@ function RightsCard({ rights, loading, flight }: RightsCardProps) {
           )}
 
           <Text className="mt-3.5 font-inter-bold text-[14px] text-ink">
-            Free right now <Text className="font-mono text-[10px] tracking-[1px] text-muted">· ART. 9</Text>
+            {t("freeRightNow")} <Text className="font-mono text-[10px] tracking-[1px] text-muted">· ART. 9</Text>
           </Text>
           <View className="mt-2 flex-row flex-wrap justify-between gap-y-2">
             {CARE_ITEMS.map((item) => (
@@ -174,7 +178,8 @@ function RightsCard({ rights, loading, flight }: RightsCardProps) {
 
           {cancelled ? (
             <Text className="mt-3 font-inter text-[14px] leading-5 text-ink">
-              Your choice: <Text className="font-inter-bold">new flight</Text> or <Text className="font-inter-bold">full refund</Text>{" "}
+              {t("yourChoice")} <Text className="font-inter-bold">{t("newFlight")}</Text> {t("or").toLowerCase()}{" "}
+              <Text className="font-inter-bold">{t("fullRefund")}</Text>{" "}
               <Text className="font-mono text-[10px] tracking-[1px] text-muted">· ART. 8</Text>
             </Text>
           ) : null}
@@ -182,14 +187,13 @@ function RightsCard({ rights, loading, flight }: RightsCardProps) {
           <View className="mt-3 flex-row gap-2 rounded-[14px] bg-orange-soft px-3 py-2.5">
             <Icon name="info" color="orange-ink" size={16} strokeWidth={2.2} />
             <Text className="flex-1 font-inter text-[13px] leading-[18px] text-orange-ink">
-              If the cause was bad weather or a strike, there may be no €{rights.compensation_eur ?? 400} — but the free help above
-              still applies.
+              {t("weatherWarning", { amount: rights.compensation_eur ?? 400 })}
             </Text>
           </View>
 
           <View className="mt-3 flex-row flex-wrap items-center gap-1.5">
             <View className="mr-1">
-              <ConfidenceLine confidence="medium" text="Medium · cause not known yet" />
+              <ConfidenceLine confidence="medium" text={t("confidenceCauseUnknown")} />
             </View>
             {rights.sources.map((source) => (
               <SourceChip key={source.title} source={source} />
@@ -202,25 +206,26 @@ function RightsCard({ rights, loading, flight }: RightsCardProps) {
 }
 
 function WheelchairCard() {
+  const t = useT();
   return (
     <Card>
-      <MonoLabel colorClass="text-purple">Because you use a wheelchair</MonoLabel>
+      <MonoLabel colorClass="text-purple">{t("becauseWheelchair")}</MonoLabel>
       <View className="mt-3 flex-row items-center gap-3">
         <View className="h-11 w-11 items-center justify-center rounded-[14px] bg-purple-soft">
           <Icon name="wheelchair" color="purple" size={22} />
         </View>
         <View className="flex-1">
-          <Text className="font-inter-bold text-[15px] text-ink">Free assistance desk</Text>
-          <Text className="font-inter text-[13px] text-muted">Staff help with rebooking & transfer</Text>
+          <Text className="font-inter-bold text-[15px] text-ink">{t("freeAssistanceDesk")}</Text>
+          <Text className="font-inter text-[13px] text-muted">{t("staffHelp")}</Text>
         </View>
       </View>
       <MonoLabel sizeClass="text-[10px] tracking-[1px]" className="mt-2">
-        EU 1107/2006 · Via lift
+        {t("prmRegulation")}
       </MonoLabel>
       <View className="mt-3">
         <Button
           variant="soft"
-          title="Route to assistance desk"
+          title={t("routeToAssistanceDesk")}
           width="full"
           height={44}
           radius={14}
@@ -234,6 +239,7 @@ function WheelchairCard() {
 }
 
 function HotelRow({ hotel, showHint, isLast }: { hotel: Hotel; showHint: boolean; isLast: boolean }) {
+  const t = useT();
   function openHotel() {
     if (hotel.url) {
       WebBrowser.openBrowserAsync(hotel.url);
@@ -243,7 +249,7 @@ function HotelRow({ hotel, showHint, isLast }: { hotel: Hotel; showHint: boolean
     <Pressable onPress={openHotel} className={`flex-row items-center justify-between py-3 ${isLast ? "" : "border-b border-field"}`}>
       <View className="flex-1 pr-3">
         <Text className="font-inter-bold text-[15px] text-ink">{hotel.name}</Text>
-        {showHint ? <Text className="font-inter text-[12.5px] text-muted">Ask the airline to book it for you</Text> : null}
+        {showHint ? <Text className="font-inter text-[12.5px] text-muted">{t("askAirlineToBook")}</Text> : null}
       </View>
       <Text className="font-mono text-[11px] text-ink">{hotel.distance_km.toFixed(1)} KM</Text>
     </Pressable>
@@ -251,6 +257,7 @@ function HotelRow({ hotel, showHint, isLast }: { hotel: Hotel; showHint: boolean
 }
 
 export default function DisruptionScreen() {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const ticket = useStore((state) => state.ticket);
   const flight = useStore((state) => state.flight);
@@ -311,11 +318,12 @@ export default function DisruptionScreen() {
     }
   }
 
-  const steps = checklistSteps(ticket, flight);
+  const steps = checklistSteps(ticket, flight, t);
   const doneCount = steps.filter((step) => done[step.id]).length;
   const cancelled = getFlightState(flight, null) === "cancelled";
   const airline = flightAirline(ticket.airline_iata, flight);
-  const deskText = deskMinutes === null ? `Route to ${airline} desk` : `Route to ${airline} desk · ${deskMinutes} min`;
+  const deskTitle = t("routeToDesk", { airline });
+  const deskText = deskMinutes === null ? deskTitle : t("titleMinutes", { title: deskTitle, minutes: deskMinutes });
   const compensation = rights?.compensation_eur ?? null;
 
   return (
@@ -327,7 +335,7 @@ export default function DisruptionScreen() {
       <FadeInUp index={0} className="flex-row items-center gap-2.5">
         <Pressable
           onPress={goBack}
-          accessibilityLabel="Back"
+          accessibilityLabel={t("back")}
           className="h-10 w-10 items-center justify-center rounded-full border border-line bg-card active:bg-field"
         >
           <Icon name="back" size={18} strokeWidth={2.4} />
@@ -340,15 +348,15 @@ export default function DisruptionScreen() {
       <FadeInUp index={1} className="px-0.5 pb-0.5 pt-1">
         <View className="flex-row items-center gap-[7px]">
           <View className={`h-2 w-2 rounded-full ${cancelled ? "bg-red" : "bg-orange"}`} />
-          <MonoLabel colorClass={cancelled ? "text-red-text" : "text-orange-dark"}>{statusLabel(flight)}</MonoLabel>
+          <MonoLabel colorClass={cancelled ? "text-red-text" : "text-orange-dark"}>{statusLabel(flight, t)}</MonoLabel>
         </View>
         <Text className="mt-2 font-inter-extrabold text-[28px] leading-[31px] tracking-[-0.7px] text-ink">
-          Don't worry — here's what to do
+          {t("dontWorry")}
         </Text>
-        <Text className="mt-2 font-inter text-[15px] leading-[22px] text-text2">{introText(ticket, flight)}</Text>
+        <Text className="mt-2 font-inter text-[15px] leading-[22px] text-text2">{introText(ticket, flight, t)}</Text>
         {flight ? (
           <MonoLabel sizeClass="text-[10px] tracking-[1px]" className="mt-2">
-            {`Source · ${flight.source} · ${minutesAgo(flight.updated_at)}`}
+            {`${t("source")} · ${flight.source} · ${minutesAgo(flight.updated_at, t)}`}
           </MonoLabel>
         ) : null}
       </FadeInUp>
@@ -356,8 +364,8 @@ export default function DisruptionScreen() {
       <FadeInUp index={2}>
         <Card>
           <View className="flex-row justify-between">
-            <MonoLabel>Do this now</MonoLabel>
-            <MonoLabel colorClass="text-blue">{`${doneCount} of ${steps.length} done`}</MonoLabel>
+            <MonoLabel>{t("doThisNow")}</MonoLabel>
+            <MonoLabel colorClass="text-blue">{t("doneCount", { done: doneCount, total: steps.length })}</MonoLabel>
           </View>
           <View className="mt-3 gap-2">
             {steps.map((step) => (
@@ -393,25 +401,25 @@ export default function DisruptionScreen() {
       {hotels.length > 0 ? (
         <FadeInUp index={5}>
           <Card>
-            <MonoLabel>If you stay overnight</MonoLabel>
+            <MonoLabel>{t("stayOvernight")}</MonoLabel>
             {hotels.map((hotel, index) => (
               <HotelRow key={hotel.name} hotel={hotel} showHint={index === 0} isLast={index === hotels.length - 1} />
             ))}
             <MonoLabel sizeClass="text-[10px] tracking-[1px]" className="mt-1.5">
-              Source · OpenStreetMap
+              {`${t("source")} · OpenStreetMap`}
             </MonoLabel>
           </Card>
         </FadeInUp>
       ) : null}
 
       <Text onPress={() => router.navigate("/assistant")} className="py-1 text-center font-inter-bold text-[14px] text-blue">
-        Questions? Ask Air Buddy about your rights →
+        {t("askAboutRights")}
       </Text>
 
       <View className="mt-1.5">
         <Button
           variant="ink"
-          title={compensation ? `Claim my €${compensation}` : "Write a complaint"}
+          title={compensation ? t("claimAmount", { amount: compensation }) : t("writeComplaint")}
           icon="mail"
           onPress={() => router.push("/complaint")}
         />

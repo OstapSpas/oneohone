@@ -3,11 +3,13 @@ import { useEffect, useState } from "react";
 import { getAirportNode } from "@/api";
 import { useStore } from "@/store";
 import type { Zone } from "@/types";
+import type { TextKey } from "@/i18n/translate";
+import type { TFunction } from "@/i18n/useT";
 
-export const ZONE_LABELS: Record<Zone, string> = {
-  landside: "Landside",
-  airside_schengen: "Schengen",
-  airside_non_schengen: "Non-Schengen",
+export const ZONE_LABELS: Record<Zone, TextKey> = {
+  landside: "zoneLandside",
+  airside_schengen: "zoneSchengen",
+  airside_non_schengen: "zoneNonSchengen",
 };
 
 export interface CurrentLocation {
@@ -38,19 +40,19 @@ export function useCurrentLocation(): CurrentLocation {
   return { airport, zone, floor: position ? position.floor : null };
 }
 
-export function levelText(floor: number): string {
-  return `Level ${floor}`;
+export function levelText(floor: number, t: TFunction): string {
+  return t("levelValue", { floor });
 }
 
-export function locationText(location: CurrentLocation): string {
+export function locationText(location: CurrentLocation, t: TFunction): string {
   const parts: string[] = [];
   if (location.zone) {
-    parts.push(ZONE_LABELS[location.zone]);
+    parts.push(t(ZONE_LABELS[location.zone]));
   } else {
     parts.push(location.airport);
   }
   if (location.floor !== null) {
-    parts.push(levelText(location.floor));
+    parts.push(levelText(location.floor, t));
   }
   return parts.join(" · ");
 }

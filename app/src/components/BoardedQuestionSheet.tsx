@@ -8,10 +8,12 @@ import { hasJustDeparted } from "@/flightState";
 import { flightNumber } from "@/format";
 import { useStore } from "@/store";
 import { useTripPhase } from "@/useTripPhase";
+import { useT } from "@/i18n/useT";
 
 function doNothing() {}
 
 export function BoardedQuestionSheet() {
+  const t = useT();
   const ticket = useStore((state) => state.ticket);
   const flight = useStore((state) => state.flight);
   const boarded = useStore((state) => state.boarded);
@@ -27,14 +29,14 @@ export function BoardedQuestionSheet() {
           <View className="gap-2.5">
             <MonoLabel className="mt-1.5">{`${flightNumber(ticket.flight_iata)} · ${ticket.from} → ${ticket.to}`}</MonoLabel>
             <Text className="font-inter-extrabold text-[22px] tracking-[-0.4px] text-ink">
-              Did you board {flightNumber(ticket.flight_iata)}?
+              {t("didYouBoard", { flight: flightNumber(ticket.flight_iata) })}
             </Text>
             <Text className="mb-3 font-inter text-[14px] leading-5 text-text2">
-              AeroDataBox says your plane has left. We can't see where you are, so tell us.
+              {t("didYouBoardHint")}
             </Text>
-            <Button variant="blue" title="Yes, I'm on board" icon="plane" width="full" onPress={() => answerBoarding(true)} />
+            <Button variant="blue" title={t("yesOnBoard")} icon="plane" width="full" onPress={() => answerBoarding(true)} />
             <View className="mt-1">
-              <Button variant="white" title="No, I missed it" width="full" height={52} radius={16} fontSize={15} onPress={() => answerBoarding(false)} />
+              <Button variant="white" title={t("noMissedIt")} width="full" height={52} radius={16} fontSize={15} onPress={() => answerBoarding(false)} />
             </View>
           </View>
         </SheetPanel>

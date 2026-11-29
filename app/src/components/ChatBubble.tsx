@@ -10,6 +10,7 @@ import { SourceChip } from "@/components/SourceChip";
 import { gateCode } from "@/mapBridge";
 import { openMap } from "@/navigation";
 import type { Action, NavDestination, UiChatMessage } from "@/types";
+import { useT, type TFunction } from "@/i18n/useT";
 
 const markdownStyles = {
   body: { color: colors.ink, fontSize: 15, lineHeight: 21, fontFamily: "Inter_400Regular" },
@@ -53,20 +54,20 @@ function runAction(action: Action) {
   router.navigate("/flight");
 }
 
-function actionTitle(action: Action): string {
+function actionTitle(action: Action, t: TFunction): string {
   if (action.type === "show_route") {
-    return "Show route on map";
+    return t("actionRoute");
   }
   if (action.type === "show_places") {
-    return "Show places on map";
+    return t("actionPlaces");
   }
   if (action.screen === "disruption") {
-    return "What should I do?";
+    return t("actionDisruption");
   }
   if (action.screen === "map") {
-    return "Open map";
+    return t("actionMap");
   }
-  return "Open my flight";
+  return t("actionFlight");
 }
 
 function actionIcon(action: Action): IconName {
@@ -101,6 +102,7 @@ interface ChatBubbleProps {
 }
 
 export function ChatBubble({ message, userInitial }: ChatBubbleProps) {
+  const t = useT();
   if (message.role === "user") {
     return (
       <View className="flex-row items-end justify-end gap-2">
@@ -132,7 +134,7 @@ export function ChatBubble({ message, userInitial }: ChatBubbleProps) {
           <Button
             key={index}
             variant="soft"
-            title={actionTitle(action)}
+            title={actionTitle(action, t)}
             icon={actionIcon(action)}
             width="full"
             height={42}
@@ -147,11 +149,12 @@ export function ChatBubble({ message, userInitial }: ChatBubbleProps) {
 }
 
 export function TypingBubble() {
+  const t = useT();
   return (
     <View className="flex-row items-end gap-2">
       <BuddyAvatar />
       <View className="rounded-[20px] rounded-bl-md border border-line bg-card px-3.5 py-3">
-        <Text className="font-inter text-[15px] text-muted">Thinking…</Text>
+        <Text className="font-inter text-[15px] text-muted">{t("thinking")}</Text>
       </View>
     </View>
   );

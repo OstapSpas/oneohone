@@ -5,15 +5,17 @@ import { PlaceInfo } from "@/components/PlaceInfo";
 import { PressScale } from "@/components/PressScale";
 import type { PlaceFit } from "@/placeFit";
 import type { PlaceItem } from "@/places";
+import { useT } from "@/i18n/useT";
 
 const BADGE_TEXT_CLASS = "font-mono text-[9.5px] uppercase tracking-[0.8px]";
 
 function FitBadge({ placeFit }: { placeFit: PlaceFit }) {
+  const t = useT();
   if (placeFit.fit === "no") {
     return null;
   }
   const isFit = placeFit.fit === "fits";
-  const text = isFit ? `✓ Fits · ${placeFit.totalMinutes} min` : `⏱ Tight · ${placeFit.totalMinutes} min`;
+  const text = isFit ? t("fitsMinutes", { minutes: placeFit.totalMinutes }) : t("tightMinutes", { minutes: placeFit.totalMinutes });
   const colorClass = isFit ? "text-green-dark" : "text-orange-dark";
   return (
     <View className="absolute left-2.5 top-2.5 rounded-[9px] bg-card px-2 py-1">

@@ -22,6 +22,7 @@ import { buildSections, findPlaces, type CategoryChoice, type FilterId, type Sec
 import { openMap } from "@/navigation";
 import { useStore } from "@/store";
 import { useNow } from "@/useNow";
+import { useT, type TFunction } from "@/i18n/useT";
 
 const DEFAULT_START_NODE = "skycourt";
 const BUFFER_MIN = 15;
@@ -32,15 +33,15 @@ interface TimeBudget {
   walk: number;
 }
 
-function timeBudget(minutesToBoarding: number | null, walk: number): TimeBudget {
+function timeBudget(minutesToBoarding: number | null, walk: number, t: TFunction): TimeBudget {
   if (minutesToBoarding === null) {
-    return { title: "Boarding time not set", eat: 0, walk };
+    return { title: t("boardingNotSet"), eat: 0, walk };
   }
   if (minutesToBoarding <= 0) {
-    return { title: "Boarding now", eat: 0, walk };
+    return { title: t("boardingNow"), eat: 0, walk };
   }
   const free = minutesToBoarding - walk - BUFFER_MIN;
-  return { title: `You have ${shortDuration(minutesToBoarding)}`, eat: Math.max(free, 0), walk };
+  return { title: t("youHave", { time: shortDuration(minutesToBoarding) }), eat: Math.max(free, 0), walk };
 }
 
 function defaultFilters(needsStepFree: boolean): FilterId[] {
@@ -51,6 +52,7 @@ function defaultFilters(needsStepFree: boolean): FilterId[] {
 }
 
 function BudgetBar({ budget }: { budget: TimeBudget }) {
+  const t = useT();
   const grow = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -66,27 +68,29 @@ function BudgetBar({ budget }: { budget: TimeBudget }) {
       </Animated.View>
       <View className="mt-1.5 flex-row justify-between">
         {budget.eat > 0 ? (
-          <MonoLabel colorClass="text-blue" sizeClass="text-[10px] tracking-[0.8px]">{`Eat & relax ${shortDuration(budget.eat)}`}</MonoLabel>
+          <MonoLabel colorClass="text-blue" sizeClass="text-[10px] tracking-[0.8px]">{t("eatRelax", { time: shortDuration(budget.eat) })}</MonoLabel>
         ) : null}
-        <MonoLabel colorClass="text-sand" sizeClass="text-[10px] tracking-[0.8px]">{`Walk ${shortDuration(budget.walk)}`}</MonoLabel>
-        <MonoLabel sizeClass="text-[10px] tracking-[0.8px]">{`Buffer ${shortDuration(BUFFER_MIN)}`}</MonoLabel>
+        <MonoLabel colorClass="text-sand" sizeClass="text-[10px] tracking-[0.8px]">{t("walkTime", { time: shortDuration(budget.walk) })}</MonoLabel>
+        <MonoLabel sizeClass="text-[10px] tracking-[0.8px]">{t("bufferTime", { time: shortDuration(BUFFER_MIN) })}</MonoLabel>
       </View>
     </View>
   );
 }
 
 function EmptyPlaces({ onClear }: { onClear: () => void }) {
+  const t = useT();
   return (
     <View className="mt-[22px] items-center gap-1.5 py-6">
-      <Text className="font-inter-bold text-[16px] text-ink">Nothing fits right now</Text>
+      <Text className="font-inter-bold text-[16px] text-ink">{t("nothingFits")}</Text>
       <Pressable onPress={onClear} accessibilityRole="button" className="px-3 py-1.5 active:opacity-60">
-        <Text className="font-inter-bold text-[14px] text-blue">Clear filters</Text>
+        <Text className="font-inter-bold text-[14px] text-blue">{t("clearFilters")}</Text>
       </Pressable>
     </View>
   );
 }
 
 export default function NextScreen() {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const now = useNow();
   const ticket = useStore((state) => state.ticket);
@@ -162,15 +166,15 @@ export default function NextScreen() {
   }
 
   const minutesToBoarding = minutesUntil(flight?.boarding_start, now);
-  const budget = timeBudget(minutesToBoarding, minutesToGate ?? 0);
+  const budget = timeBudget(minutesToBoarding, minutesToGate ?? 0, t);
   const showBar = minutesToBoarding !== null && minutesToBoarding > 0;
-  const subtitleParts = [`Boarding ${timeOf(flight?.boarding_start)}`];
+  const subtitleParts = [t("boardingAt", { time: timeOf(flight?.boarding_start) })];
   if (gate) {
-    subtitleParts.push(`Gate ${gate}`);
+    subtitleParts.push(t("gateValue", { gate }));
   }
 
   const found = findPlaces(placeItems, { query, category, filters, freeMinutes: budget.eat, now });
-  const sections = buildSections(found, gate, needsStepFree).filter((section) => section.items.length > 0);
+  const sections = buildSections(found, gate, needsStepFree, t).filter((section) => section.items.length > 0);
 
   return (
     <ScrollView

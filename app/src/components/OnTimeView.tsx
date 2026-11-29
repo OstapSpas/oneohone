@@ -18,6 +18,7 @@ import { openMap } from "@/navigation";
 import { useStore } from "@/store";
 import type { FlightStatus, Ticket as TicketData } from "@/types";
 import { useNow } from "@/useNow";
+import { useT } from "@/i18n/useT";
 
 const DEFAULT_START_NODE = "skycourt";
 
@@ -69,25 +70,26 @@ interface MainActionProps {
 }
 
 function MainAction({ phase, airport, locationName, gate, minutesToBoarding, minutesToGate, onAtAirport, onPlan, onGoToGate }: MainActionProps) {
+  const t = useT();
   if (phase === "boarded") {
     return (
       <FadeInUp index={4} className="mt-6 items-center">
         <MonoLabel sizeClass="text-[11px] tracking-[1.4px]" colorClass="text-green-dark">
-          Have a good flight ✈
+          {t("goodFlight")}
         </MonoLabel>
       </FadeInUp>
     );
   }
 
   if (phase === "gate") {
-    let title = gate ? `Go to gate ${gate}` : "Go to your gate";
+    let title = gate ? t("goToGate", { gate }) : t("goToYourGate");
     if (minutesToGate !== null) {
-      title = `${title} · ${minutesToGate} min`;
+      title = t("titleMinutes", { title, minutes: minutesToGate });
     }
     return (
       <FadeInUp index={4} className="mt-4">
         <MonoLabel className="self-center" sizeClass="text-[10.5px] tracking-[1.2px]" colorClass="text-orange-dark">
-          Time to head to your gate
+          {t("timeToHeadToGate")}
         </MonoLabel>
         <View className="mt-2.5">
           <Button variant="blue" title={title} icon="navigate" glow onPress={onGoToGate} />
@@ -97,7 +99,7 @@ function MainAction({ phase, airport, locationName, gate, minutesToBoarding, min
   }
 
   if (phase === "plan") {
-    let title = "Plan my time";
+    let title = t("planMyTime");
     if (minutesToBoarding !== null) {
       title = `${title} · ${shortDuration(minutesToBoarding)}`;
     }
@@ -106,7 +108,7 @@ function MainAction({ phase, airport, locationName, gate, minutesToBoarding, min
         <View className="flex-row items-center gap-[7px] self-center">
           <View className="h-[7px] w-[7px] rounded-full bg-green" />
           <MonoLabel sizeClass="text-[10.5px] tracking-[1.2px]" colorClass="text-green-dark">
-            {locationName ? `You're at ${airport} · ${locationName}` : `You're at ${airport}`}
+            {locationName ? t("youAreAtCity", { airport, city: locationName }) : t("youAreAt", { airport })}
           </MonoLabel>
         </View>
         <View className="mt-2.5">
@@ -118,7 +120,7 @@ function MainAction({ phase, airport, locationName, gate, minutesToBoarding, min
 
   return (
     <FadeInUp index={4} className="mt-[18px]">
-      <Button variant="ink" title="I'm at the airport" icon="pin" onPress={onAtAirport} />
+      <Button variant="ink" title={t("imAtAirport")} icon="pin" onPress={onAtAirport} />
     </FadeInUp>
   );
 }
@@ -130,6 +132,7 @@ interface OnTimeViewProps {
 }
 
 export function OnTimeView({ ticket, flight, onClose }: OnTimeViewProps) {
+  const t = useT();
   const atAirport = useStore((state) => state.atAirport);
   const setAtAirport = useStore((state) => state.setAtAirport);
   const boarded = useStore((state) => state.boarded);
@@ -165,21 +168,21 @@ export function OnTimeView({ ticket, flight, onClose }: OnTimeViewProps) {
     <>
       <View className="flex-row items-center gap-4 px-5 pb-3 pt-3.5">
         <View>
-          <TicketFieldLabel title="Gate" />
+          <TicketFieldLabel title={t("gate")} />
           <GateBox gate={gate ?? "—"} large pulse={phase === "gate"} onPress={openGateRoute} />
         </View>
         <View className="flex-1">
-          <TicketFieldLabel title="Boarding" />
+          <TicketFieldLabel title={t("boarding")} />
           <Text className="mt-2 font-inter-extrabold text-[24px] text-ink">{timeOf(flight?.boarding_start)}</Text>
         </View>
         <View>
-          <TicketFieldLabel title="Seat" />
+          <TicketFieldLabel title={t("seat")} />
           <Text className="mt-2 font-inter-extrabold text-[24px] text-ink">{ticket.seat ?? "—"}</Text>
         </View>
       </View>
       <View className="items-center gap-1.5 px-5 pb-3.5 pt-0.5">
         <Barcode />
-        <MonoLabel sizeClass="text-[10px] tracking-[1.2px]">Tap to show at the gate</MonoLabel>
+        <MonoLabel sizeClass="text-[10px] tracking-[1.2px]">{t("tapToShow")}</MonoLabel>
       </View>
     </>
   );
@@ -187,7 +190,7 @@ export function OnTimeView({ ticket, flight, onClose }: OnTimeViewProps) {
   return (
     <View>
       <FadeInUp index={0}>
-        <FlightHeader label={`My flight · ${dayLabel(ticket.date)}`} title={`To ${cityName(ticket.to)}`} status="on_time" onClose={onClose} />
+        <FlightHeader label={t("myFlightLabel", { day: dayLabel(ticket.date) })} title={t("toCity", { city: cityName(ticket.to) })} status="on_time" onClose={onClose} />
       </FadeInUp>
       <FadeInUp index={1} className="mt-4">
         <Ticket top={top} bottom={bottom} />
@@ -208,7 +211,7 @@ export function OnTimeView({ ticket, flight, onClose }: OnTimeViewProps) {
       <MainAction
         phase={phase}
         airport={detectedAirport?.iata ?? ticket.from}
-        locationName={location.zone || location.floor !== null ? locationText(location) : null}
+        locationName={location.zone || location.floor !== null ? locationText(location, t) : null}
         gate={gate}
         minutesToBoarding={minutesToBoarding}
         minutesToGate={minutesToGate}

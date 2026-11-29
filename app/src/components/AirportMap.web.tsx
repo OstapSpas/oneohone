@@ -4,6 +4,7 @@ import { View } from "react-native";
 import { airportMapUrl } from "@/api";
 import { MapStatus } from "@/components/MapStatus";
 import { handleMapMessage, useMapCommands, type AirportMapProps, type MapCommand, type MapMessage } from "@/mapBridge";
+import { useT } from "@/i18n/useT";
 
 interface FrameData {
   budmap?: MapMessage;
@@ -12,6 +13,7 @@ interface FrameData {
 const FRAME_STYLE = { border: "none", width: "100%", height: "100%" };
 
 export function AirportMap(props: AirportMapProps) {
+  const t = useT();
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -42,7 +44,7 @@ export function AirportMap(props: AirportMapProps) {
 
   return (
     <View className="flex-1">
-      <iframe ref={frameRef} src={airportMapUrl(props.airport)} style={FRAME_STYLE} title="Airport map" onError={() => setFailed(true)} />
+      <iframe ref={frameRef} src={airportMapUrl(props.airport)} style={FRAME_STYLE} title={t("airportMap")} onError={() => setFailed(true)} />
       {ready ? null : <MapStatus failed={failed} />}
     </View>
   );

@@ -13,6 +13,7 @@ import { SourceLine } from "@/components/SourceLine";
 import { AirportCode, GateBox, Ticket, TicketFieldLabel, TicketHeaderRow } from "@/components/Ticket";
 import { flightAirline, cityName, dayLabel, flightNumber, minutesBetween, shortDuration, timeOf } from "@/format";
 import type { FlightStatus, Ticket as TicketData } from "@/types";
+import { useT } from "@/i18n/useT";
 
 const LONG_DELAY_MIN = 120;
 const ARC_PATH = "M4 44 Q60 -8 116 44";
@@ -51,6 +52,7 @@ interface DelayedViewProps {
 }
 
 export function DelayedView({ ticket, flight, onClose }: DelayedViewProps) {
+  const t = useT();
   const delay = flight.delay_min ?? 0;
   const delayText = shortDuration(delay);
   const duration = minutesBetween(flight.scheduled_dep, flight.scheduled_arr);
@@ -58,7 +60,7 @@ export function DelayedView({ ticket, flight, onClose }: DelayedViewProps) {
 
   const top = (
     <>
-      <TicketHeaderRow left={`${flightNumber(ticket.flight_iata)} · ${airline}`} right={`Terminal ${flight.terminal ?? "—"}`} />
+      <TicketHeaderRow left={`${flightNumber(ticket.flight_iata)} · ${airline}`} right={t("terminalValue", { terminal: flight.terminal ?? "—" })} />
       <View className="mt-2.5 flex-row items-end gap-2.5">
         <AirportCode code={ticket.from} />
         <DelayArc duration={duration} />
@@ -66,14 +68,14 @@ export function DelayedView({ ticket, flight, onClose }: DelayedViewProps) {
       </View>
       <View className="mt-2 flex-row justify-between">
         <View>
-          <Text className="font-inter text-[13px] text-muted">{cityName(ticket.from)} · departs</Text>
+          <Text className="font-inter text-[13px] text-muted">{t("departsCaption", { city: cityName(ticket.from) })}</Text>
           <View className="mt-0.5 flex-row items-baseline gap-2">
             <NewTime time={timeOf(flight.estimated_dep)} />
             <OldTime time={timeOf(flight.scheduled_dep)} />
           </View>
         </View>
         <View className="items-end">
-          <Text className="font-inter text-[13px] text-muted">{cityName(ticket.to)} · arrives</Text>
+          <Text className="font-inter text-[13px] text-muted">{t("arrivesCaption", { city: cityName(ticket.to) })}</Text>
           <View className="mt-0.5 flex-row items-baseline gap-2">
             <OldTime time={timeOf(flight.scheduled_arr)} />
             <NewTime time={timeOf(flight.estimated_arr)} />
@@ -87,15 +89,15 @@ export function DelayedView({ ticket, flight, onClose }: DelayedViewProps) {
     <View className="gap-2.5 px-5 pb-4 pt-3.5">
       <View className="flex-row items-center justify-between">
         <View>
-          <TicketFieldLabel title="Gate" />
+          <TicketFieldLabel title={t("gate")} />
           <GateBox gate={flight.gate ?? "—"} />
         </View>
         <View>
-          <TicketFieldLabel title="Boarding" />
+          <TicketFieldLabel title={t("boarding")} />
           <Text className="mt-1 font-inter-extrabold text-[22px] text-orange-dark">{timeOf(flight.boarding_start)}</Text>
         </View>
         <View className="items-end">
-          <TicketFieldLabel title="Seat" />
+          <TicketFieldLabel title={t("seat")} />
           <Text className="mt-1 font-inter-extrabold text-[22px] text-ink">{ticket.seat ?? "—"}</Text>
         </View>
       </View>
@@ -103,8 +105,8 @@ export function DelayedView({ ticket, flight, onClose }: DelayedViewProps) {
         <View className="flex-row items-start gap-2.5 rounded-[14px] bg-orange-soft px-3 py-2.5">
           <Icon name="coffee" color="orange-ink" size={18} strokeWidth={2.2} />
           <Text className="flex-1 font-inter text-[13px] leading-[18px] text-orange-ink">
-            Over 2 hours late — ask {airline} for a <Text className="font-inter-bold">free meal voucher</Text>. If you land 3h+
-            late, you may get <Text className="font-inter-bold">€400</Text>.
+            {t("longDelayStart", { airline })} <Text className="font-inter-bold">{t("longDelayVoucher")}</Text>
+            {t("longDelayMiddle")} <Text className="font-inter-bold">€400</Text>.
           </Text>
         </View>
       ) : null}
@@ -113,9 +115,9 @@ export function DelayedView({ ticket, flight, onClose }: DelayedViewProps) {
 
   return (
     <View>
-      <DisruptionBanner kind="delayed" title={`Delayed by ${delayText}`} subtitle={`New departure ${timeOf(flight.estimated_dep)} · see your options`} />
+      <DisruptionBanner kind="delayed" title={t("delayedBy", { delay: delayText })} subtitle={t("delayedBannerHint", { time: timeOf(flight.estimated_dep) })} />
       <FadeInUp index={2} className="mt-[14px]">
-        <FlightHeader label={`My flight · ${dayLabel(ticket.date)}`} title={`To ${cityName(ticket.to)}`} status="delayed" onClose={onClose} />
+        <FlightHeader label={t("myFlightLabel", { day: dayLabel(ticket.date) })} title={t("toCity", { city: cityName(ticket.to) })} status="delayed" onClose={onClose} />
       </FadeInUp>
       <FadeInUp index={3} className="mt-4">
         <Ticket top={top} bottom={bottom} />
@@ -124,7 +126,7 @@ export function DelayedView({ ticket, flight, onClose }: DelayedViewProps) {
         <SourceLine source={flight.source} updatedAt={flight.updated_at} suffix="EU261" />
       </FadeInUp>
       <FadeInUp index={5} className="mt-5">
-        <Button variant="ink" title={`Use my extra ${delayText}`} icon="compass" onPress={() => router.navigate("/next")} />
+        <Button variant="ink" title={t("useExtraTime", { delay: delayText })} icon="compass" onPress={() => router.navigate("/next")} />
       </FadeInUp>
     </View>
   );

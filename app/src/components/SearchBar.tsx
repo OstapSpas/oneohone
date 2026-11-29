@@ -2,6 +2,7 @@ import { Pressable, TextInput, View } from "react-native";
 
 import colors from "@/colors";
 import { Icon } from "@/components/Icon";
+import { useT } from "@/i18n/useT";
 
 interface FilterButtonProps {
   open: boolean;
@@ -9,13 +10,14 @@ interface FilterButtonProps {
 }
 
 function FilterButton({ open, onPress }: FilterButtonProps) {
+  const t = useT();
   const layerClass = open ? "bg-blue-dark" : "bg-line";
   const faceClass = open ? "border-blue bg-blue" : "border-line bg-card";
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel="Filters"
+      accessibilityLabel={t("filters")}
       accessibilityState={{ expanded: open }}
       className="h-[51px] w-12"
     >
@@ -42,6 +44,7 @@ interface SearchBarProps {
 }
 
 export function SearchBar({ query, onChangeQuery, filtersOpen, onToggleFilters }: SearchBarProps) {
+  const t = useT();
   return (
     <View className="flex-row gap-2">
       <View className="h-12 flex-1 flex-row items-center gap-2.5 rounded-2xl border border-line bg-card px-3.5">
@@ -49,11 +52,11 @@ export function SearchBar({ query, onChangeQuery, filtersOpen, onToggleFilters }
         <TextInput
           value={query}
           onChangeText={onChangeQuery}
-          placeholder="Food, shops, toilets…"
+          placeholder={t("searchPlaceholder")}
           placeholderTextColor={colors.muted}
           returnKeyType="search"
           autoCorrect={false}
-          accessibilityLabel="Search places"
+          accessibilityLabel={t("searchPlaces")}
           className="h-12 flex-1 font-inter text-[14.5px] text-ink"
         />
       </View>

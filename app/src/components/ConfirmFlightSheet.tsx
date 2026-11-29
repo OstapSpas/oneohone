@@ -13,6 +13,7 @@ import { AirportCode, Ticket as TicketShell, TicketFieldLabel, TicketHeaderRow }
 import { getFlightState } from "@/flightState";
 import { flightAirline, cityName, flightNumber, passengerShortName, shortDate, timeOf } from "@/format";
 import type { FlightStatus, Ticket } from "@/types";
+import { useT } from "@/i18n/useT";
 
 function GlidingPlane() {
   const progress = useRef(new Animated.Value(0)).current;
@@ -86,6 +87,7 @@ interface SheetContentProps {
 }
 
 function SheetContent({ ticket, onConfirm, onClose }: SheetContentProps) {
+  const t = useT();
   const [flight, setFlight] = useState<FlightStatus | null>(null);
   const ticketStyle = useDropIn(450);
   const buttonsStyle = useFadeUp(900);
@@ -122,9 +124,9 @@ function SheetContent({ ticket, onConfirm, onClose }: SheetContentProps) {
 
   const bottom = (
     <View className="flex-row gap-2 px-5 pb-[18px] pt-4">
-      <Detail label="Departs" value={timeOf(departureOf(flight))} />
-      <Detail label="Seat" value={ticket.seat ?? "—"} />
-      <Detail label="Passenger" value={hasPassenger ? passengerShortName(ticket.passenger_name) : "—"} />
+      <Detail label={t("departs")} value={timeOf(departureOf(flight))} />
+      <Detail label={t("seat")} value={ticket.seat ?? "—"} />
+      <Detail label={t("passenger")} value={hasPassenger ? passengerShortName(ticket.passenger_name) : "—"} />
     </View>
   );
 
@@ -135,17 +137,17 @@ function SheetContent({ ticket, onConfirm, onClose }: SheetContentProps) {
           <Icon name="check" color="green-dark" size={14} strokeWidth={3} />
         </Animated.View>
         <Text className="font-mono text-[11px] tracking-[1.4px] text-green-dark">
-          {hasPassenger ? "BOARDING PASS SCANNED" : "FLIGHT FOUND"}
+          {hasPassenger ? t("boardingPassScanned") : t("flightFound")}
         </Text>
       </View>
-      <Text className="mb-5 mt-2.5 font-inter-extrabold text-[30px] leading-[33px] tracking-[-0.7px] text-ink">Is this your flight?</Text>
+      <Text className="mb-5 mt-2.5 font-inter-extrabold text-[30px] leading-[33px] tracking-[-0.7px] text-ink">{t("isThisYourFlight")}</Text>
 
       <Animated.View style={ticketStyle}>
         <TicketShell top={top} bottom={bottom} />
       </Animated.View>
 
       <Animated.View className="mt-6" style={buttonsStyle}>
-        <Button variant="blue" title="Yes, that's my flight" width="full" height={58} fontSize={17} shine onPress={() => onConfirm(flight)} />
+        <Button variant="blue" title={t("yesMyFlight")} width="full" height={58} fontSize={17} shine onPress={() => onConfirm(flight)} />
       </Animated.View>
     </SheetPanel>
   );

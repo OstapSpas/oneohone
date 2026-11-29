@@ -6,6 +6,7 @@ import { MonoLabel } from "@/components/MonoLabel";
 import { AirportCode, TicketHeaderRow } from "@/components/Ticket";
 import { flightAirline, cityName, flightNumber, minutesBetween, shortDuration, timeOf } from "@/format";
 import type { FlightStatus, Ticket } from "@/types";
+import { useT } from "@/i18n/useT";
 
 function RouteWithPlane() {
   return (
@@ -39,12 +40,13 @@ interface FlightTicketTopProps {
 }
 
 export function FlightTicketTop({ ticket, flight }: FlightTicketTopProps) {
+  const t = useT();
   const duration = minutesBetween(flight?.scheduled_dep, flight?.scheduled_arr);
   return (
     <>
       <TicketHeaderRow
         left={`${flightNumber(ticket.flight_iata)} · ${flightAirline(ticket.airline_iata, flight)}`}
-        right={`Terminal ${flight?.terminal ?? "—"}`}
+        right={t("terminalValue", { terminal: flight?.terminal ?? "—" })}
       />
       <View className="mt-3.5 flex-row items-center gap-3.5">
         <AirportCode code={ticket.from} />
@@ -52,13 +54,13 @@ export function FlightTicketTop({ ticket, flight }: FlightTicketTopProps) {
         <AirportCode code={ticket.to} />
       </View>
       <View className="mt-2 flex-row items-end justify-between">
-        <TimeColumn caption={`${cityName(ticket.from)} · departs`} time={timeOf(flight?.estimated_dep ?? flight?.scheduled_dep)} />
+        <TimeColumn caption={t("departsCaption", { city: cityName(ticket.from) })} time={timeOf(flight?.estimated_dep ?? flight?.scheduled_dep)} />
         {duration !== null ? (
           <MonoLabel className="pb-[5px]" sizeClass="text-[11px]">
             {shortDuration(duration)}
           </MonoLabel>
         ) : null}
-        <TimeColumn caption={`${cityName(ticket.to)} · arrives`} time={timeOf(flight?.estimated_arr ?? flight?.scheduled_arr)} alignRight />
+        <TimeColumn caption={t("arrivesCaption", { city: cityName(ticket.to) })} time={timeOf(flight?.estimated_arr ?? flight?.scheduled_arr)} alignRight />
       </View>
     </>
   );
