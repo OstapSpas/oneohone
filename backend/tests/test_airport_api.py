@@ -139,7 +139,7 @@ def test_nodes_and_edges_are_geographic(client) -> None:
     for edge in edges["edges"]:
         assert edge["a"] in ids and edge["b"] in ids, "ребро веде в неіснуючий вузол"
         assert edge["a"] != edge["b"]
-        assert edge["type"] in {"walk", "elevator", "escalator", "stairs"}
+        assert edge["type"] in {"walk", "elevator", "escalator", "stairs", "security", "passport"}
         assert edge["meters"] >= 0
 
 
@@ -292,6 +292,38 @@ def test_accessible_route_avoids_stairs(client) -> None:
     pairs = zip(plain["path"], plain["path"][1:])
     for a, b in zip(acc["path"], acc["path"][1:]):
         assert frozenset((a["node_id"], b["node_id"])) not in stairs
+
+
+def test_zone_crossing_edges_are_controls() -> None:
+    nodes = ag.node_index(IATA)
+    for edge in ag.edges(IATA):
+        zones = {nodes[edge["a"]]["zone"], nodes[edge["b"]]["zone"]}
+        if len(zones) == 1:
+            continue
+        expected = "security" if "landside" in zones else "passport"
+        assert edge["type"] == expected, f"{edge['a']}-{edge['b']} crosses {zones} as {edge['type']}"
+
+
+def test_route_from_landside_to_airside_gate_has_security(client) -> None:
+    route = client.get(f"{BASE}/route", params={"src": "info_10936755264", "dst": "gate_2199892799"}).json()
+    assert "Go through security" in route["steps"]
+
+
+def test_route_from_schengen_to_non_schengen_gate_has_passport(client) -> None:
+    route = client.get(f"{BASE}/route", params={"src": "cafe_7725084344", "dst": "gate_6854292185"}).json()
+    assert "Go through passport control" in route["steps"]
+
+
+def test_route_never_enters_airside_through_a_one_way_exit(client) -> None:
+    one_way = {frozenset((e["a"], e["b"])) for e in ag.edges(IATA) if e.get("exit_only")}
+    nodes = ag.node_index(IATA)
+    route = client.get(f"{BASE}/route", params={"src": "n0181", "dst": "gate_6854292185"}).json()
+    ids = [point["node_id"] for point in route["path"]]
+    for start, end in zip(ids, ids[1:]):
+        if frozenset((start, end)) in one_way:
+            assert nodes[end]["zone"] == "landside"
+    assert "Go through security" in route["steps"]
+    assert "Go through passport control" in route["steps"]
 
 
 def test_route_handles_unknown_point(client) -> None:

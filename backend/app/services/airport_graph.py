@@ -166,6 +166,7 @@ def _build(iata: str) -> nx.Graph:
             ),
             weight=max(weight, 0.1),
             inferred=bool(e.get("inferred", False)),
+            exit_only=bool(e.get("exit_only", False)),
         )
     return g
 
@@ -278,7 +279,13 @@ def _walk_steps(g: nx.Graph, path: list[str], accessible: bool) -> list[str]:
         target = g.nodes[b]
         floor = target.get("floor")
 
-        if etype in STEP_TEXT:
+        leaving_airside = etype == "security" and target.get("zone") == "landside"
+        if etype in CONTROL_TYPES:
+            if not leaving_airside:
+                add(STEP_TEXT[etype])
+            if floor != last_floor:
+                add(f"Go to level {floor}")
+        elif etype in STEP_TEXT:
             text = STEP_TEXT[etype]
             if etype in PARTICULAR_FLOOR_CHANGE and floor != last_floor:
                 text += f" to level {floor}"
@@ -484,8 +491,13 @@ def route(
                     b = "@destination"
     route_graph = view
 
+    def step_weight(start, end, edge):
+        if edge.get("exit_only") and route_graph.nodes[end].get("zone") != "landside":
+            return None
+        return edge["weight"]
+
     try:
-        path = nx.dijkstra_path(route_graph, a, b, weight="weight")
+        path = nx.dijkstra_path(route_graph, a, b, weight=step_weight)
     except (nx.NetworkXNoPath, nx.NodeNotFound):
         return unavailable([]) if origin is not None else None
 

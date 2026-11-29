@@ -4,10 +4,12 @@
   {
    "a": "n0001",
    "b": "n0002",
-   "type": "elevator",
+   "type": "security",
    "meters": 25.0,
    "accessible": true,
-   "floor_change": true
+   "floor_change": true,
+   "exit_only": true,
+   "via": "elevator"
   },
   {
    "a": "n0002",
@@ -36,10 +38,11 @@
   {
    "a": "n0007",
    "b": "n0008",
-   "type": "elevator",
+   "type": "security",
    "meters": 25.0,
    "accessible": true,
-   "floor_change": true
+   "floor_change": true,
+   "via": "elevator"
   },
   {
    "a": "n0009",
@@ -780,10 +783,12 @@
   {
    "a": "n0105",
    "b": "n0106",
-   "type": "stairs",
+   "type": "security",
    "meters": 20.0,
    "accessible": false,
-   "floor_change": true
+   "floor_change": true,
+   "exit_only": true,
+   "via": "stairs"
   },
   {
    "a": "n0106",
@@ -812,10 +817,12 @@
   {
    "a": "n0109",
    "b": "n0110",
-   "type": "stairs",
+   "type": "security",
    "meters": 20.0,
    "accessible": false,
-   "floor_change": true
+   "floor_change": true,
+   "exit_only": true,
+   "via": "stairs"
   },
   {
    "a": "n0110",
@@ -868,10 +875,11 @@
   {
    "a": "n0117",
    "b": "n0118",
-   "type": "walk",
+   "type": "passport",
    "meters": 126.2,
    "accessible": true,
-   "floor_change": false
+   "floor_change": false,
+   "via": "walk"
   },
   {
    "a": "n0118",
@@ -884,10 +892,11 @@
   {
    "a": "n0117",
    "b": "n0120",
-   "type": "walk",
+   "type": "passport",
    "meters": 24.3,
    "accessible": true,
-   "floor_change": false
+   "floor_change": false,
+   "via": "walk"
   },
   {
    "a": "n0120",
@@ -916,10 +925,11 @@
   {
    "a": "n0124",
    "b": "n0125",
-   "type": "walk",
+   "type": "passport",
    "meters": 29.1,
    "accessible": true,
-   "floor_change": false
+   "floor_change": false,
+   "via": "walk"
   },
   {
    "a": "n0122",
@@ -1332,10 +1342,11 @@
   {
    "a": "n0178",
    "b": "n0179",
-   "type": "walk",
+   "type": "security",
    "meters": 10.1,
    "accessible": true,
-   "floor_change": false
+   "floor_change": false,
+   "via": "walk"
   },
   {
    "a": "n0179",
@@ -1348,10 +1359,12 @@
   {
    "a": "n0180",
    "b": "n0181",
-   "type": "walk",
+   "type": "security",
    "meters": 128.0,
    "accessible": true,
-   "floor_change": false
+   "floor_change": false,
+   "exit_only": true,
+   "via": "walk"
   },
   {
    "a": "n0181",
@@ -1380,10 +1393,11 @@
   {
    "a": "n0181",
    "b": "n0118",
-   "type": "stairs",
+   "type": "security",
    "meters": 20.0,
    "accessible": false,
-   "floor_change": true
+   "floor_change": true,
+   "via": "stairs"
   },
   {
    "a": "n0117",
@@ -1508,10 +1522,11 @@
   {
    "a": "n0195",
    "b": "n0196",
-   "type": "walk",
+   "type": "passport",
    "meters": 225.8,
    "accessible": true,
-   "floor_change": false
+   "floor_change": false,
+   "via": "walk"
   },
   {
    "a": "n0195",
@@ -1684,10 +1699,12 @@
   {
    "a": "n0214",
    "b": "n0217",
-   "type": "stairs",
+   "type": "security",
    "meters": 20.0,
    "accessible": false,
-   "floor_change": true
+   "floor_change": true,
+   "exit_only": true,
+   "via": "stairs"
   },
   {
    "a": "n0178",
@@ -2372,10 +2389,12 @@
   {
    "a": "n0299",
    "b": "n0227",
-   "type": "stairs",
+   "type": "security",
    "meters": 20.0,
    "accessible": false,
-   "floor_change": true
+   "floor_change": true,
+   "exit_only": true,
+   "via": "stairs"
   },
   {
    "a": "n0300",
@@ -2388,10 +2407,12 @@
   {
    "a": "n0007",
    "b": "n0303",
-   "type": "stairs",
+   "type": "security",
    "meters": 20.0,
    "accessible": false,
-   "floor_change": true
+   "floor_change": true,
+   "exit_only": true,
+   "via": "stairs"
   },
   {
    "a": "n0100",
@@ -2412,10 +2433,11 @@
   {
    "a": "n0306",
    "b": "n0307",
-   "type": "walk",
+   "type": "passport",
    "meters": 27.1,
    "accessible": true,
-   "floor_change": false
+   "floor_change": false,
+   "via": "walk"
   },
   {
    "a": "n0307",
@@ -2436,10 +2458,11 @@
   {
    "a": "n0311",
    "b": "n0312",
-   "type": "walk",
+   "type": "passport",
    "meters": 20.1,
    "accessible": true,
-   "floor_change": false
+   "floor_change": false,
+   "via": "walk"
   },
   {
    "a": "n0313",
@@ -3027,11 +3050,12 @@
   {
    "a": "n0105",
    "b": "n0194",
-   "type": "walk",
+   "type": "security",
    "meters": 18.2,
    "accessible": true,
    "floor_change": false,
-   "inferred": true
+   "inferred": true,
+   "via": "walk"
   },
   {
    "a": "n0337",
@@ -3045,11 +3069,12 @@
   {
    "a": "n0116",
    "b": "n0180",
-   "type": "walk",
+   "type": "security",
    "meters": 23.0,
    "accessible": true,
    "floor_change": false,
-   "inferred": true
+   "inferred": true,
+   "via": "walk"
   },
   {
    "a": "n0349",
@@ -3090,11 +3115,12 @@
   {
    "a": "n0314",
    "b": "n0197",
-   "type": "walk",
+   "type": "passport",
    "meters": 47.0,
    "accessible": true,
    "floor_change": false,
-   "inferred": true
+   "inferred": true,
+   "via": "walk"
   },
   {
    "a": "n0315",
@@ -3162,11 +3188,12 @@
   {
    "a": "n0232",
    "b": "n0222",
-   "type": "elevator",
+   "type": "security",
    "meters": 0.0,
    "accessible": true,
    "floor_change": true,
-   "inferred": true
+   "inferred": true,
+   "via": "elevator"
   },
   {
    "a": "n0300",
@@ -3252,11 +3279,12 @@
   {
    "a": "n0106",
    "b": "n0352",
-   "type": "walk",
+   "type": "passport",
    "meters": 20.9,
    "accessible": true,
    "floor_change": false,
-   "inferred": true
+   "inferred": true,
+   "via": "walk"
   },
   {
    "a": "n0337",
