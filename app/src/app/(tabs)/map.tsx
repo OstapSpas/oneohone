@@ -147,7 +147,7 @@ function WhereAmIButton({ onPress }: WhereAmIButtonProps) {
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      className="absolute bottom-3 left-3 h-11 flex-row items-center gap-2 rounded-full border border-line bg-card px-4 active:bg-field"
+      className="absolute bottom-12 right-3 h-11 flex-row items-center gap-2 rounded-full border border-line bg-card px-4 active:bg-field"
     >
       <Icon name="camera" color="blue" size={18} />
       <Text className="font-inter-bold text-[14px] text-ink">Where am I?</Text>
