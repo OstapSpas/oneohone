@@ -14,7 +14,7 @@ import { SourceLine } from "@/components/SourceLine";
 import { AirportCode, GateBox, Ticket, TicketFieldLabel, TicketHeaderRow } from "@/components/Ticket";
 import { getRights } from "@/api";
 import { getDelayRights, isOtherDay, type DelayRights } from "@/delayRights";
-import { flightAirline, cityName, dayLabel, flightNumber, minutesBetween, shortDuration, timeOf } from "@/format";
+import { addMinutes, flightAirline, cityName, dayLabel, flightNumber, minutesBetween, shortDuration, timeOf } from "@/format";
 import type { FlightStatus, RightsResponse, Ticket as TicketData } from "@/types";
 import { useLang, useT } from "@/i18n/useT";
 
@@ -39,19 +39,34 @@ function DelayArc({ duration }: { duration: number | null }) {
   );
 }
 
-function NewTime({ time }: { time: string }) {
-  return <Text className="font-inter-extrabold text-[22px] text-orange-dark">{time}</Text>;
+interface MovedTimeProps {
+  oldTime: string | null | undefined;
+  newTime: string | null | undefined;
+  alignRight?: boolean;
 }
 
-function NewDay({ day }: { day: string }) {
-  if (!day) {
+function MovedTime({ oldTime, newTime, alignRight = false }: MovedTimeProps) {
+  const lang = useLang();
+  const dateChanged = isOtherDay(newTime, oldTime);
+  let oldText = timeOf(oldTime);
+  if (dateChanged && oldTime) {
+    oldText = `${oldText} · ${dayLabel(oldTime, lang)}`;
+  }
+  return (
+    <View className={alignRight ? "items-end" : "items-start"}>
+      <Text className="font-inter-semibold text-[12px] text-faded line-through">{oldText}</Text>
+      <Text className="font-inter-extrabold text-[22px] text-orange-dark">{timeOf(newTime)}</Text>
+      {dateChanged && newTime ? <Text className="font-inter-bold text-[12px] text-orange-dark">{dayLabel(newTime, lang)}</Text> : null}
+    </View>
+  );
+}
+
+function scheduledBoarding(flight: FlightStatus): string | null {
+  const boardingBeforeDeparture = minutesBetween(flight.boarding_start, flight.estimated_dep);
+  if (boardingBeforeDeparture === null) {
     return null;
   }
-  return <Text className="font-inter-bold text-[12px] text-orange-dark">{day}</Text>;
-}
-
-function OldTime({ time }: { time: string }) {
-  return <Text className="font-inter-semibold text-[14px] text-faded line-through">{time}</Text>;
+  return addMinutes(flight.scheduled_dep, -boardingBeforeDeparture);
 }
 
 function flightDuration(flight: FlightStatus): number | null {
@@ -125,18 +140,11 @@ export function DelayedView({ ticket, flight, onClose }: DelayedViewProps) {
   const duration = flightDuration(flight);
   const airline = flightAirline(ticket, flight);
 
-  function dayIfMoved(isoDate: string | null | undefined, referenceIsoDate: string | null | undefined): string {
-    if (!isoDate || !isOtherDay(isoDate, referenceIsoDate)) {
-      return "";
-    }
-    return dayLabel(isoDate, lang);
-  }
-
-  const departureDay = dayIfMoved(flight.estimated_dep, flight.scheduled_dep);
-  const arrivalDay = dayIfMoved(flight.estimated_arr, flight.scheduled_arr);
-  const boardingDay = dayIfMoved(flight.boarding_start, flight.scheduled_dep);
   const departureTime = timeOf(flight.estimated_dep);
-  const bannerTime = departureDay ? `${departureDay} ${departureTime}` : departureTime;
+  let bannerTime = departureTime;
+  if (flight.estimated_dep && isOtherDay(flight.estimated_dep, flight.scheduled_dep)) {
+    bannerTime = `${dayLabel(flight.estimated_dep, lang)} ${departureTime}`;
+  }
 
   function onMainPress() {
     if (rights.shortDelay) {
@@ -157,19 +165,15 @@ export function DelayedView({ ticket, flight, onClose }: DelayedViewProps) {
       <View className="mt-2 flex-row justify-between">
         <View>
           <Text className="font-inter text-[13px] text-muted">{t("departsCaption", { city: cityName(ticket.from) })}</Text>
-          <View className="mt-0.5 flex-row items-baseline gap-2">
-            <NewTime time={departureTime} />
-            <OldTime time={timeOf(flight.scheduled_dep)} />
+          <View className="mt-0.5">
+            <MovedTime oldTime={flight.scheduled_dep} newTime={flight.estimated_dep} />
           </View>
-          <NewDay day={departureDay} />
         </View>
         <View className="items-end">
           <Text className="font-inter text-[13px] text-muted">{t("arrivesCaption", { city: cityName(ticket.to) })}</Text>
-          <View className="mt-0.5 flex-row items-baseline gap-2">
-            <OldTime time={timeOf(flight.scheduled_arr)} />
-            <NewTime time={timeOf(flight.estimated_arr)} />
+          <View className="mt-0.5">
+            <MovedTime oldTime={flight.scheduled_arr} newTime={flight.estimated_arr} alignRight />
           </View>
-          <NewDay day={arrivalDay} />
         </View>
       </View>
     </>
@@ -177,15 +181,16 @@ export function DelayedView({ ticket, flight, onClose }: DelayedViewProps) {
 
   const bottom = (
     <View className="gap-2.5 px-5 pb-4 pt-3.5">
-      <View className="flex-row items-center justify-between">
+      <View className="flex-row items-start justify-between">
         <View>
           <TicketFieldLabel title={t("gate")} />
           <GateBox gate={flight.gate ?? "—"} />
         </View>
         <View>
           <TicketFieldLabel title={t("boarding")} />
-          <Text className="mt-1 font-inter-extrabold text-[22px] text-orange-dark">{timeOf(flight.boarding_start)}</Text>
-          <NewDay day={boardingDay} />
+          <View className="mt-1">
+            <MovedTime oldTime={scheduledBoarding(flight)} newTime={flight.boarding_start} />
+          </View>
         </View>
         <View className="items-end">
           <TicketFieldLabel title={t("seat")} />
