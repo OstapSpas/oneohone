@@ -45,7 +45,7 @@ const CARE_ITEMS: CareItem[] = [
 ];
 
 function checklistSteps(ticket: Ticket, flight: FlightStatus | null, t: TFunction): ChecklistStep[] {
-  const airline = flightAirline(ticket.airline_iata, flight);
+  const airline = flightAirline(ticket, flight);
   if (getFlightState(flight, null) === "cancelled") {
     return [
       { id: "desk", title: t("stepDesk", { airline }), hint: t("stepDeskHint", { terminal: flight?.terminal ?? "" }).trim() },
@@ -68,7 +68,7 @@ function statusLabel(flight: FlightStatus | null, t: TFunction): string {
 }
 
 function introText(ticket: Ticket, flight: FlightStatus | null, t: TFunction): string {
-  const airline = flightAirline(ticket.airline_iata, flight);
+  const airline = flightAirline(ticket, flight);
   const departure = timeOf(flight?.scheduled_dep);
   const destination = cityName(ticket.to);
   if (getFlightState(flight, null) === "cancelled") {
@@ -312,7 +312,7 @@ export default function DisruptionScreen() {
   const steps = checklistSteps(ticket, flight, t);
   const doneCount = steps.filter((step) => done[step.id]).length;
   const cancelled = getFlightState(flight, null) === "cancelled";
-  const airline = flightAirline(ticket.airline_iata, flight);
+  const airline = flightAirline(ticket, flight);
   const deskText = t("routeToDesk", { airline });
   const compensation = rights?.compensation_eur ?? null;
 

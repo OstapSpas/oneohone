@@ -72,7 +72,7 @@ export function MissedView({ ticket, flight, onClose }: MissedViewProps) {
   const lang = useLang();
   const reset = useStore((state) => state.reset);
 
-  const airline = flightAirline(ticket.airline_iata, flight);
+  const airline = flightAirline(ticket, flight);
   const departedTime = timeOf(flight.actual_dep ?? flight.estimated_dep ?? flight.scheduled_dep);
   const landsTime = timeOf(flight.estimated_arr ?? flight.scheduled_arr);
 

@@ -12,7 +12,7 @@ import { Button } from "@/components/Button";
 import { FadeInUp } from "@/components/FadeInUp";
 import { Icon } from "@/components/Icon";
 import { MonoLabel } from "@/components/MonoLabel";
-import { flightAirline, flightNumber, hidePnr, shortDate } from "@/format";
+import { addAirlineToGreeting, flightAirline, flightNumber, hidePnr, shortDate } from "@/format";
 import { useStore } from "@/store";
 import { useT } from "@/i18n/useT";
 
@@ -101,7 +101,8 @@ export default function ComplaintScreen() {
     writeComplaint({ ticket, flight, lang })
       .then((letter) => {
         setSubject(hidePnr(letter.subject, ticket.pnr));
-        setBody(hidePnr(letter.body, ticket.pnr));
+        const airlineName = flightAirline(ticket, flight);
+        setBody(addAirlineToGreeting(hidePnr(letter.body, ticket.pnr), airlineName));
       })
       .catch(() => Alert.alert(t("letterError"), t("letterErrorHint")))
       .finally(() => setLoading(false));
@@ -157,7 +158,7 @@ export default function ComplaintScreen() {
     return null;
   }
 
-  const airline = flightAirline(ticket.airline_iata, flight);
+  const airline = flightAirline(ticket, flight);
   const amountText = compensation ? `€${compensation}` : t("compensation");
   const receiptsText = receiptCount === 0 ? t("receiptsPhoto") : t("receiptsAdded", { count: receiptCount });
 

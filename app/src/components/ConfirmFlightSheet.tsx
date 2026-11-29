@@ -105,7 +105,7 @@ function SheetContent({ ticket, onConfirm, onClose }: SheetContentProps) {
 
   const top = (
     <>
-      <TicketHeaderRow left={`${flightNumber(ticket.flight_iata)} · ${flightAirline(ticket.airline_iata, flight)}`} right={shortDate(ticket.date, lang)} />
+      <TicketHeaderRow left={`${flightNumber(ticket.flight_iata)} · ${flightAirline(ticket, flight)}`} right={shortDate(ticket.date, lang)} />
       <View className="mt-4 flex-row items-center gap-3.5">
         <AirportCode code={ticket.from} size={44} />
         <GlidingPlane />

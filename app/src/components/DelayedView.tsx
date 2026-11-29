@@ -57,7 +57,7 @@ export function DelayedView({ ticket, flight, onClose }: DelayedViewProps) {
   const delay = flight.delay_min ?? 0;
   const delayText = shortDuration(delay);
   const duration = minutesBetween(flight.scheduled_dep, flight.scheduled_arr);
-  const airline = flightAirline(ticket.airline_iata, flight);
+  const airline = flightAirline(ticket, flight);
 
   const top = (
     <>

@@ -45,7 +45,7 @@ export function FlightTicketTop({ ticket, flight }: FlightTicketTopProps) {
   return (
     <>
       <TicketHeaderRow
-        left={`${flightNumber(ticket.flight_iata)} · ${flightAirline(ticket.airline_iata, flight)}`}
+        left={`${flightNumber(ticket.flight_iata)} · ${flightAirline(ticket, flight)}`}
         right={t("terminalValue", { terminal: flight?.terminal ?? "—" })}
       />
       <View className="mt-3.5 flex-row items-center gap-3.5">

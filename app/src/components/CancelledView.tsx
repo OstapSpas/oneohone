@@ -47,7 +47,7 @@ interface CancelledViewProps {
 export function CancelledView({ ticket, flight, onClose }: CancelledViewProps) {
   const t = useT();
   const lang = useLang();
-  const airline = flightAirline(ticket.airline_iata, flight);
+  const airline = flightAirline(ticket, flight);
 
   const top = (
     <>

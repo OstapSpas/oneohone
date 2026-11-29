@@ -209,7 +209,7 @@ function disruptionSentence(flight: FlightStatus): string {
 
 function getMockComplaint(request: ComplaintRequest): ComplaintResponse {
   const { ticket, flight } = request;
-  const airline = flightAirline(ticket.airline_iata, flight);
+  const airline = flightAirline(ticket, flight);
   const number = flightNumber(ticket.flight_iata);
   const date = longDate(ticket.date, "en");
   const amount = compensationForDistance(flight.distance_km) ?? 400;

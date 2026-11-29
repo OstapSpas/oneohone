@@ -3,10 +3,35 @@ import type { TFunction } from "@/i18n/useT";
 
 const AIRLINE_NAMES: Record<string, string> = {
   W6: "Wizz Air",
+  W4: "Wizz Air Malta",
+  W9: "Wizz Air UK",
+  WR: "Wizz Air",
   FR: "Ryanair",
+  RK: "Ryanair UK",
   LH: "Lufthansa",
   LO: "LOT",
+  OS: "Austrian",
+  LX: "Swiss",
+  SN: "Brussels Airlines",
+  EW: "Eurowings",
+  U2: "easyJet",
+  EC: "easyJet Europe",
   KL: "KLM",
+  AF: "Air France",
+  BA: "British Airways",
+  IB: "Iberia",
+  VY: "Vueling",
+  TK: "Turkish Airlines",
+  PC: "Pegasus",
+  AZ: "ITA Airways",
+  TP: "TAP Air Portugal",
+  SK: "SAS",
+  AY: "Finnair",
+  A3: "Aegean",
+  QR: "Qatar Airways",
+  EK: "Emirates",
+  LY: "El Al",
+  PS: "Ukraine International",
 };
 
 const CITY_NAMES: Record<string, string> = {
@@ -20,14 +45,26 @@ const CITY_NAMES: Record<string, string> = {
 };
 
 export function airlineName(airlineIata: string): string {
-  return AIRLINE_NAMES[airlineIata] ?? airlineIata;
+  const code = airlineIata.trim().toUpperCase();
+  return AIRLINE_NAMES[code] ?? code;
 }
 
-export function flightAirline(airlineIata: string, flight: { airline_name?: string | null } | null | undefined): string {
-  if (flight && flight.airline_name) {
-    return flight.airline_name;
+interface AirlineTicket {
+  airline_iata: string;
+  flight_iata: string;
+}
+
+export function flightAirline(ticket: AirlineTicket, flight: { airline_name?: string | null } | null | undefined): string {
+  const code = (ticket.airline_iata || ticket.flight_iata.slice(0, 2)).trim().toUpperCase();
+  const backendName = flight && flight.airline_name ? flight.airline_name.trim() : "";
+  if (backendName && backendName.toUpperCase() !== code) {
+    return backendName;
   }
-  return airlineName(airlineIata);
+  return airlineName(code);
+}
+
+export function addAirlineToGreeting(body: string, airline: string): string {
+  return body.replace("Dear Customer Relations,", `Dear ${airline} Customer Relations,`);
 }
 
 export function cityName(airportIata: string): string {
