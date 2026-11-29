@@ -63,7 +63,9 @@ function visibleCareItems(delayRights: DelayRights | null): CareItem[] {
 
 function checklistSteps(ticket: Ticket, flight: FlightStatus | null, delayRights: DelayRights | null, t: TFunction): ChecklistStep[] {
   const airline = flightAirline(ticket, flight);
-  const deskStep = { id: "desk", title: t("stepDesk", { airline }), hint: t("stepDeskHint", { terminal: flight?.terminal ?? "" }).trim() };
+  const terminal = flight?.terminal ?? "";
+  const deskHint = terminal ? t("stepDeskHint", { terminal }) : t("stepDeskHintNoTerminal");
+  const deskStep = { id: "desk", title: t("stepDesk", { airline }), hint: deskHint };
   if (!delayRights) {
     return [
       deskStep,
