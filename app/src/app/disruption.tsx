@@ -226,6 +226,14 @@ function RightsCard({ rights, loading, flight, delayRights, compensation }: Righ
               <Text className="font-mono text-[10px] tracking-[1px] text-muted">· ART. 8</Text>
             </Text>
           ) : null}
+          {cancelled ? (
+            <View className="mt-1.5 flex-row gap-1.5">
+              <View className="mt-[2px]">
+                <Icon name="info" color="blue" size={13} strokeWidth={2.2} />
+              </View>
+              <Text className="flex-1 font-inter text-[12.5px] leading-[17px] text-muted">{t("choiceCareNote")}</Text>
+            </View>
+          ) : null}
 
           <View className="mt-3 flex-row gap-2 rounded-[14px] bg-orange-soft px-3 py-2.5">
             <Icon name="info" color="orange-ink" size={16} strokeWidth={2.2} />

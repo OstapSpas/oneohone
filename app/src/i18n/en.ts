@@ -302,6 +302,7 @@ export const en = {
   yourChoice: "Your choice:",
   newFlight: "new flight",
   fullRefund: "full refund",
+  choiceCareNote: "Free meals and hotel apply while you wait for a new flight. If you take a refund, they stop.",
   weatherWarning: "If the cause was bad weather or a strike, there may be no €{amount} — but the free help above still applies.",
   confidenceCauseUnknown: "Medium · cause not known yet",
   becauseWheelchair: "Because you use a wheelchair",

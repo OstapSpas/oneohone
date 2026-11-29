@@ -305,6 +305,7 @@ export const hu: Dictionary = {
   yourChoice: "Az Ön döntése:",
   newFlight: "új járat",
   fullRefund: "teljes visszatérítés",
+  choiceCareNote: "Az ingyenes étkezés és szállás addig jár, amíg új járatra vár. Ha a visszatérítést választja, ezek megszűnnek.",
   weatherWarning: "Ha rossz idő vagy sztrájk volt az ok, lehet, hogy nem jár €{amount} — de a fenti ingyenes segítség akkor is megilleti.",
   confidenceCauseUnknown: "Közepes · az ok még nem ismert",
   becauseWheelchair: "Mert kerekesszéket használ",

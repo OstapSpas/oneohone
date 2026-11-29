@@ -305,6 +305,7 @@ export const de: Dictionary = {
   yourChoice: "Ihre Wahl:",
   newFlight: "neuer Flug",
   fullRefund: "volle Erstattung",
+  choiceCareNote: "Kostenlose Mahlzeiten und Hotel gelten, solange Sie auf einen neuen Flug warten. Wenn Sie die Erstattung wählen, enden sie.",
   weatherWarning: "War schlechtes Wetter oder ein Streik die Ursache, gibt es evtl. keine €{amount} — die kostenlose Hilfe oben gilt trotzdem.",
   confidenceCauseUnknown: "Mittel · Ursache noch unbekannt",
   becauseWheelchair: "Weil Sie einen Rollstuhl nutzen",
