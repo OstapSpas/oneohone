@@ -2,12 +2,13 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 
-import { getPlaces, getRoute } from "@/api";
+import { getRoute } from "@/api";
 import { Button } from "@/components/Button";
 import { FadeInUp } from "@/components/FadeInUp";
 import { FlightHeader } from "@/components/FlightHeader";
 import { FlightTicketTop } from "@/components/FlightTicketTop";
 import { MonoLabel } from "@/components/MonoLabel";
+import { locationText, useCurrentLocation } from "@/currentLocation";
 import { SourceLine } from "@/components/SourceLine";
 import { GateBox, Ticket, TicketFieldLabel } from "@/components/Ticket";
 import { WayToPlane } from "@/components/WayToPlane";
@@ -19,7 +20,6 @@ import type { FlightStatus, Ticket as TicketData } from "@/types";
 import { useNow } from "@/useNow";
 
 const DEFAULT_START_NODE = "skycourt";
-const DEFAULT_START_NAME = "SkyCourt";
 
 const BARCODE_PATTERN = [2, 2, 3, 2, 1, 3];
 const BARCODE_REPEATS = 40;
@@ -38,25 +38,6 @@ function Barcode() {
       ))}
     </View>
   );
-}
-
-function useLocationName(node: string): string {
-  const [name, setName] = useState(DEFAULT_START_NAME);
-
-  useEffect(() => {
-    if (node === DEFAULT_START_NODE) {
-      setName(DEFAULT_START_NAME);
-      return;
-    }
-    getPlaces()
-      .then((places) => {
-        const placeAtNode = places.find((place) => place.node_id === node);
-        setName(placeAtNode ? placeAtNode.name : DEFAULT_START_NAME);
-      })
-      .catch(() => setName(DEFAULT_START_NAME));
-  }, [node]);
-
-  return name;
 }
 
 function useMinutesToGate(gate: string | null, startNode: string, accessible: boolean): number | null {
@@ -78,7 +59,7 @@ function useMinutesToGate(gate: string | null, startNode: string, accessible: bo
 interface MainActionProps {
   phase: BoardingPhase;
   airport: string;
-  locationName: string;
+  locationName: string | null;
   gate: string | null;
   minutesToBoarding: number | null;
   minutesToGate: number | null;
@@ -125,7 +106,7 @@ function MainAction({ phase, airport, locationName, gate, minutesToBoarding, min
         <View className="flex-row items-center gap-[7px] self-center">
           <View className="h-[7px] w-[7px] rounded-full bg-green" />
           <MonoLabel sizeClass="text-[10.5px] tracking-[1.2px]" colorClass="text-green-dark">
-            {`You're at ${airport} · ${locationName}`}
+            {locationName ? `You're at ${airport} · ${locationName}` : `You're at ${airport}`}
           </MonoLabel>
         </View>
         <View className="mt-2.5">
@@ -160,7 +141,7 @@ export function OnTimeView({ ticket, flight, onClose }: OnTimeViewProps) {
 
   const gate = flight?.gate ?? null;
   const startNode = locationNode ?? DEFAULT_START_NODE;
-  const locationName = useLocationName(startNode);
+  const location = useCurrentLocation();
   const minutesToGate = useMinutesToGate(gate, startNode, needs.includes("wheelchair"));
   const minutesToBoarding = minutesUntil(flight?.boarding_start, now);
   const phase = getBoardingPhase(atAirport, minutesToBoarding, boarded);
@@ -227,7 +208,7 @@ export function OnTimeView({ ticket, flight, onClose }: OnTimeViewProps) {
       <MainAction
         phase={phase}
         airport={detectedAirport?.iata ?? ticket.from}
-        locationName={locationName}
+        locationName={location.zone || location.floor !== null ? locationText(location) : null}
         gate={gate}
         minutesToBoarding={minutesToBoarding}
         minutesToGate={minutesToGate}

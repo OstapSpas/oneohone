@@ -65,6 +65,7 @@ export default function OnboardingScreen() {
   const locationAsked = useStore((state) => state.locationAsked);
   const setLocationAsked = useStore((state) => state.setLocationAsked);
   const detectAirport = useStore((state) => state.detectAirport);
+  const airport = useStore((state) => state.airport);
 
   const [flightInput, setFlightInput] = useState("");
   const [inputFocused, setInputFocused] = useState(false);
@@ -147,7 +148,7 @@ export default function OnboardingScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <FadeInUp index={0} className="flex-row items-center justify-between">
-          <MonoLabel>BUD · Terminal 2</MonoLabel>
+          {airport ? <MonoLabel>{`${airport.iata} · ${airport.city}`}</MonoLabel> : <View />}
           <LanguagePill showArrow />
         </FadeInUp>
 
@@ -159,7 +160,7 @@ export default function OnboardingScreen() {
             <FadeInUp index={2} className="items-center">
               <Text className="font-inter-extrabold text-[34px] leading-[38px] tracking-[-0.8px] text-ink">Air Buddy</Text>
               <Text className="mt-2 text-center font-inter text-[17px] leading-6 text-text2">
-                Your friendly guide through{"\n"}Budapest Airport
+                Your friendly guide through{"\n"}any airport
               </Text>
             </FadeInUp>
           </View>
