@@ -13,6 +13,7 @@ import { OnTimeView } from "@/components/OnTimeView";
 import { Overlay } from "@/components/Overlay";
 import { RemoveFlightPopup } from "@/components/RemoveFlightPopup";
 import { ServerError } from "@/components/ServerError";
+import { ViewErrorBoundary } from "@/components/ViewErrorBoundary";
 import { cityName, flightNumber } from "@/format";
 import { getFlightState, type FlightState, type TripPhase } from "@/flightState";
 import { useStore } from "@/store";
@@ -28,9 +29,10 @@ interface FlightContentProps {
   boarded: boolean | null;
   phase: TripPhase;
   onClose: () => void;
+  onRetry: () => void;
 }
 
-function FlightContent({ ticket, flight, boarded, phase, onClose }: FlightContentProps) {
+function FlightView({ ticket, flight, boarded, phase, onClose }: Omit<FlightContentProps, "onRetry">) {
   if (phase === "arrived") {
     return <ArrivedView ticket={ticket} flight={flight} onClose={onClose} />;
   }
@@ -45,6 +47,15 @@ function FlightContent({ ticket, flight, boarded, phase, onClose }: FlightConten
     return <DelayedView ticket={ticket} flight={flight} onClose={onClose} />;
   }
   return <OnTimeView ticket={ticket} flight={flight} onClose={onClose} />;
+}
+
+function FlightContent({ ticket, flight, boarded, phase, onClose, onRetry }: FlightContentProps) {
+  const viewKey = `${phase}|${String(boarded)}|${flight ? flight.status : ""}|${flight ? flight.updated_at : ""}`;
+  return (
+    <ViewErrorBoundary resetKey={viewKey} onRetry={onRetry}>
+      <FlightView ticket={ticket} flight={flight} boarded={boarded} phase={phase} onClose={onClose} />
+    </ViewErrorBoundary>
+  );
 }
 
 function TicketFlight() {
@@ -92,7 +103,7 @@ function TicketFlight() {
             <ServerError onRetry={refreshFlight} />
           </View>
         ) : null}
-        <FlightContent ticket={ticket} flight={flight} boarded={boarded} phase={phase} onClose={() => setOverlay("remove")} />
+        <FlightContent ticket={ticket} flight={flight} boarded={boarded} phase={phase} onClose={() => setOverlay("remove")} onRetry={refreshFlight} />
       </ScrollView>
 
       <Overlay visible={overlay !== "none"} onClose={() => setOverlay("none")}>

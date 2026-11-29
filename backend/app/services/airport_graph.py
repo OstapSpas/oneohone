@@ -34,6 +34,7 @@ from typing import Any
 import networkx as nx
 
 from app.config import AIRPORTS_DIR
+from app.services import route_text
 from app.services.geo import haversine_m
 from app.services.walkable_geometry import Point, Polygon, can_connect, crosses_obstacle, project
 
@@ -166,6 +167,7 @@ def _build(iata: str) -> nx.Graph:
             ),
             weight=max(weight, 0.1),
             inferred=bool(e.get("inferred", False)),
+            exit_only=bool(e.get("exit_only", False)),
         )
     return g
 
@@ -183,6 +185,7 @@ def reload(iata: str | None = None) -> None:
         config.cache_clear()
         exit_points.cache_clear()
         _floor_passages.cache_clear()
+        english_names.cache_clear()
         _coordinate_graph.cache_clear()
     else:
         _build.cache_clear()
@@ -191,6 +194,7 @@ def reload(iata: str | None = None) -> None:
         config.cache_clear()
         exit_points.cache_clear()
         _floor_passages.cache_clear()
+        english_names.cache_clear()
         _coordinate_graph.cache_clear()
 
 
@@ -247,16 +251,21 @@ def nearest_node(
 # --------------------------------------------------------------------------- #
 #  маршрут
 # --------------------------------------------------------------------------- #
-STEP_TEXT = {
-    "security": "Go through security",
-    "passport": "Go through passport control",
-    "elevator": "Take the lift",
-    "escalator": "Take the escalator",
-    "stairs": "Take the stairs",
-}
+MOVE_TYPES = {"elevator", "escalator", "stairs"}
 
 
-def _walk_steps(g: nx.Graph, path: list[str], accessible: bool) -> list[str]:
+@lru_cache(maxsize=8)
+def english_names(iata: str) -> dict[str, str]:
+    names = {}
+    for cache in ("osm_cache_graph.json", "osm_cache_indoor.json"):
+        for element in (_read(iata, cache) or {}).get("elements", []):
+            tags = element.get("tags", {})
+            if tags.get("name") and tags.get("name:en"):
+                names[tags["name"]] = tags["name:en"]
+    return names
+
+
+def _walk_steps(iata: str, g: nx.Graph, path: list[str], lang: str = route_text.DEFAULT_LANG) -> list[str]:
     """Людські кроки: переходи поверхів, контролі й ключові повороти.
 
     Важливо не спамити: назва зали (`T2 1-indulási szint`) трапляється на
@@ -265,6 +274,20 @@ def _walk_steps(g: nx.Graph, path: list[str], accessible: bool) -> list[str]:
     steps: list[str] = []
     seen: set[str] = set()
     last_floor = g.nodes[path[0]].get("floor")
+    start_zone, end_zone = g.nodes[path[0]].get("zone"), g.nodes[path[-1]].get("zone")
+
+    def control_needed(control: str) -> bool:
+        """A control step only when the two ends of the trip need it: passport control between
+        non-Schengen and anything else, security between landside and airside. Intermediate
+        nodes can carry a wrong OSM zone (BUD: nodes right after security marked non-Schengen),
+        which must not turn into "go through passport control" on the way to a Schengen gate."""
+        if not start_zone or not end_zone:
+            return True
+        if control == "passport":
+            return (start_zone == "airside_non_schengen") != (end_zone == "airside_non_schengen")
+        if control == "security":
+            return (start_zone == "landside") != (end_zone == "landside")
+        return True
 
     def add(text: str) -> None:
         if text not in seen:
@@ -278,21 +301,28 @@ def _walk_steps(g: nx.Graph, path: list[str], accessible: bool) -> list[str]:
         target = g.nodes[b]
         floor = target.get("floor")
 
-        if etype in STEP_TEXT:
-            text = STEP_TEXT[etype]
-            if etype in PARTICULAR_FLOOR_CHANGE and floor != last_floor:
-                text += f" to level {floor}"
-            add(text)
+        leaving_airside = etype == "security" and target.get("zone") == "landside"
+        if etype in CONTROL_TYPES:
+            if not leaving_airside and control_needed(etype):
+                add(route_text.step(lang, etype))
+            if floor != last_floor:
+                add(route_text.step(lang, "go_to_level", floor=floor))
+        elif etype in MOVE_TYPES:
+            if floor != last_floor:
+                add(route_text.step(lang, f"{etype}_to", floor=floor))
+            else:
+                add(route_text.step(lang, etype))
         elif floor != last_floor:
-            add(f"Go to level {floor}")
+            add(route_text.step(lang, "go_to_level", floor=floor))
 
         # проміжний коридор — згадуємо орієнтир, але лише раз на назву
         if etype == "walk" and target.get("label") and i % 4 == 0:
-            add(f'Walk towards {target["label"]}')
+            name = route_text.label(target["label"], english_names(iata), lang)
+            add(route_text.step(lang, "walk_towards", label=name))
 
         last_floor = floor
 
-    steps.append("You have arrived")
+    steps.append(route_text.step(lang, "arrived"))
     return steps
 
 
@@ -303,6 +333,18 @@ ESTIMATED_LINK_PENALTY_M = 100
 
 def _lon_lat(point: dict[str, Any]) -> Point:
     return point["lon"], point["lat"]
+
+
+def _same_zone(node: dict[str, Any], point: dict[str, Any]) -> bool:
+    return not point.get("zone") or node.get("zone") == point["zone"]
+
+
+def _same_spot(first: dict[str, Any], second: dict[str, Any]) -> bool:
+    return first["floor"] == second.get("floor") and _lon_lat(first) == _lon_lat(second)
+
+
+def place_point(place: dict[str, Any]) -> dict[str, Any]:
+    return {"lat": place["lat"], "lon": place["lon"], "floor": place["floor"], "zone": place.get("zone")}
 
 
 @lru_cache(maxsize=32)
@@ -363,6 +405,8 @@ def _walkway_attachment(iata: str, g: nx.Graph, point: dict[str, Any]):
     for a, b, edge in g.edges(data=True):
         if edge["inferred"] or edge["type"] != "walk" or {g.nodes[a]["floor"], g.nodes[b]["floor"]} != {floor}:
             continue
+        if not _same_zone(g.nodes[a], point) or not _same_zone(g.nodes[b], point):
+            continue
         fraction, projection = project(location, _lon_lat(g.nodes[a]), _lon_lat(g.nodes[b]))
         distance = haversine_m(location[1], location[0], projection[1], projection[0])
         if distance <= MAX_ACCESS_LINK_M:
@@ -379,7 +423,11 @@ def _estimated_attachment(iata: str, g: nx.Graph, point: dict[str, Any], anchor:
     floor = point["floor"]
     distance = lambda nid: haversine_m(point["lat"], point["lon"], g.nodes[nid]["lat"], g.nodes[nid]["lon"])
     component = nx.node_connected_component(g, anchor)
-    candidates = sorted((distance(nid), nid) for nid in component if g.nodes[nid]["floor"] == floor)
+    candidates = sorted(
+        (distance(nid), nid)
+        for nid in component
+        if g.nodes[nid]["floor"] == floor and _same_zone(g.nodes[nid], point)
+    )
     _, obstacles, walls = _floor_passages(iata, floor)
     for meters, node in candidates:
         if meters > MAX_ACCESS_LINK_M:
@@ -410,7 +458,7 @@ def _with_endpoints(iata: str, g: nx.Graph, endpoints: dict[str, tuple[dict[str,
             link = a if fraction == 0 else b
         else:
             link = f"{endpoint}:walkway"
-            result.add_node(link, lon=lon, lat=lat, floor=location["floor"])
+            result.add_node(link, lon=lon, lat=lat, floor=location["floor"], zone=location.get("zone"))
             splits.setdefault((a, b), []).append((fraction, link))
         result.add_edge(endpoint, link, type="walk", meters=distance, weight=distance, accessible=True, inferred=False)
 
@@ -433,6 +481,7 @@ def route(
     accessible: bool = False,
     *,
     origin: dict[str, Any] | None = None,
+    lang: str = route_text.DEFAULT_LANG,
 ) -> dict[str, Any] | None:
     """Маршрут між точками. None — немає шляху або невідома точка."""
     a = resolve(iata, src)
@@ -461,31 +510,32 @@ def route(
         }
 
     view = nx.subgraph_view(g, filter_edge=lambda u, v: not accessible or g[u][v]["accessible"])
-    if origin is not None:
-        destination_point = {key: destination[key] for key in ("lat", "lon", "floor")} if destination else None
-        if origin == destination_point:
-            view = nx.Graph()
-            a = b = "@origin"
-            view.add_node(a, **origin)
-        else:
-            endpoints = {}
-            if (origin["floor"], _lon_lat(origin)) != (g.nodes[a]["floor"], _lon_lat(g.nodes[a])) or not view.degree(a):
-                endpoints["@origin"] = (origin, a)
-            if destination_point and (
-                (destination_point["floor"], _lon_lat(destination_point)) != (g.nodes[b]["floor"], _lon_lat(g.nodes[b]))
-                or not view.degree(b)
-            ):
-                endpoints["@destination"] = (destination_point, b)
-            if endpoints:
-                view = _with_endpoints(iata, view, endpoints)
-                if "@origin" in endpoints:
-                    a = "@origin"
-                if "@destination" in endpoints:
-                    b = "@destination"
+    destination_point = place_point(destination) if destination else None
+    if origin is not None and destination_point and _same_spot(origin, destination_point):
+        view = nx.Graph()
+        a = b = "@origin"
+        view.add_node(a, **origin)
+    else:
+        endpoints = {}
+        if origin is not None and (not _same_spot(origin, g.nodes[a]) or not view.degree(a)):
+            endpoints["@origin"] = ({**origin, "zone": g.nodes[a].get("zone")}, a)
+        if destination_point and (not _same_spot(destination_point, g.nodes[b]) or not view.degree(b)):
+            endpoints["@destination"] = (destination_point, b)
+        if endpoints:
+            view = _with_endpoints(iata, view, endpoints)
+            if "@origin" in endpoints:
+                a = "@origin"
+            if "@destination" in endpoints:
+                b = "@destination"
     route_graph = view
 
+    def step_weight(start, end, edge):
+        if edge.get("exit_only") and route_graph.nodes[end].get("zone") != "landside":
+            return None
+        return edge["weight"]
+
     try:
-        path = nx.dijkstra_path(route_graph, a, b, weight="weight")
+        path = nx.dijkstra_path(route_graph, a, b, weight=step_weight)
     except (nx.NetworkXNoPath, nx.NodeNotFound):
         return unavailable([]) if origin is not None else None
 
@@ -520,7 +570,7 @@ def route(
         "path": points,
         "distance_m": round(meters, 1),
         "minutes": minutes,
-        "steps": _walk_steps(route_graph, path, accessible),
+        "steps": _walk_steps(iata, route_graph, path, lang),
         "accessible": accessible,
         "crosses_floors": len({p["floor"] for p in points}) > 1,
         "inferred_edges_used": inferred,
@@ -592,13 +642,13 @@ def exits(iata: str) -> tuple[str, ...]:
 
 def route_to_nearest(
     iata: str, src: str, targets: list[str] | tuple[str, ...], accessible: bool = False,
-    *, origin: dict[str, Any] | None = None,
+    *, origin: dict[str, Any] | None = None, lang: str = route_text.DEFAULT_LANG,
 ) -> dict[str, Any] | None:
     """Найкоротший (за хвилинами) маршрут до будь-якої з цілей."""
     best = None
     unavailable = None
     for target in targets:
-        r = route(iata, src, target, accessible=accessible, origin=origin)
+        r = route(iata, src, target, accessible=accessible, origin=origin, lang=lang)
         if r is None:
             continue
         if not r["path"]:
@@ -609,16 +659,17 @@ def route_to_nearest(
 
 
 def route_to_exit(iata: str, src: str, accessible: bool = False,
-                  *, origin: dict[str, Any] | None = None) -> dict[str, Any] | None:
+                  *, origin: dict[str, Any] | None = None,
+                  lang: str = route_text.DEFAULT_LANG) -> dict[str, Any] | None:
     """Після прильоту: маршрут до найближчого виходу з терміналу."""
-    r = route_to_nearest(iata, src, exits(iata), accessible=accessible, origin=origin)
+    r = route_to_nearest(iata, src, exits(iata), accessible=accessible, origin=origin, lang=lang)
     if r and r["path"]:
         end = node_index(iata)[r["to_node"]]
         info = next((x for x in exit_points(iata) if x["node_id"] == r["to_node"]), {})
         r["exit"] = {"node_id": r["to_node"], "name": info.get("name"), "lat": end["lat"], "lon": end["lon"],
                      "floor": end.get("floor", 1)}
-        if r["steps"] and r["steps"][-1] == "You have arrived":
-            r["steps"][-1] = "Exit the terminal here"
+        if r["steps"] and r["steps"][-1] == route_text.step(lang, "arrived"):
+            r["steps"][-1] = route_text.step(lang, "exit")
     return r
 
 

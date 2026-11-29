@@ -260,10 +260,18 @@ def test_curated_places_linked_to_the_map(client) -> None:
     assert route.status_code == 200
 
 
-def test_zone_conflict_is_not_linked(client) -> None:
-    """bud.hu puts SOHO Coffee landside, OSM airside: no link (could send people the wrong side of security)."""
-    soho = next(p for p in client.get("/api/places").json() if p["id"] == "cafe_soho_2a")
-    assert soho.get("map_place_id") is None
+def test_curated_names_matched_to_the_map(client) -> None:
+    curated = {p["id"]: p for p in client.get("/api/places").json()}
+    assert curated["cafe_soho_2a"]["map_place_id"] == "cafe_7725084344"
+    assert curated["food_olearys_skycourt"]["map_place_id"] == "food_7728113091"
+
+
+def test_airline_desk_is_a_landside_information_place(client) -> None:
+    on_map = client.get("/api/airport/BUD/places").json()["places"]
+    desk = next(p for p in on_map if "airline_desk" in (p.get("aliases") or []))
+    assert desk["id"] == "info_10936755264"
+    assert desk["zone"] == "landside"
+    assert "shuttle" not in desk["name"].lower()
 
 
 # ---------------------------------------------------------------- chat camera gets a map position
@@ -393,3 +401,17 @@ def test_no_build_for_unsupported_airport(client, monkeypatch) -> None:
     monkeypatch.setattr(ab, "request", lambda *a, **kw: called.append(a) or {"status": "queued"})
     client.get("/api/airports/detect", params={"lat": 38.7742, "lon": -9.1342})   # Lisbon, not supported
     assert called == []
+
+
+def test_control_steps_follow_the_trip_ends(client) -> None:
+    """Landside -> Schengen gate: security only. Some BUD nodes right after security carry a wrong
+    OSM zone (non-Schengen); that must not become 'go through passport control'."""
+    from app.services import airport_graph as ag
+    land = ag.nearest_node("BUD", 47.4329, 19.2605, 0)
+    to_schengen = ag.route("BUD", land, "A3")["steps"]
+    assert "Go through security" in to_schengen and "Go through passport control" not in to_schengen
+    non_schengen_gate = next(p["id"] for p in ag.places("BUD") if p["category"] == "gate" and p.get("zone") == "airside_non_schengen")
+    to_non_schengen = ag.route("BUD", land, non_schengen_gate)["steps"]
+    assert "Go through security" in to_non_schengen and "Go through passport control" in to_non_schengen
+    between_piers = ag.route("BUD", ag.resolve("BUD", "A3"), non_schengen_gate)["steps"]
+    assert "Go through passport control" in between_piers and "Go through security" not in between_piers

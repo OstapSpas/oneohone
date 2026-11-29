@@ -15,6 +15,56 @@
    "osm_place_id": "shop_827442244",
    "rule": "same bud.hu venue, same zone",
    "osm_name": "Heinemann Duty Free"
+  },
+  "cafe_soho_2a": {
+   "osm_place_id": "cafe_7725084344",
+   "rule": "same normalized name (zone on the map: airside_schengen)",
+   "osm_name": "Soho Coffee & Kitchen"
+  },
+  "food_olearys_skycourt": {
+   "osm_place_id": "food_7728113091",
+   "rule": "same normalized name, same zone",
+   "osm_name": "O'Learys"
+  },
+  "info_sky": {
+   "osm_place_id": "info_9402297370",
+   "rule": "nearest info to skycourt, same zone, 14 m",
+   "osm_name": "Information"
+  },
+  "toilet_sky": {
+   "osm_place_id": "toilet_6298792770",
+   "rule": "nearest toilet to skycourt, same zone, 68 m",
+   "osm_name": "toilets"
+  },
+  "toilet_pa": {
+   "osm_place_id": "toilet_6298792770",
+   "rule": "nearest toilet to pier a, same zone, 74 m",
+   "osm_name": "toilets"
+  },
+  "toilet_pb": {
+   "osm_place_id": "toilet_13111703580",
+   "rule": "nearest toilet to pier b, same zone, 23 m",
+   "osm_name": "toilets"
+  },
+  "toilet_land": {
+   "osm_place_id": "toilet_7728901382",
+   "rule": "nearest toilet to 2a, same zone, 30 m",
+   "osm_name": "toilets"
+  },
+  "atm_sky": {
+   "osm_place_id": "atm_5028019522",
+   "rule": "nearest atm to skycourt, same zone, 59 m",
+   "osm_name": "Interchange"
+  },
+  "atm_land": {
+   "osm_place_id": "atm_7728076176",
+   "rule": "nearest atm to 2a, same zone, 55 m",
+   "osm_name": "atm"
+  },
+  "airline_desk": {
+   "osm_place_id": "info_10936755264",
+   "rule": "airline desk target (app AIRLINE_DESK_PLACE): landside Information, never a shuttle/minibus stop",
+   "osm_name": "Information"
   }
  }
 }

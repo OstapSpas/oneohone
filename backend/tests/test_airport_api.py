@@ -139,7 +139,7 @@ def test_nodes_and_edges_are_geographic(client) -> None:
     for edge in edges["edges"]:
         assert edge["a"] in ids and edge["b"] in ids, "ребро веде в неіснуючий вузол"
         assert edge["a"] != edge["b"]
-        assert edge["type"] in {"walk", "elevator", "escalator", "stairs"}
+        assert edge["type"] in {"walk", "elevator", "escalator", "stairs", "security", "passport"}
         assert edge["meters"] >= 0
 
 
@@ -292,6 +292,88 @@ def test_accessible_route_avoids_stairs(client) -> None:
     pairs = zip(plain["path"], plain["path"][1:])
     for a, b in zip(acc["path"], acc["path"][1:]):
         assert frozenset((a["node_id"], b["node_id"])) not in stairs
+
+
+def test_zone_crossing_edges_are_controls() -> None:
+    nodes = ag.node_index(IATA)
+    for edge in ag.edges(IATA):
+        zones = {nodes[edge["a"]]["zone"], nodes[edge["b"]]["zone"]}
+        if len(zones) == 1:
+            continue
+        expected = "security" if "landside" in zones else "passport"
+        assert edge["type"] == expected, f"{edge['a']}-{edge['b']} crosses {zones} as {edge['type']}"
+
+
+def test_route_from_landside_to_airside_gate_has_security(client) -> None:
+    route = client.get(f"{BASE}/route", params={"src": "info_10936755264", "dst": "gate_2199892799"}).json()
+    assert "Go through security" in route["steps"]
+
+
+def test_route_from_schengen_to_non_schengen_gate_has_passport(client) -> None:
+    route = client.get(f"{BASE}/route", params={"src": "cafe_7725084344", "dst": "gate_6854292185"}).json()
+    assert "Go through passport control" in route["steps"]
+
+
+def test_route_never_enters_airside_through_a_one_way_exit(client) -> None:
+    one_way = {frozenset((e["a"], e["b"])) for e in ag.edges(IATA) if e.get("exit_only")}
+    nodes = ag.node_index(IATA)
+    route = client.get(f"{BASE}/route", params={"src": "n0181", "dst": "gate_6854292185"}).json()
+    ids = [point["node_id"] for point in route["path"]]
+    for start, end in zip(ids, ids[1:]):
+        if frozenset((start, end)) in one_way:
+            assert nodes[end]["zone"] == "landside"
+    assert "Go through security" in route["steps"]
+    assert "Go through passport control" in route["steps"]
+
+
+def test_every_place_snaps_to_a_node_in_its_own_zone() -> None:
+    g = ag._coordinate_graph(IATA)
+    for place in ag.places(IATA):
+        if place.get("node_id") not in g:
+            continue
+        attached = ag._with_endpoints(IATA, g, {"@place": (ag.place_point(place), place["node_id"])})
+        link = next(iter(attached["@place"]))
+        neighbours = [link]
+        if link.endswith(":walkway"):
+            neighbours = [n for n in attached[link] if n != "@place"]
+        for node in neighbours:
+            assert attached.nodes[node]["zone"] == place["zone"], f"{place['id']} snapped to {node}"
+            assert attached.nodes[node]["floor"] == place["floor"], f"{place['id']} snapped to {node}"
+
+
+def test_route_line_ends_at_the_place(client) -> None:
+    place = ag.place_index(IATA)["cafe_7725084344"]
+    route = client.get(f"{BASE}/route", params={"src": "A1", "dst": place["id"]}).json()
+    last = route["path"][-1]
+    assert (last["lat"], last["lon"], last["floor"]) == (place["lat"], place["lon"], place["floor"])
+
+
+def test_route_steps_follow_the_language(client) -> None:
+    params = {"src": "n0181", "dst": "gate_2199892799"}
+    english = client.get(f"{BASE}/route", params=params).json()["steps"]
+    ukrainian = client.get(f"{BASE}/route", params={**params, "lang": "uk"}).json()["steps"]
+    hungarian = client.get(f"{BASE}/route", params={**params, "lang": "hu"}).json()["steps"]
+    assert "Go through security" in english
+    assert "Walk towards Viewing terrace" in english
+    assert "Пройдіть контроль безпеки" in ukrainian
+    assert ukrainian[-1] == "Ви на місці"
+    assert any("Kilátó terasz" in step for step in hungarian)
+
+
+def test_exit_route_steps_follow_the_language(client) -> None:
+    route = client.get(f"{BASE}/exit-route", params={"src": "gate_b4", "lang": "de"}).json()
+    assert route["steps"][-1] == "Hier verlassen Sie das Terminal"
+
+
+def test_route_rejects_unknown_language(client) -> None:
+    response = client.get(f"{BASE}/route", params={"src": "A12", "dst": "A1", "lang": "xx"})
+    assert response.status_code == 422
+
+
+def test_step_free_route_from_landside_into_airside(client) -> None:
+    response = client.get(f"{BASE}/route", params={"src": "n0183", "dst": "A1", "accessible": "true"})
+    assert response.status_code == 200
+    assert "Go through security" in response.json()["steps"]
 
 
 def test_route_handles_unknown_point(client) -> None:

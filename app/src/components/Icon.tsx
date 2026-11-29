@@ -8,7 +8,7 @@ export type IconName =
   | "chevronDown" | "back" | "coffee" | "utensils" | "wheelchair" | "plus" | "luggage" | "briefcase"
   | "bed" | "bus" | "phone" | "info" | "mail" | "copy" | "camera" | "mic" | "edit" | "search"
   | "logout" | "send" | "planeDeparture" | "navigate" | "hotCoffee" | "grid" | "shopBag" | "sofa" | "kid" | "bolt"
-  | "bakery" | "sliders" | "car" | "card" | "arrowUpRight";
+  | "bakery" | "sliders" | "car" | "card" | "arrowUpRight" | "gear";
 
 const ICONS: Record<IconName, string[]> = {
   plane: [
@@ -95,6 +95,10 @@ const ICONS: Record<IconName, string[]> = {
   car: ["M5 17h14v-5l-2-5H7l-2 5z", "M8 15a2 2 0 1 0 0 4a2 2 0 1 0 0-4z", "M16 15a2 2 0 1 0 0 4a2 2 0 1 0 0-4z", "M5 12h14"],
   card: ["M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z", "M2 10h20"],
   arrowUpRight: ["M7 17 17 7", "M8 7h9v9"],
+  gear: [
+    "M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z",
+    "M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z",
+  ],
   grid: [
     "M5 3h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",
     "M16 3h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",

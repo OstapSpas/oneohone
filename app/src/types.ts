@@ -104,6 +104,7 @@ export interface Route {
   minutes: number;
   steps: string[];
   accessible: boolean;
+  inferred_edges_used?: number;
 }
 
 export interface Hotel {
