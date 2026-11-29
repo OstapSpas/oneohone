@@ -12,6 +12,7 @@ const REFRESH_EVERY_MS = 60000;
 export default function TabsLayout() {
   const t = useT();
   const ticket = useStore((state) => state.ticket);
+  const exploreAirport = useStore((state) => state.exploreAirport);
   const refreshFlight = useStore((state) => state.refreshFlight);
 
   useEffect(() => {
@@ -20,7 +21,7 @@ export default function TabsLayout() {
     return () => clearInterval(timer);
   }, [refreshFlight]);
 
-  if (!ticket) {
+  if (!ticket && !exploreAirport) {
     return <Redirect href="/onboarding" />;
   }
 

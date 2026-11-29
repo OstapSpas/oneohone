@@ -5,7 +5,7 @@
   "conditions": [
     "Flight departs from an EU airport",
     "Arrival delay of 3 hours or more, or cancellation less than 14 days before departure",
-    "Not caused by extraordinary circumstances such as bad weather or an air traffic control strike"
+    "Not caused by extraordinary circumstances such as bad weather or an air-traffic-control strike. A strike by the airline's own crew does not count"
   ],
   "sources": [
     { "title": "EUR-Lex 261/2004", "url": "https://eur-lex.europa.eu/eli/reg/2004/261/oj" },

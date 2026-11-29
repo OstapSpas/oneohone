@@ -8,13 +8,16 @@ import { findTicketByFlightNumber, isServerUnreachable, parseTicketFile } from "
 import colors from "@/colors";
 import { Button } from "@/components/Button";
 import { ConfirmFlightSheet } from "@/components/ConfirmFlightSheet";
+import { ExploreOfferPopup } from "@/components/ExploreOfferPopup";
+import { ExplorePickerSheet } from "@/components/ExplorePickerSheet";
 import { FadeInUp } from "@/components/FadeInUp";
 import { Icon } from "@/components/Icon";
 import { LanguagePill } from "@/components/LanguagePill";
+import { LocationAskPopup } from "@/components/LocationAskPopup";
 import { LogoBadge } from "@/components/LogoBadge";
 import { MonoLabel } from "@/components/MonoLabel";
 import { askLocationPermission } from "@/location";
-import { useStore } from "@/store";
+import { useStore, type ExploreAirport } from "@/store";
 import type { FlightStatus } from "@/types";
 import { useT, type TFunction } from "@/i18n/useT";
 
@@ -29,26 +32,21 @@ function OrDivider() {
   );
 }
 
-interface LocationCardProps {
-  onAllow: () => void;
-  onNotNow: () => void;
-}
-
-function LocationCard({ onAllow, onNotNow }: LocationCardProps) {
+function ExploreCard({ onPress }: { onPress: () => void }) {
   const t = useT();
   return (
-    <View className="gap-3 rounded-[22px] border border-line bg-card px-[18px] py-4">
-      <View className="flex-row items-center gap-2.5">
-        <Icon name="pin" color="blue" size={18} />
-        <Text className="flex-1 font-inter text-[14px] leading-5 text-text2">
-          {t("shareLocation")}
-        </Text>
+    <Button variant="white" width="full" radius={20} onPress={onPress} accessibilityLabel={t("exploreAnAirport")}>
+      <View className="flex-row items-center gap-3 px-3.5 py-3">
+        <View className="h-10 w-10 items-center justify-center rounded-xl bg-blue-soft">
+          <Icon name="compass" color="blue" size={20} />
+        </View>
+        <View className="flex-1">
+          <Text className="font-inter-bold text-[15px] text-ink">{t("exploreAnAirport")}</Text>
+          <Text className="font-inter text-[12.5px] text-muted">{t("exploreAnAirportHint")}</Text>
+        </View>
+        <Icon name="chevronRight" color="muted" size={18} strokeWidth={2.4} />
       </View>
-      <View className="flex-row gap-2.5">
-        <Button variant="blue" title={t("allowLocation")} width="flex" height={44} radius={14} fontSize={15} oneLayer onPress={onAllow} />
-        <Button variant="white" title={t("notNow")} width="flex" height={44} radius={14} fontSize={15} oneLayer onPress={onNotNow} />
-      </View>
-    </View>
+    </Button>
   );
 }
 
@@ -70,11 +68,17 @@ export default function OnboardingScreen() {
   const setLocationAsked = useStore((state) => state.setLocationAsked);
   const detectAirport = useStore((state) => state.detectAirport);
   const airport = useStore((state) => state.airport);
+  const ticket = useStore((state) => state.ticket);
+  const exploreAirport = useStore((state) => state.exploreAirport);
+  const exploreOffered = useStore((state) => state.exploreOffered);
+  const startExplore = useStore((state) => state.startExplore);
+  const setExploreOffered = useStore((state) => state.setExploreOffered);
 
   const [flightInput, setFlightInput] = useState("");
   const [inputFocused, setInputFocused] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [searching, setSearching] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const flightInputRef = useRef<TextInputInstance>(null);
 
   async function handleUploadPdf() {
@@ -125,10 +129,22 @@ export default function OnboardingScreen() {
   }
 
   async function handleAllowLocation() {
-    setLocationAsked();
     const granted = await askLocationPermission();
+    setLocationAsked();
     if (granted) {
       detectAirport();
+    }
+  }
+
+  function handleExplore(chosen: ExploreAirport) {
+    setPickerOpen(false);
+    startExplore(chosen);
+    router.replace("/");
+  }
+
+  function exploreDetectedAirport() {
+    if (airport) {
+      handleExplore({ iata: airport.iata, city: airport.city });
     }
   }
 
@@ -143,6 +159,8 @@ export default function OnboardingScreen() {
   }
 
   const inputBorder = inputFocused ? "border-blue" : "border-line";
+  const canOfferExplore = airport !== null && airport.hasMap && !ticket && !exploreAirport;
+  const showExploreOffer = locationAsked && !exploreOffered && canOfferExplore && !pickerOpen && !draftTicket;
 
   return (
     <View className="flex-1 bg-bg">
@@ -151,19 +169,18 @@ export default function OnboardingScreen() {
         contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 28 }}
         keyboardShouldPersistTaps="handled"
       >
-        <FadeInUp index={0} className="flex-row items-center justify-between">
-          {airport ? <MonoLabel>{`${airport.iata} · ${airport.city}`}</MonoLabel> : <View />}
+        <FadeInUp index={0} className="flex-row items-center justify-end">
           <LanguagePill />
         </FadeInUp>
 
-        <View className="flex-1 justify-center gap-[30px] py-6">
+        <View className="flex-1 justify-center gap-6 py-6">
           <View className="items-center">
-            <FadeInUp index={1} className="mb-[26px]">
-              <LogoBadge size={96} radius={30} depth={8} iconSize={46} />
+            <FadeInUp index={1} className="mb-5">
+              <LogoBadge size={88} radius={30} depth={8} iconSize={46} />
             </FadeInUp>
             <FadeInUp index={2} className="items-center">
               <Text className="font-inter-extrabold text-[34px] leading-[38px] tracking-[-0.8px] text-ink">Air Buddy</Text>
-              <Text className="mt-2 text-center font-inter text-[17px] leading-6 text-text2">
+              <Text className="mt-1.5 text-center font-inter text-[17px] leading-6 text-text2">
                 {t("onboardingSubtitle")}
               </Text>
             </FadeInUp>
@@ -208,11 +225,9 @@ export default function OnboardingScreen() {
             </View>
           </FadeInUp>
 
-          {locationAsked ? null : (
-            <FadeInUp index={4}>
-              <LocationCard onAllow={handleAllowLocation} onNotNow={setLocationAsked} />
-            </FadeInUp>
-          )}
+          <FadeInUp index={4}>
+            <ExploreCard onPress={() => setPickerOpen(true)} />
+          </FadeInUp>
         </View>
 
         <FadeInUp index={5} className="flex-row items-center justify-center gap-2">
@@ -222,6 +237,19 @@ export default function OnboardingScreen() {
       </ScrollView>
 
       <ConfirmFlightSheet ticket={draftTicket} onConfirm={handleConfirm} onReject={handleReject} />
+      <ExplorePickerSheet
+        visible={pickerOpen}
+        currentIata={exploreAirport ? exploreAirport.iata : null}
+        onClose={() => setPickerOpen(false)}
+        onPick={handleExplore}
+      />
+      <ExploreOfferPopup
+        visible={showExploreOffer}
+        city={airport ? airport.city : ""}
+        onExplore={exploreDetectedAirport}
+        onNotNow={setExploreOffered}
+      />
+      <LocationAskPopup visible={!locationAsked} onAllow={handleAllowLocation} onNotNow={setLocationAsked} />
     </View>
   );
 }

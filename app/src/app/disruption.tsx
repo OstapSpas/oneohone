@@ -1,10 +1,11 @@
-import { router } from "expo-router";
+import { Redirect, router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Animated, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { getHotels, getRights } from "@/api";
+import { airlineWebsite } from "@/airlineWebsite";
 import { EASE_BOUNCE, USE_NATIVE_DRIVER } from "@/animation";
 import colors from "@/colors";
 import { Button } from "@/components/Button";
@@ -63,7 +64,9 @@ function visibleCareItems(delayRights: DelayRights | null): CareItem[] {
 
 function checklistSteps(ticket: Ticket, flight: FlightStatus | null, delayRights: DelayRights | null, t: TFunction): ChecklistStep[] {
   const airline = flightAirline(ticket, flight);
-  const deskStep = { id: "desk", title: t("stepDesk", { airline }), hint: t("stepDeskHint", { terminal: flight?.terminal ?? "" }).trim() };
+  const terminal = flight?.terminal ?? "";
+  const deskHint = terminal ? t("stepDeskHint", { terminal }) : t("stepDeskHintNoTerminal");
+  const deskStep = { id: "desk", title: t("stepDesk", { airline }), hint: deskHint };
   if (!delayRights) {
     return [
       deskStep,
@@ -223,6 +226,14 @@ function RightsCard({ rights, loading, flight, delayRights, compensation }: Righ
               <Text className="font-mono text-[10px] tracking-[1px] text-muted">· ART. 8</Text>
             </Text>
           ) : null}
+          {cancelled ? (
+            <View className="mt-1.5 flex-row gap-1.5">
+              <View className="mt-[2px]">
+                <Icon name="info" color="blue" size={13} strokeWidth={2.2} />
+              </View>
+              <Text className="flex-1 font-inter text-[12.5px] leading-[17px] text-muted">{t("choiceCareNote")}</Text>
+            </View>
+          ) : null}
 
           <View className="mt-3 flex-row gap-2 rounded-[14px] bg-orange-soft px-3 py-2.5">
             <Icon name="info" color="orange-ink" size={16} strokeWidth={2.2} />
@@ -336,7 +347,7 @@ export default function DisruptionScreen() {
   }, [flightIata, ticket, lang]);
 
   if (!ticket) {
-    return null;
+    return <Redirect href="/" />;
   }
 
   function toggleStep(id: string) {
@@ -357,105 +368,114 @@ export default function DisruptionScreen() {
   const doneCount = steps.filter((step) => done[step.id]).length;
   const airline = flightAirline(ticket, flight);
   const deskText = t("routeToDesk", { airline });
+  const websiteUrl = airlineWebsite(ticket);
   const compensation = delayRights ? delayRights.compensation : rights?.compensation_eur ?? null;
 
   return (
-    <ScrollView
-      className="flex-1 bg-bg"
-      contentContainerClassName="gap-3.5 px-5"
-      contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 34 }}
-    >
-      <FadeInUp index={0} className="flex-row items-center gap-2.5">
-        <Pressable
-          onPress={goBack}
-          accessibilityLabel={t("back")}
-          className="h-10 w-10 items-center justify-center rounded-full border border-line bg-card active:bg-field"
-        >
-          <Icon name="back" size={18} strokeWidth={2.4} />
-        </Pressable>
-        <MonoLabel sizeClass="text-[11px] tracking-[1.2px]">
-          {`${flightNumber(ticket.flight_iata)} · ${ticket.from} → ${ticket.to} · ${shortDate(ticket.date, lang)}`}
-        </MonoLabel>
-      </FadeInUp>
-
-      <FadeInUp index={1} className="px-0.5 pb-0.5 pt-1">
-        <View className="flex-row items-center gap-[7px]">
-          <View className={`h-2 w-2 rounded-full ${cancelled ? "bg-red" : "bg-orange"}`} />
-          <MonoLabel colorClass={cancelled ? "text-red-text" : "text-orange-dark"}>{statusLabel(flight, t)}</MonoLabel>
-        </View>
-        <Text className="mt-2 font-inter-extrabold text-[28px] leading-[31px] tracking-[-0.7px] text-ink">
-          {t("dontWorry")}
-        </Text>
-        <Text className="mt-2 font-inter text-[15px] leading-[22px] text-text2">{introText(ticket, flight, t)}</Text>
-        {flight ? (
-          <MonoLabel sizeClass="text-[10px] tracking-[1px]" className="mt-2">
-            {`${t("source")} · ${flight.source} · ${minutesAgo(flight.updated_at, t)}`}
+    <ScrollView className="flex-1 bg-bg" contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 34 }}>
+      <View className="gap-3.5 px-5">
+        <FadeInUp index={0} className="flex-row items-center gap-2.5">
+          <Pressable
+            onPress={goBack}
+            accessibilityLabel={t("back")}
+            className="h-10 w-10 items-center justify-center rounded-full border border-line bg-card active:bg-field"
+          >
+            <Icon name="back" size={18} strokeWidth={2.4} />
+          </Pressable>
+          <MonoLabel sizeClass="text-[11px] tracking-[1.2px]" className="flex-1">
+            {`${flightNumber(ticket.flight_iata)} · ${ticket.from} → ${ticket.to} · ${shortDate(ticket.date, lang)}`}
           </MonoLabel>
-        ) : null}
-      </FadeInUp>
-
-      <FadeInUp index={2}>
-        <Card>
-          <View className="flex-row justify-between">
-            <MonoLabel>{t("doThisNow")}</MonoLabel>
-            <MonoLabel colorClass="text-blue">{t("doneCount", { done: doneCount, total: steps.length })}</MonoLabel>
-          </View>
-          <View className="mt-3 gap-2">
-            {steps.map((step) => (
-              <ChecklistRow key={step.id} step={step} done={done[step.id] === true} onToggle={() => toggleStep(step.id)} />
-            ))}
-          </View>
-          <View className="mt-3">
-            <Button
-              variant="soft"
-              title={deskText}
-              icon="map"
-              width="full"
-              height={44}
-              radius={14}
-              fontSize={14}
-              oneLayer
-              onPress={openAirlineDesk}
-            />
-          </View>
-        </Card>
-      </FadeInUp>
-
-      <FadeInUp index={3}>
-        <RightsCard rights={rights} loading={rightsLoading} flight={flight} delayRights={delayRights} compensation={compensation} />
-      </FadeInUp>
-
-      {accessible ? (
-        <FadeInUp index={4}>
-          <WheelchairCard />
         </FadeInUp>
-      ) : null}
 
-      {hotels.length > 0 ? (
-        <FadeInUp index={5}>
-          <Card>
-            <MonoLabel>{t("stayOvernight")}</MonoLabel>
-            {hotels.map((hotel, index) => (
-              <HotelRow key={hotel.name} hotel={hotel} showHint={index === 0} isLast={index === hotels.length - 1} />
-            ))}
-            <MonoLabel sizeClass="text-[10px] tracking-[1px]" className="mt-1.5">
-              {`${t("source")} · OpenStreetMap`}
+        <FadeInUp index={1} className="px-0.5 pb-0.5 pt-1">
+          <View className="flex-row items-center gap-[7px]">
+            <View className={`h-2 w-2 rounded-full ${cancelled ? "bg-red" : "bg-orange"}`} />
+            <MonoLabel colorClass={cancelled ? "text-red-text" : "text-orange-dark"}>{statusLabel(flight, t)}</MonoLabel>
+          </View>
+          <Text className="mt-2 font-inter-extrabold text-[28px] leading-[31px] tracking-[-0.7px] text-ink">
+            {t("dontWorry")}
+          </Text>
+          <Text className="mt-2 font-inter text-[15px] leading-[22px] text-text2">{introText(ticket, flight, t)}</Text>
+          {flight ? (
+            <MonoLabel sizeClass="text-[10px] tracking-[1px]" className="mt-2">
+              {`${t("source")} · ${flight.source} · ${minutesAgo(flight.updated_at, t)}`}
             </MonoLabel>
+          ) : null}
+        </FadeInUp>
+
+        <FadeInUp index={2}>
+          <Card>
+            <View className="flex-row justify-between">
+              <MonoLabel>{t("doThisNow")}</MonoLabel>
+              <MonoLabel colorClass="text-blue">{t("doneCount", { done: doneCount, total: steps.length })}</MonoLabel>
+            </View>
+            <View className="mt-3 gap-2">
+              {steps.map((step) => (
+                <ChecklistRow key={step.id} step={step} done={done[step.id] === true} onToggle={() => toggleStep(step.id)} />
+              ))}
+            </View>
+            <View className="mt-3">
+              <Button
+                variant="soft"
+                title={deskText}
+                icon="map"
+                width="full"
+                height={44}
+                radius={14}
+                fontSize={14}
+                oneLayer
+                onPress={openAirlineDesk}
+              />
+            </View>
+            {websiteUrl ? (
+              <Text
+                onPress={() => WebBrowser.openBrowserAsync(websiteUrl)}
+                accessibilityRole="link"
+                className="mt-2.5 text-center font-inter-semibold text-[13px] text-blue"
+              >
+                {t("rebookInApp", { airline })}
+              </Text>
+            ) : null}
           </Card>
         </FadeInUp>
-      ) : null}
 
-      <Text onPress={askAboutRights} className="py-1 text-center font-inter-bold text-[14px] text-blue">
-        {t("askAboutRights")}
-      </Text>
+        <FadeInUp index={3}>
+          <RightsCard rights={rights} loading={rightsLoading} flight={flight} delayRights={delayRights} compensation={compensation} />
+        </FadeInUp>
 
-      <View className="mt-1.5">
-        <Button
-          variant="ink"
-          title={compensation ? t("claimAmount", { amount: compensation }) : t("writeComplaint")}
-          icon="mail"
-          onPress={() => router.push("/complaint")}
-        />
+        {accessible ? (
+          <FadeInUp index={4}>
+            <WheelchairCard />
+          </FadeInUp>
+        ) : null}
+
+        {hotels.length > 0 ? (
+          <FadeInUp index={5}>
+            <Card>
+              <MonoLabel>{t("stayOvernight")}</MonoLabel>
+              {hotels.map((hotel, index) => (
+                <HotelRow key={hotel.name} hotel={hotel} showHint={index === 0} isLast={index === hotels.length - 1} />
+              ))}
+              <MonoLabel sizeClass="text-[10px] tracking-[1px]" className="mt-1.5">
+                {`${t("source")} · OpenStreetMap`}
+              </MonoLabel>
+            </Card>
+          </FadeInUp>
+        ) : null}
+
+        <Text onPress={askAboutRights} className="py-1 text-center font-inter-bold text-[14px] text-blue">
+          {t("askAboutRights")}
+        </Text>
+
+        <View className="mt-1.5">
+          <Button
+            variant="ink"
+            title={compensation ? t("claimAmount", { amount: compensation }) : t("writeComplaint")}
+            icon="mail"
+            width="full"
+            onPress={() => router.push("/complaint")}
+          />
+        </View>
       </View>
     </ScrollView>
   );

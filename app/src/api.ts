@@ -1,3 +1,4 @@
+import airportsMock from "@/mocks/airports.json";
 import chatMock from "@/mocks/chat.json";
 import flightMock from "@/mocks/flight.json";
 import hotelsMock from "@/mocks/hotels.json";
@@ -22,10 +23,12 @@ import {
 } from "@/format";
 import type {
   AirportNode,
+  AirportsResponse,
   ChatRequest,
   ChatResponse,
   ComplaintRequest,
   ComplaintResponse,
+  DetectedAirport,
   DetectResponse,
   FlightStatus,
   Hotel,
@@ -38,6 +41,7 @@ import type {
   Route,
   RouteLocation,
   Ticket,
+  TransitResponse,
 } from "@/types";
 
 export const USE_MOCKS = process.env.EXPO_PUBLIC_USE_MOCKS !== "false";
@@ -335,6 +339,10 @@ export function getRoute(from: string, to: string, accessible = false): Promise<
   return getJson("/api/route", { from, to, accessible });
 }
 
+export function getTransit(lat: number, lon: number): Promise<TransitResponse> {
+  return getJson("/api/transit", { lat, lon });
+}
+
 export function getHotels(maxKm = 10, limit = 5): Promise<Hotel[]> {
   if (USE_MOCKS) {
     return waitAndReturn(hotelsMock as Hotel[]);
@@ -445,6 +453,14 @@ export function getNearestNode(lat: number, lon: number, floor: number, airport 
 
 export function getAirportNode(nodeId: string, airport = AIRPORT): Promise<AirportNode> {
   return getJson(`/api/airport/${airport}/node/${encodeURIComponent(nodeId)}`);
+}
+
+export async function getMapAirports(): Promise<DetectedAirport[]> {
+  if (USE_MOCKS) {
+    return waitAndReturn(airportsMock.airports as DetectedAirport[]);
+  }
+  const response = await getJson<AirportsResponse>("/api/airports");
+  return response.airports;
 }
 
 export function detectAirportAt(lat: number, lon: number): Promise<DetectResponse> {

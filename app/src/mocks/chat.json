@@ -48,7 +48,7 @@
     {
       "keywords": ["delay", "cancel", "compensation", "rights", "refund"],
       "response": {
-        "answer": "Under EU261 you may get compensation if you arrive 3+ hours late or your flight is cancelled. Open the disruption screen to see your options.",
+        "answer": "Under EU261 you may get compensation if you arrive 3+ hours late or your flight is cancelled. If the cause was bad weather or an air-traffic-control strike, there may be no compensation — but free meals and help still apply. A strike by the airline's own crew does not count. Open the disruption screen to see your options.",
         "sources": [{ "title": "EUR-Lex 261/2004", "url": "https://eur-lex.europa.eu/eli/reg/2004/261/oj" }],
         "confidence": "medium",
         "actions": [{ "type": "open_screen", "screen": "disruption" }]

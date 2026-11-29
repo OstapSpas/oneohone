@@ -28,12 +28,15 @@ function useContextChips(): string[] {
   const ticket = useStore((state) => state.ticket);
   const needs = useStore((state) => state.needs);
   const airport = useStore((state) => state.airport);
+  const exploreAirport = useStore((state) => state.exploreAirport);
   const location = useCurrentLocation();
   const chips: string[] = [];
   if (ticket && ticket.flight_iata) {
     chips.push(flightNumber(ticket.flight_iata));
   }
-  if (airport && airport.city) {
+  if (!ticket && exploreAirport) {
+    chips.push(`${exploreAirport.iata} · ${t("exploreChip")}`);
+  } else if (airport && airport.city) {
     chips.push(airport.city);
   }
   if (location.zone) {

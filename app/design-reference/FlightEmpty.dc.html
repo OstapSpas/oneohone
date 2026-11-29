@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My flight — no ticket</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+a{color:#2557F5;text-decoration:none}
+button{font-family:inherit}
+@keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes drop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.in{animation:up .6s cubic-bezier(.2,.8,.2,1) both}
+.d1{animation-delay:.05s}.d2{animation-delay:.12s}.d3{animation-delay:.2s}.d4{animation-delay:.28s}.d5{animation-delay:.36s}.d6{animation-delay:.44s}.d7{animation-delay:.52s}.d8{animation-delay:.6s}
+.grow{transform-origin:left;animation:grow .9s cubic-bezier(.2,.8,.2,1) .4s both}
+.drop{animation:drop .2s ease both}
+.hs{scrollbar-width:none}.hs::-webkit-scrollbar{display:none}
+.circ{transition:transform .15s ease,box-shadow .15s ease}.cat:hover .circ{transform:translateY(-3px)}.cat:active .circ{transform:scale(.93)}
+.card{transition:transform .15s ease}.card:hover{transform:translateY(-3px)}.card:active{transform:scale(.98)}
+.chip{transition:transform .14s ease}.chip:active{transform:scale(.95)}
+.fbtn{transition:transform .14s ease,box-shadow .14s ease}.fbtn:active{transform:translateY(3px)}
+.route{transition:transform .14s ease}.route:hover{transform:translateY(-2px)}
+.pill{transition:background .15s ease}.pill:hover{background:#F7F6F2 !important}
+.addflight{transition:transform .15s ease}.addflight:hover{transform:translateY(-2px)}
+.tab{transition:background .2s ease}.tab:hover{background:#F2F0EB}
+@keyframes float{0%,100%{transform:translateY(0) rotate(45deg)}50%{transform:translateY(-6px) rotate(45deg)}}
+.float{animation:float 3s ease-in-out infinite}
+.btn{position:relative;cursor:pointer;transition:transform .14s ease,box-shadow .14s ease}
+.btn:hover{transform:translateY(-2px)}
+.btn-ink{box-shadow:0 4px 0 #2557F5,0 8px 0 #B8CBFF}
+.btn-ink:active{transform:translateY(4px);box-shadow:0 0 0 #2557F5,0 4px 0 #B8CBFF}
+.lang{box-shadow:0 4px 0 #E2DED6;transition:transform .14s ease,box-shadow .14s ease}.lang:hover{transform:translateY(-2px)}.lang:active{transform:translateY(4px);box-shadow:0 0 0 #E2DED6}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F2F0EB; color: #161616; display: flex; flex-direction: column; overflow: hidden">
+  <div style="flex: 1; padding: 52px 20px 20px; display: flex; flex-direction: column">
+
+    <div class="in d1" style="display: flex; justify-content: space-between; align-items: center">
+      <a href="ExplorePick.dc.html" class="pill" style="display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 12px 0 10px; border-radius: 18px; background: #FFFFFF; border: 1px solid #E2DED6; color: #161616; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: 1px">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="#2557F5" stroke="#FFFFFF" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        BUD · EXPLORING
+        <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#6F6B63" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </a>
+      <button class="lang" aria-label="Language" style="height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid #E2DED6; background: #FFFFFF; color: #161616; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600; letter-spacing: 1px; cursor: pointer">EN ▾</button>
+    </div>
+
+    <div class="in d2" style="margin-top: 22px">
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: 1.4px; color: #6F6B63">MY FLIGHT</div>
+      <h1 style="margin: 4px 0 0; font-size: 28px; font-weight: 800; letter-spacing: -0.6px">No flight yet</h1>
+    </div>
+
+    <div class="in d3" style="margin-top: 16px; border: 2px dashed #CFCAC0; border-radius: 24px; padding: 28px 22px 24px; display: flex; flex-direction: column; align-items: center; text-align: center">
+      <div style="display: flex; align-items: center; gap: 12px; width: 100%">
+        <div style="font-size: 38px; font-weight: 800; letter-spacing: -1.5px; color: #161616">BUD</div>
+        <div style="flex: 1; position: relative; border-top: 2px dashed #CFCAC0">
+          <svg class="float" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="#2557F5" stroke="#2557F5" stroke-width="1" stroke-linejoin="round" style="position: absolute; left: calc(50% - 11px); top: -12px; background: #F2F0EB"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
+        </div>
+        <div style="font-size: 38px; font-weight: 800; letter-spacing: -1.5px; color: #CFCAC0">???</div>
+      </div>
+      <div style="margin-top: 18px; font-size: 15px; line-height: 1.45; color: #4A4740">Add your flight to see your gate, boarding time, the way to the plane — and what to do if it's delayed.</div>
+    </div>
+
+    <a href="Main.dc.html" class="btn btn-ink in d4" style="margin-top: 22px; width: 290px; align-self: center; display: flex; align-items: center; justify-content: center; gap: 10px; height: 56px; border-radius: 18px; background: #161616; color: #FFFFFF; font-size: 16px; font-weight: 700">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Add your flight
+    </a>
+
+    <div class="in d5" style="margin-top: 26px; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: 1.4px; color: #6F6B63">WHILE YOU'RE HERE</div>
+    <div class="in d5" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px">
+      <a href="#" class="card" style="padding: 12px; border-radius: 18px; background: #FFFFFF; border: 1px solid #E2DED6; color: #161616">
+        <span style="width: 34px; height: 34px; border-radius: 11px; background: #E0F2FE; color: #0369A1; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg></span>
+        <span style="display: block; margin-top: 10px; font-size: 14px; font-weight: 700; line-height: 1.2">Airport map</span>
+        <span style="display: block; margin-top: 2px; font-size: 12px; color: #6F6B63; line-height: 1.3">Gates, food, toilets</span>
+      </a>
+      <a href="NextExplore.dc.html" class="card" style="padding: 12px; border-radius: 18px; background: #FFFFFF; border: 1px solid #E2DED6; color: #161616">
+        <span style="width: 34px; height: 34px; border-radius: 11px; background: #FFE6D9; color: #C2410C; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/></svg></span>
+        <span style="display: block; margin-top: 10px; font-size: 14px; font-weight: 700; line-height: 1.2">Food & shops</span>
+        <span style="display: block; margin-top: 2px; font-size: 12px; color: #6F6B63; line-height: 1.3">What's open now</span>
+      </a>
+      <a href="Assistant.dc.html" class="card" style="padding: 12px; border-radius: 18px; background: #FFFFFF; border: 1px solid #E2DED6; color: #161616">
+        <span style="width: 34px; height: 34px; border-radius: 11px; background: #EAF0FF; color: #2557F5; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+        <span style="display: block; margin-top: 10px; font-size: 14px; font-weight: 700; line-height: 1.2">Ask Air Buddy</span>
+        <span style="display: block; margin-top: 2px; font-size: 12px; color: #6F6B63; line-height: 1.3">Rules, help, anything</span>
+      </a>
+    </div>
+  </div>
+
+  <nav style="height: 78px; background: #FFFFFF; border-top: 1px solid #E2DED6; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 8px 10px 12px; box-sizing: border-box">
+    <a href="FlightEmpty.dc.html" aria-current="page" class="tab" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 16px; background: #EAF0FF; color: #2557F5; font-size: 12px; font-weight: 700">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>Flight
+    </a>
+    <a href="NextExplore.dc.html" class="tab" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 16px; color: #6F6B63; font-size: 12px; font-weight: 500">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>What's next?
+    </a>
+    <a href="#" class="tab" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 16px; color: #6F6B63; font-size: 12px; font-weight: 500">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>Map
+    </a>
+    <a href="Assistant.dc.html" class="tab" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 16px; color: #6F6B63; font-size: 12px; font-weight: 500">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7.5l.9 1.9 1.9.9-1.9.9-.9 1.9-.9-1.9-1.9-.9 1.9-.9z"/></svg>Assistant
+    </a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

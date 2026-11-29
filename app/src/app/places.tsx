@@ -11,7 +11,7 @@ import { Icon } from "@/components/Icon";
 import { SectionSubtitle } from "@/components/PlaceSectionRow";
 import { PlaceRow } from "@/components/PlaceRow";
 import { ServerError } from "@/components/ServerError";
-import { loadPlaceItems, type PlaceItem, type PlaceKind } from "@/places";
+import { loadExplorePlaceItems, loadPlaceItems, type PlaceItem, type PlaceKind } from "@/places";
 import {
   buildSection,
   FILTER_IDS,
@@ -71,10 +71,13 @@ export default function PlacesScreen() {
   const flight = useStore((state) => state.flight);
   const needs = useStore((state) => state.needs);
   const locationNode = useStore((state) => state.locationNode);
+  const exploreAirport = useStore((state) => state.exploreAirport);
+  const ticket = useStore((state) => state.ticket);
 
   const needsStepFree = needs.includes("wheelchair");
   const startNode = locationNode ?? DEFAULT_START_NODE;
   const gate = flight?.gate ?? null;
+  const exploreIata = !ticket && exploreAirport ? exploreAirport.iata : null;
 
   const [placeItems, setPlaceItems] = useState<PlaceItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -83,7 +86,8 @@ export default function PlacesScreen() {
 
   useEffect(() => {
     setLoading(true);
-    loadPlaceItems(startNode, needsStepFree, gate)
+    const request = exploreIata ? loadExplorePlaceItems(exploreIata, startNode, needsStepFree) : loadPlaceItems(startNode, needsStepFree, gate);
+    request
       .then((items) => {
         setPlaceItems(items);
         setServerDown(false);
@@ -93,7 +97,7 @@ export default function PlacesScreen() {
         setServerDown(isServerUnreachable(error));
       })
       .finally(() => setLoading(false));
-  }, [startNode, needsStepFree, gate, reloadCount]);
+  }, [startNode, needsStepFree, gate, exploreIata, reloadCount]);
 
   function goBack() {
     if (router.canGoBack()) {
@@ -114,7 +118,7 @@ export default function PlacesScreen() {
     freeMinutes: readMinutes(params.free),
     now,
   });
-  const section = buildSection(readSection(params.section), found, gate, needsStepFree, t);
+  const section = buildSection(readSection(params.section), found, gate, needsStepFree, t, exploreIata ?? "");
 
   return (
     <ScrollView

@@ -19,7 +19,7 @@ const NEED_OPTIONS: { value: Need; label: TextKey }[] = [
 ];
 
 const PILL_WIDTH = 64;
-const PILL_HEIGHT = 32;
+export const TAB_PILL_HEIGHT = 34;
 
 interface LanguageChipProps {
   lang: Lang;
@@ -56,7 +56,11 @@ function NeedChip({ label, checked, onPress }: NeedChipProps) {
   );
 }
 
-export function LanguagePill() {
+interface LanguagePillProps {
+  height?: number;
+}
+
+export function LanguagePill({ height = 32 }: LanguagePillProps) {
   const t = useT();
   const lang = useStore((state) => state.lang);
   const setLang = useStore((state) => state.setLang);
@@ -72,8 +76,8 @@ export function LanguagePill() {
       <Button
         variant="white"
         width={PILL_WIDTH}
-        height={PILL_HEIGHT}
-        radius={PILL_HEIGHT / 2}
+        height={height}
+        radius={height / 2}
         oneLayer
         onPress={() => setOpen(true)}
         accessibilityLabel={t("languageAndNeeds")}

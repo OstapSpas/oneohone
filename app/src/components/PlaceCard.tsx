@@ -33,8 +33,10 @@ interface PlaceCardProps {
 
 export function PlaceCard({ place, placeFit, onPress }: PlaceCardProps) {
   const look = CATEGORY_LOOKS[place.kind];
+  const knowsWalk = place.walkMinutes > 0;
+  const label = knowsWalk ? `${place.name}, ${place.walkMinutes} min` : place.name;
   return (
-    <PressScale scale={0.98} onPress={onPress} className="w-[196px]" accessibilityLabel={`${place.name}, ${place.walkMinutes} min`}>
+    <PressScale scale={0.98} onPress={onPress} className="w-[196px]" accessibilityLabel={label}>
       <View className={`h-[112px] items-center justify-center overflow-hidden rounded-[20px] ${look.bgClass}`}>
         <View className="absolute -bottom-5 -right-4 opacity-15">
           <CategoryIcon kind={place.kind} size={100} />
@@ -42,9 +44,11 @@ export function PlaceCard({ place, placeFit, onPress }: PlaceCardProps) {
         <CategoryIcon kind={place.kind} size={40} />
         <PlacePhoto uri={place.imageUrl} credit={place.imageCredit} />
         {placeFit ? <FitBadge placeFit={placeFit} /> : null}
-        <View className="absolute bottom-2.5 right-2.5 rounded-[9px] bg-ink px-2 py-1">
-          <Text className={`${BADGE_TEXT_CLASS} text-white`}>{`${place.walkMinutes} min`}</Text>
-        </View>
+        {knowsWalk ? (
+          <View className="absolute bottom-2.5 right-2.5 rounded-[9px] bg-ink px-2 py-1">
+            <Text className={`${BADGE_TEXT_CLASS} text-white`}>{`${place.walkMinutes} min`}</Text>
+          </View>
+        ) : null}
       </View>
       <Text className="mt-2 font-inter-bold text-[15px] text-ink" numberOfLines={1}>
         {place.name}

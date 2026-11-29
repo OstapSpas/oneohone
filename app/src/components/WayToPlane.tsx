@@ -116,6 +116,12 @@ function boardingText(phase: BoardingPhase, minutes: number | null, t: TFunction
   return t("toBoarding", { time: shortDuration(minutes) });
 }
 
+export interface CityTrip {
+  minutes: number | null;
+  leaveBy: string | null;
+  onPress: () => void;
+}
+
 interface WayToPlaneProps {
   flight: FlightStatus | null;
   phase: BoardingPhase;
@@ -123,15 +129,17 @@ interface WayToPlaneProps {
   minutesToGate: number | null;
   onGatePress: () => void;
   onBoardingLabelPress?: () => void;
+  cityTrip?: CityTrip | null;
 }
 
 const GATE_STEP_INDEX = 2;
+const FIRST_STEP_INDEX = 0;
 
-export function WayToPlane({ flight, phase, minutesToBoarding, minutesToGate, onGatePress, onBoardingLabelPress }: WayToPlaneProps) {
+export function WayToPlane({ flight, phase, minutesToBoarding, minutesToGate, onGatePress, onBoardingLabelPress, cityTrip }: WayToPlaneProps) {
   const t = useT();
   const fill = useRef(new Animated.Value(0)).current;
   const gate = flight?.gate ?? null;
-  const currentIndex = CURRENT_STEP[phase];
+  const currentIndex = cityTrip ? FIRST_STEP_INDEX : CURRENT_STEP[phase];
   const filledSteps = Math.min(currentIndex, STEP_COUNT - 1);
 
   useEffect(() => {
@@ -144,14 +152,29 @@ export function WayToPlane({ flight, phase, minutesToBoarding, minutesToGate, on
     }).start();
   }, [fill, filledSteps]);
 
+  const firstStep: Step = cityTrip
+    ? { label: t("stepToAirport"), detail: cityTrip.minutes === null ? "—" : t("aboutMinutes", { minutes: cityTrip.minutes }), icon: "bus" }
+    : { label: t("stepCheckIn"), detail: t("stepDone"), icon: "check" };
+
   const steps: Step[] = [
-    { label: t("stepCheckIn"), detail: t("stepDone"), icon: "check" },
+    firstStep,
     { label: t("stepSecurity"), detail: `~${SECURITY_WAIT_MIN} min`, icon: "shield" },
     { label: gate ? t("gateValue", { gate }) : t("gate"), detail: minutesToGate === null ? "—" : `~${minutesToGate} min`, icon: "gate" },
     { label: t("boarding"), detail: timeOf(flight?.boarding_start), icon: "plane" },
   ];
 
   const fillWidth = fill.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] });
+  const rightLabel = cityTrip && cityTrip.leaveBy ? t("leaveByTime", { time: cityTrip.leaveBy }) : boardingText(phase, minutesToBoarding, t);
+
+  function stepPress(index: number): (() => void) | undefined {
+    if (index === GATE_STEP_INDEX) {
+      return onGatePress;
+    }
+    if (index === FIRST_STEP_INDEX && cityTrip) {
+      return cityTrip.onPress;
+    }
+    return undefined;
+  }
 
   return (
     <View className="rounded-[22px] border border-line bg-card px-4 py-3.5">
@@ -159,7 +182,7 @@ export function WayToPlane({ flight, phase, minutesToBoarding, minutesToGate, on
         <MonoLabel sizeClass="text-[10.5px] tracking-[1.2px]">{t("wayToPlane")}</MonoLabel>
         <Pressable onPress={onBoardingLabelPress} disabled={!onBoardingLabelPress} hitSlop={8}>
           <MonoLabel sizeClass="text-[10.5px] tracking-[1.2px]" colorClass={LABEL_COLORS[phase]}>
-            {boardingText(phase, minutesToBoarding, t)}
+            {rightLabel}
           </MonoLabel>
         </Pressable>
       </View>
@@ -172,7 +195,7 @@ export function WayToPlane({ flight, phase, minutesToBoarding, minutesToGate, on
             key={step.label}
             step={step}
             state={stepStateFor(index, currentIndex)}
-            onPress={index === GATE_STEP_INDEX ? onGatePress : undefined}
+            onPress={stepPress(index)}
           />
         ))}
       </View>

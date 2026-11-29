@@ -17,6 +17,14 @@ const TABS: Record<string, TabInfo> = {
   assistant: { label: "tabAssistant", icon: "chat" },
 };
 
+const PARENT_TAB: Record<string, string> = {
+  "to-airport": "flight",
+};
+
+function isTabFocused(routeName: string, currentName: string): boolean {
+  return routeName === currentName || PARENT_TAB[currentName] === routeName;
+}
+
 export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
   const t = useT();
   return (
@@ -24,12 +32,12 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
       className="flex-row gap-1.5 border-t border-line bg-card px-2.5 pt-2"
       style={{ paddingBottom: insets.bottom + 12 }}
     >
-      {state.routes.map((route, index) => {
+      {state.routes.map((route) => {
         const tab = TABS[route.name];
         if (!tab) {
           return null;
         }
-        const focused = state.index === index;
+        const focused = isTabFocused(route.name, state.routes[state.index].name);
         const boxClass = focused ? "bg-blue-soft" : "active:bg-bg";
         const textClass = focused ? "font-inter-bold text-blue" : "font-inter-medium text-muted";
         return (

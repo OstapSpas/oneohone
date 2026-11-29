@@ -3,10 +3,12 @@ import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 
 import { getRoute } from "@/api";
+import { busTrip, CITY_MIN_KM, kmFromDepartureAirport, leaveByTime, taxiTrip, travelMinutes } from "@/airportTrip";
 import { Button } from "@/components/Button";
 import { FadeInUp } from "@/components/FadeInUp";
 import { FlightHeader } from "@/components/FlightHeader";
 import { FlightTicketTop } from "@/components/FlightTicketTop";
+import { Icon } from "@/components/Icon";
 import { MonoLabel } from "@/components/MonoLabel";
 import { locationText, useCurrentLocation } from "@/currentLocation";
 import { SourceLine } from "@/components/SourceLine";
@@ -17,7 +19,9 @@ import { cityName, dayLabel, minutesUntil, shortDuration, timeOf } from "@/forma
 import { openMap } from "@/navigation";
 import { useStore } from "@/store";
 import type { FlightStatus, Ticket as TicketData } from "@/types";
+import { useArrivalCheck } from "@/useArrivalCheck";
 import { useNow } from "@/useNow";
+import { useTransit } from "@/useTransit";
 import { useLang, useT } from "@/i18n/useT";
 
 const DEFAULT_START_NODE = "skycourt";
@@ -64,12 +68,26 @@ interface MainActionProps {
   gate: string | null;
   minutesToBoarding: number | null;
   minutesToGate: number | null;
+  cityKm: number | null;
   onAtAirport: () => void;
+  onGetToAirport: () => void;
   onPlan: () => void;
   onGoToGate: () => void;
 }
 
-function MainAction({ phase, airport, locationName, gate, minutesToBoarding, minutesToGate, onAtAirport, onPlan, onGoToGate }: MainActionProps) {
+function MainAction({
+  phase,
+  airport,
+  locationName,
+  gate,
+  minutesToBoarding,
+  minutesToGate,
+  cityKm,
+  onAtAirport,
+  onGetToAirport,
+  onPlan,
+  onGoToGate,
+}: MainActionProps) {
   const t = useT();
   if (phase === "boarded") {
     return (
@@ -118,9 +136,26 @@ function MainAction({ phase, airport, locationName, gate, minutesToBoarding, min
     );
   }
 
+  if (cityKm !== null) {
+    return (
+      <FadeInUp index={4} className="mt-4">
+        <View className="flex-row items-center gap-[7px] self-center">
+          <Icon name="pin" color="muted" size={13} strokeWidth={2.2} />
+          <MonoLabel sizeClass="text-[10.5px] tracking-[1.2px]">{t("kmFromAirport", { km: Math.round(cityKm) })}</MonoLabel>
+        </View>
+        <View className="mt-2.5">
+          <Button variant="ink" title={t("getToAirport")} icon="bus" onPress={onGetToAirport} />
+        </View>
+      </FadeInUp>
+    );
+  }
+
   return (
     <FadeInUp index={4} className="mt-[18px]">
       <Button variant="ink" title={t("imAtAirport")} icon="pin" onPress={onAtAirport} />
+      <Text onPress={onGetToAirport} accessibilityRole="link" className="mt-1 py-1 text-center font-inter-semibold text-[13px] text-blue">
+        {t("notThereYet")}
+      </Text>
     </FadeInUp>
   );
 }
@@ -141,6 +176,7 @@ export function OnTimeView({ ticket, flight, onClose }: OnTimeViewProps) {
   const needs = useStore((state) => state.needs);
   const toggleMockBoarding = useStore((state) => state.toggleMockBoarding);
   const detectedAirport = useStore((state) => state.airport);
+  const nearestAirport = useStore((state) => state.nearestAirport);
   const now = useNow();
 
   const gate = flight?.gate ?? null;
@@ -149,10 +185,19 @@ export function OnTimeView({ ticket, flight, onClose }: OnTimeViewProps) {
   const minutesToGate = useMinutesToGate(gate, startNode, needs.includes("wheelchair"));
   const minutesToBoarding = minutesUntil(flight?.boarding_start, now);
   const phase = getBoardingPhase(atAirport, minutesToBoarding, boarded);
+  const kmFromAirport = kmFromDepartureAirport(nearestAirport, ticket.from);
+  const inCity = phase === "start" && kmFromAirport !== null && kmFromAirport > CITY_MIN_KM;
+  const { transit } = useTransit();
+  const tripMinutes = travelMinutes(busTrip(transit), taxiTrip(transit));
+  useArrivalCheck(inCity);
 
   function handleAtAirport() {
     setAtAirport(true);
     router.navigate("/next");
+  }
+
+  function openToAirport() {
+    router.navigate("/to-airport");
   }
 
   function openGateRoute() {
@@ -207,6 +252,7 @@ export function OnTimeView({ ticket, flight, onClose }: OnTimeViewProps) {
           minutesToGate={minutesToGate}
           onGatePress={openGateRoute}
           onBoardingLabelPress={toggleMockBoarding}
+          cityTrip={inCity ? { minutes: tripMinutes, leaveBy: leaveByTime(flight, tripMinutes), onPress: openToAirport } : null}
         />
       </FadeInUp>
       <MainAction
@@ -216,7 +262,9 @@ export function OnTimeView({ ticket, flight, onClose }: OnTimeViewProps) {
         gate={gate}
         minutesToBoarding={minutesToBoarding}
         minutesToGate={minutesToGate}
+        cityKm={inCity ? kmFromAirport : null}
         onAtAirport={handleAtAirport}
+        onGetToAirport={openToAirport}
         onPlan={() => router.navigate("/next")}
         onGoToGate={openGateRoute}
       />
