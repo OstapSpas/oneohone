@@ -311,3 +311,48 @@ def test_map_only_prompt_for_airport_with_osm_map() -> None:
     p = build_system_prompt(ticket=TICKET, flight=None, location=None, needs=[], lang="en", wheelchair=False,
                             airport="MAD", airport_name="Madrid Barajas", map_only=True)
     assert "only its OpenStreetMap map" in p and "NO places" not in p
+
+
+# ---------------------------------------------------------------- exits = real OSM entrances
+
+def test_exits_are_the_named_osm_entrances(client) -> None:
+    from app.services import airport_graph as ag
+    names = {x["name"] for x in ag.exit_points("BUD")}
+    assert {"2A Terminal Érkezés", "2B Terminal Érkezés"} <= names          # arrivals doors, not departures
+    r = client.get("/api/airport/BUD/exit-route", params={"src": "gate_b4"}).json()
+    assert r["exit"]["name"] == "2B Terminal Érkezés"
+
+
+def test_terminal_2b_lettering(client, reads) -> None:
+    reads["texts"] = ["Budapest Ferihegy 2B"]
+    r = client.post("/api/airport/BUD/locate", files={"file": PHOTO}).json()
+    assert r["position"]["name"] == "Terminal 2B"
+
+
+def test_madrid_terminal_4_lettering_gives_entrances(client, reads) -> None:
+    reads["texts"] = ["Terminal 4"]
+    r = client.post("/api/airport/MAD/locate", files={"file": PHOTO}).json()
+    assert r["position"] is None and len(r["candidates"]) >= 2
+    near = r["candidates"][0]["node_id"]
+    r = client.post("/api/airport/MAD/locate", params={"near": near}, files={"file": PHOTO}).json()
+    assert r["position"]["node_id"] == near
+
+
+# ---------------------------------------------------------------- bud.hu hours on the OSM map
+
+def test_map_places_get_budhu_hours(client) -> None:
+    places = client.get("/api/airport/BUD/places").json()["places"]
+    enriched = [p for p in places if p.get("info_source") == "bud.hu"]
+    assert len(enriched) >= 15
+    assert all(p["url"].startswith("https://www.bud.hu/") and p["hours_week"] for p in enriched)
+
+
+def test_sunglasses_shop_is_not_the_duty_free(client) -> None:
+    """Word containment: 'Heinemann Sunglasses Sport' must not be glued onto 'Heinemann Duty Free'."""
+    places = client.get("/api/airport/BUD/places").json()["places"]
+    assert not any("Sunglasses" in (p.get("budhu_name") or "") for p in places)
+
+
+def test_curated_heinemann_linked_via_budhu_venue(client) -> None:
+    hein = next(p for p in client.get("/api/places").json() if p["id"] == "shop_heinemann_skycourt")
+    assert hein["map_place_id"]

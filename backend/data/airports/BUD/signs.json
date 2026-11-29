@@ -23,6 +23,16 @@
     "BUD TERMINAL 2A"
    ],
    "source": "OSM indoor 'T2A 2-galéria szint' centroid -> nearest exit node (23 m); terminal 2A building lettering, seen at its entrance"
+  },
+  {
+   "node_id": "n0178",
+   "name": "Terminal 2B",
+   "expected_texts": [
+    "FERIHEGY 2B",
+    "TERMINAL 2B",
+    "BUD TERMINAL 2B"
+   ],
+   "source": "OSM indoor 'T2B 2-galéria szint' centroid -> nearest exit node (22 m); terminal 2B building lettering, seen at its entrance"
   }
  ]
 }

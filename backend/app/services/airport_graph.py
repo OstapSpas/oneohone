@@ -100,6 +100,11 @@ def signs(iata: str) -> list[dict[str, Any]]:
     return (_read(iata, "signs.json") or {}).get("signs", [])
 
 
+def venue_info(iata: str) -> dict[str, dict[str, Any]]:
+    """OSM place id -> bud.hu venue {budhu_name, area, hours (weekly), url} (tools/enrich_map_places.py)."""
+    return (_read(iata, "venue_info.json") or {}).get("venues", {})
+
+
 def curated_links(iata: str) -> dict[str, str]:
     """Curated place id (data/places.json) -> OSM place id (tools/link_curated_places.py)."""
     links = (_read(iata, "curated_links.json") or {}).get("links", {})
@@ -175,13 +180,13 @@ def reload(iata: str | None = None) -> None:
         node_index.cache_clear()
         place_index.cache_clear()
         config.cache_clear()
-        exits.cache_clear()
+        exit_points.cache_clear()
     else:
         _build.cache_clear()
         node_index.cache_clear()
         place_index.cache_clear()
         config.cache_clear()
-        exits.cache_clear()
+        exit_points.cache_clear()
 
 
 # --------------------------------------------------------------------------- #
@@ -353,26 +358,64 @@ def route(
 # --------------------------------------------------------------------------- #
 #  виходи з терміналу і «до найближчого»
 # --------------------------------------------------------------------------- #
-@lru_cache(maxsize=8)
-def exits(iata: str) -> tuple[str, ...]:
-    """Вузли-виходи з терміналу.
+EXIT_SNAP_M = 60          # an OSM entrance farther than this from any walkable node is not used
 
-    Явний список у config.json (`"exits": [node_id, ...]`) має пріоритет. Інакше —
-    виводимо з графа: вузол landside усередині будівлі, сусідній із вуличним
-    (`outdoor`) вузлом, тобто місце, де пішохідна мережа виходить назовні.
-    Нічого не вигадуємо: якщо таких переходів немає — виходів немає.
+
+def _level_numbers(raw: str | None) -> list[int]:
+    out = []
+    for part in str(raw or "").replace(",", ";").split(";"):
+        try:
+            out.append(int(float(part)))
+        except ValueError:
+            pass
+    return out
+
+
+@lru_cache(maxsize=8)
+def exit_points(iata: str) -> tuple[dict[str, Any], ...]:
+    """Terminal exits: [{node_id, name, source}], nearest walkable node for each.
+
+    1. config.json `"exits": [node_id, ...]` — hand-picked, wins;
+    2. OSM building entrances (entrance=*) at ground level — the real doors ("2B Terminal
+       Érkezés"); entrances tagged only for upper levels (departures doors, level=1) are skipped:
+       after landing people leave on the ground floor;
+    3. fallback: a landside node inside the building next to an outdoor one.
+    Nothing is invented: no entrances and no indoor/outdoor transition -> no exits.
     """
     idx = node_index(iata)
     manual = [n for n in (config(iata).get("exits") or []) if n in idx]
     if manual:
-        return tuple(manual)
+        return tuple({"node_id": n, "name": None, "source": "config"} for n in manual)
+
+    raw = (_read(iata, "osm_graph_raw.json") or {}).get("nodes", [])
+    found: dict[str, dict[str, Any]] = {}
+    for e in raw:
+        if not e.get("entrance") or e.get("lat") is None:
+            continue
+        levels = _level_numbers(e.get("level"))
+        if levels and min(levels) > 0:
+            continue
+        pool = [n for n in idx.values() if not n.get("outdoor") and n.get("floor", 0) <= 0] or list(idx.values())
+        best = min(pool, key=lambda n: haversine_m(e["lat"], e["lon"], n["lat"], n["lon"]))
+        if haversine_m(e["lat"], e["lon"], best["lat"], best["lon"]) <= EXIT_SNAP_M:
+            prev = found.get(best["id"])
+            if prev is None or (not prev["name"] and e.get("name")):
+                found[best["id"]] = {"node_id": best["id"], "name": e.get("name"),
+                                     "source": f"OSM entrance {e.get('osm_id')}"}
+    if found:
+        return tuple(sorted(found.values(), key=lambda x: x["node_id"]))
+
     g = graph(iata)
-    found = [
+    derived = [
         nid for nid, n in g.nodes(data=True)
         if n.get("zone") == "landside" and not n.get("outdoor")
         and any(g.nodes[m].get("outdoor") for m in g.neighbors(nid))
     ]
-    return tuple(sorted(found))
+    return tuple({"node_id": n, "name": None, "source": "graph: indoor node next to outdoor"} for n in sorted(derived))
+
+
+def exits(iata: str) -> tuple[str, ...]:
+    return tuple(x["node_id"] for x in exit_points(iata))
 
 
 def route_to_nearest(
@@ -392,7 +435,9 @@ def route_to_exit(iata: str, src: str, accessible: bool = False) -> dict[str, An
     r = route_to_nearest(iata, src, exits(iata), accessible=accessible)
     if r:
         end = node_index(iata)[r["to_node"]]
-        r["exit"] = {"node_id": r["to_node"], "lat": end["lat"], "lon": end["lon"], "floor": end.get("floor", 1)}
+        info = next((x for x in exit_points(iata) if x["node_id"] == r["to_node"]), {})
+        r["exit"] = {"node_id": r["to_node"], "name": info.get("name"), "lat": end["lat"], "lon": end["lon"],
+                     "floor": end.get("floor", 1)}
         if r["steps"] and r["steps"][-1] == "You have arrived":
             r["steps"][-1] = "Exit the terminal here"
     return r
