@@ -144,13 +144,15 @@ export default function OnboardingScreen() {
                   returnKeyType="go"
                   onSubmitEditing={handleFindFlight}
                   accessibilityLabel="Flight number"
-                  className={`h-[52px] flex-1 rounded-btn border bg-field px-4 font-inter text-[16px] text-ink ${inputBorder}`}
+                  className={`h-[52px] min-w-0 flex-1 rounded-btn border bg-field px-4 font-inter text-[16px] text-ink ${inputBorder}`}
                 />
-                <Button variant="ink" width={52} height={52} oneLayer loading={searching} onPress={handleFindFlight} accessibilityLabel="Find flight">
-                  <View className="flex-1 items-center justify-center">
-                    <Icon name="arrowRight" color="white" size={22} strokeWidth={2.2} />
-                  </View>
-                </Button>
+                <View className="shrink-0">
+                  <Button variant="ink" width={52} height={52} oneLayer loading={searching} onPress={handleFindFlight} accessibilityLabel="Find flight">
+                    <View className="flex-1 items-center justify-center">
+                      <Icon name="arrowRight" color="white" size={22} strokeWidth={2.2} />
+                    </View>
+                  </Button>
+                </View>
               </View>
             </View>
           </FadeInUp>
