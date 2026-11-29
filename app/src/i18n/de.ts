@@ -9,7 +9,6 @@ export const de: Dictionary = {
   needLuggage: "Großes Gepäck",
   needsHint: "Ändert Routen (Aufzüge) und KI-Antworten.",
   done: "Fertig",
-  languageAndNeeds: "Sprache und Bedürfnisse",
   chatServerError: "Entschuldigung, der Server ist nicht erreichbar. Bitte versuchen Sie es erneut.",
   badgeOnTime: "PÜNKTLICH",
   badgeDelayed: "VERSPÄTET",
@@ -422,4 +421,8 @@ export const de: Dictionary = {
   askAirBuddy: "Air Buddy fragen",
   askAirBuddyHint: "Regeln, Hilfe, alles",
   exploreChip: "ERKUNDEN",
+  settings: "Einstellungen",
+  locationLabel: "Standort",
+  locationOn: "An",
+  locationOff: "Aus",
 };

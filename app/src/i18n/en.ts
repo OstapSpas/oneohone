@@ -7,7 +7,6 @@ export const en = {
   needLuggage: "Large luggage",
   needsHint: "Changes routes (lifts) and AI answers.",
   done: "Done",
-  languageAndNeeds: "Language and needs",
   chatServerError: "Sorry, I couldn't reach the server. Please try again.",
   badgeOnTime: "ON TIME",
   badgeDelayed: "DELAYED",
@@ -420,4 +419,8 @@ export const en = {
   askAirBuddy: "Ask Air Buddy",
   askAirBuddyHint: "Rules, help, anything",
   exploreChip: "EXPLORE",
+  settings: "Settings",
+  locationLabel: "Location",
+  locationOn: "On",
+  locationOff: "Off",
 };

@@ -9,7 +9,6 @@ export const hu: Dictionary = {
   needLuggage: "Nagy poggyász",
   needsHint: "Módosítja az útvonalakat (liftek) és az MI válaszait.",
   done: "Kész",
-  languageAndNeeds: "Nyelv és igények",
   chatServerError: "Elnézést, nem érem el a szervert. Kérjük, próbálja újra.",
   badgeOnTime: "IDŐBEN",
   badgeDelayed: "KÉSIK",
@@ -422,4 +421,8 @@ export const hu: Dictionary = {
   askAirBuddy: "Kérdezd Air Buddyt",
   askAirBuddyHint: "Szabályok, segítség, bármi",
   exploreChip: "FELFEDEZÉS",
+  settings: "Beállítások",
+  locationLabel: "Helymeghatározás",
+  locationOn: "Be",
+  locationOff: "Ki",
 };

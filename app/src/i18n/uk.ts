@@ -9,7 +9,6 @@ export const uk: Dictionary = {
   needLuggage: "Великий багаж",
   needsHint: "Змінює маршрути (ліфти) і відповіді ШІ.",
   done: "Готово",
-  languageAndNeeds: "Мова та потреби",
   chatServerError: "Вибачте, не вдалося з'єднатися із сервером. Спробуйте ще раз.",
   badgeOnTime: "ВЧАСНО",
   badgeDelayed: "ЗАТРИМКА",
@@ -422,4 +421,8 @@ export const uk: Dictionary = {
   askAirBuddy: "Запитати Air Buddy",
   askAirBuddyHint: "Правила, допомога, будь-що",
   exploreChip: "ДОСЛІДЖЕННЯ",
+  settings: "Налаштування",
+  locationLabel: "Геолокація",
+  locationOn: "Увімкнено",
+  locationOff: "Вимкнено",
 };

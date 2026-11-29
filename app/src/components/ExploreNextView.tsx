@@ -11,7 +11,7 @@ import { ExploreAirportPill } from "@/components/ExploreAirportPill";
 import { FadeInUp } from "@/components/FadeInUp";
 import { FilterChips } from "@/components/FilterChips";
 import { Icon } from "@/components/Icon";
-import { LanguagePill, TAB_PILL_HEIGHT } from "@/components/LanguagePill";
+import { SettingsButton } from "@/components/SettingsButton";
 import { MonoLabel } from "@/components/MonoLabel";
 import { PlaceSectionRow } from "@/components/PlaceSectionRow";
 import { PressScale } from "@/components/PressScale";
@@ -129,7 +129,7 @@ export function ExploreNextView({ airport }: ExploreNextViewProps) {
     >
       <FadeInUp index={0} className="flex-row items-center justify-between gap-2">
         <ExploreAirportPill label={`${airport.iata} · ${airport.city}`} />
-        <LanguagePill height={TAB_PILL_HEIGHT} />
+        <SettingsButton />
       </FadeInUp>
 
       <FadeInUp index={1} className="mt-4">
