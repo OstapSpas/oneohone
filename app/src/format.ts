@@ -27,6 +27,13 @@ export function airlineName(airlineIata: string): string {
   return AIRLINE_NAMES[airlineIata] ?? airlineIata;
 }
 
+export function flightAirline(airlineIata: string, flight: { airline_name?: string | null } | null | undefined): string {
+  if (flight && flight.airline_name) {
+    return flight.airline_name;
+  }
+  return airlineName(airlineIata);
+}
+
 export function cityName(airportIata: string): string {
   return CITY_NAMES[airportIata] ?? airportIata;
 }

@@ -26,6 +26,7 @@ import { ServerError } from "@/components/ServerError";
 import { SignCamera } from "@/components/SignCamera";
 import { Toast } from "@/components/Toast";
 import { findMapPlace, gateCode, type MapPoint } from "@/mapBridge";
+import { AIRLINE_DESK_PLACE } from "@/navigation";
 import { isPositionFresh, minutesSince } from "@/position";
 import { DEFAULT_AIRPORT, useStore } from "@/store";
 import type { MapLocateResponse, MapSpot, NavDestination, NavPosition, Place, PositionSource, Route } from "@/types";
@@ -49,6 +50,13 @@ function splitIds(value: string | undefined): string[] {
   return value.split(",").filter((id) => id !== "");
 }
 
+function deskFallback(mapPlaces: Place[], id: string): Place | null {
+  if (id !== AIRLINE_DESK_PLACE) {
+    return null;
+  }
+  return mapPlaces.find((place) => place.category === "info") ?? null;
+}
+
 function resolveTarget(destination: NavDestination, mapPlaces: Place[], legacyPlaces: Place[]): Target {
   if (destination.type === "exit") {
     return { name: "Nearest exit", mapRef: "exit", legacyId: null };
@@ -61,7 +69,7 @@ function resolveTarget(destination: NavDestination, mapPlaces: Place[], legacyPl
   }
   const legacy = legacyPlaces.find((place) => place.id === id) ?? null;
   const linkedId = legacy?.map_place_id ?? id;
-  const onMap = findMapPlace(mapPlaces, id) ?? findMapPlace(mapPlaces, linkedId);
+  const onMap = findMapPlace(mapPlaces, id) ?? findMapPlace(mapPlaces, linkedId) ?? deskFallback(mapPlaces, id);
   return {
     name: onMap?.name ?? legacy?.name ?? id,
     mapRef: onMap ? onMap.id : null,

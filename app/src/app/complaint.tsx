@@ -12,7 +12,7 @@ import { Button } from "@/components/Button";
 import { FadeInUp } from "@/components/FadeInUp";
 import { Icon } from "@/components/Icon";
 import { MonoLabel } from "@/components/MonoLabel";
-import { airlineName, flightNumber, hidePnr, shortDate } from "@/format";
+import { flightAirline, flightNumber, hidePnr, shortDate } from "@/format";
 import { useStore } from "@/store";
 
 const COPIED_MESSAGE_MS = 2000;
@@ -154,7 +154,7 @@ export default function ComplaintScreen() {
     return null;
   }
 
-  const airline = airlineName(ticket.airline_iata);
+  const airline = flightAirline(ticket.airline_iata, flight);
   const amountText = compensation ? `€${compensation}` : "compensation";
   const receiptsText = receiptCount === 0 ? "· PHOTO" : `· ${receiptCount} ADDED`;
 

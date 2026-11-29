@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useEffect, useRef } from "react";
 import { Animated, Easing, Text, View } from "react-native";
 
+import { AirlineDeskButton } from "@/components/AirlineDeskButton";
 import { Button } from "@/components/Button";
 import { DashedLine } from "@/components/DashedLine";
 import { DisruptionBanner } from "@/components/DisruptionBanner";
@@ -10,12 +11,11 @@ import { FlightHeader } from "@/components/FlightHeader";
 import { Icon } from "@/components/Icon";
 import { SourceLine } from "@/components/SourceLine";
 import { AirportCode, Ticket, TicketHeaderRow } from "@/components/Ticket";
-import { airlineName, cityName, dayLabel, flightNumber, timeOf } from "@/format";
-import { openMap } from "@/navigation";
+import { flightAirline, cityName, dayLabel, flightNumber, timeOf } from "@/format";
+import { openAirlineDesk } from "@/navigation";
 import { useStore } from "@/store";
 import type { FlightStatus, Ticket as TicketData } from "@/types";
 
-const AIRLINE_DESK_PLACE = "info_sky";
 const PLANE_SIZE = 20;
 
 function PlaneFlyingAway() {
@@ -69,20 +69,14 @@ interface MissedViewProps {
 export function MissedView({ ticket, flight, onClose }: MissedViewProps) {
   const reset = useStore((state) => state.reset);
 
-  const airline = airlineName(ticket.airline_iata);
+  const airline = flightAirline(ticket.airline_iata, flight);
   const departedTime = timeOf(flight.actual_dep ?? flight.estimated_dep ?? flight.scheduled_dep);
   const landsTime = timeOf(flight.estimated_arr ?? flight.scheduled_arr);
-
-  function openDeskRoute() {
-    openMap({ type: "place", id: AIRLINE_DESK_PLACE });
-  }
 
   function addAnotherFlight() {
     reset();
     router.replace("/onboarding");
   }
-
-  const deskTitle = `Route to ${airline} desk`;
 
   const top = (
     <>
@@ -124,7 +118,7 @@ export function MissedView({ ticket, flight, onClose }: MissedViewProps) {
         kind="missed"
         title="Your flight has already left"
         subtitle={`Departed ${departedTime} · here is what you can do`}
-        onPress={openDeskRoute}
+        onPress={openAirlineDesk}
       />
       <FadeInUp index={2} className="mt-[22px]">
         <FlightHeader label={`My flight · ${dayLabel(ticket.date)}`} title={`To ${cityName(ticket.to)}`} status="missed" onClose={onClose} />
@@ -136,7 +130,7 @@ export function MissedView({ ticket, flight, onClose }: MissedViewProps) {
         <SourceLine source={flight.source} updatedAt={flight.updated_at} detail={`departed ${departedTime}`} />
       </FadeInUp>
       <FadeInUp index={5} className="mt-5">
-        <Button variant="ink" title={deskTitle} icon="navigate" onPress={openDeskRoute} />
+        <AirlineDeskButton airline={airline} />
       </FadeInUp>
       <FadeInUp index={5} className="mt-2">
         <Button variant="white" title="Add another flight" icon="plus" height={48} radius={16} fontSize={15} onPress={addAnotherFlight} />

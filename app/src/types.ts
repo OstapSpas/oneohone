@@ -34,6 +34,9 @@ export interface FlightStatus {
   origin?: string | null;
   destination?: string | null;
   schengen?: boolean | null;
+  origin_city?: string | null;
+  destination_city?: string | null;
+  airline_name?: string | null;
 }
 
 export type PlaceCategory =

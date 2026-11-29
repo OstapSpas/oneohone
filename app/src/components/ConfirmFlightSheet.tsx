@@ -11,7 +11,7 @@ import { Overlay } from "@/components/Overlay";
 import { SheetPanel } from "@/components/SheetPanel";
 import { AirportCode, Ticket as TicketShell, TicketFieldLabel, TicketHeaderRow } from "@/components/Ticket";
 import { getFlightState } from "@/flightState";
-import { airlineName, cityName, flightNumber, passengerShortName, shortDate, timeOf } from "@/format";
+import { flightAirline, cityName, flightNumber, passengerShortName, shortDate, timeOf } from "@/format";
 import type { FlightStatus, Ticket } from "@/types";
 
 function GlidingPlane() {
@@ -102,7 +102,7 @@ function SheetContent({ ticket, onConfirm, onClose }: SheetContentProps) {
 
   const top = (
     <>
-      <TicketHeaderRow left={`${flightNumber(ticket.flight_iata)} · ${airlineName(ticket.airline_iata)}`} right={shortDate(ticket.date)} />
+      <TicketHeaderRow left={`${flightNumber(ticket.flight_iata)} · ${flightAirline(ticket.airline_iata, flight)}`} right={shortDate(ticket.date)} />
       <View className="mt-4 flex-row items-center gap-3.5">
         <AirportCode code={ticket.from} size={44} />
         <GlidingPlane />

@@ -10,9 +10,9 @@ import walkMinutesMock from "@/mocks/walkMinutes.json";
 import { Platform } from "react-native";
 
 import {
-  airlineName,
   cityName,
   compensationForDistance,
+  flightAirline,
   flightNumber,
   localIsoDate,
   longDate,
@@ -208,7 +208,7 @@ function disruptionSentence(flight: FlightStatus): string {
 
 function getMockComplaint(request: ComplaintRequest): ComplaintResponse {
   const { ticket, flight } = request;
-  const airline = airlineName(ticket.airline_iata);
+  const airline = flightAirline(ticket.airline_iata, flight);
   const number = flightNumber(ticket.flight_iata);
   const date = longDate(ticket.date);
   const amount = compensationForDistance(flight.distance_km) ?? 400;

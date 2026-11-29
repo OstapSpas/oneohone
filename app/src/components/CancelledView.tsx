@@ -1,7 +1,6 @@
-import { router } from "expo-router";
 import { Text, View } from "react-native";
 
-import { Button } from "@/components/Button";
+import { AirlineDeskButton } from "@/components/AirlineDeskButton";
 import { DashedLine } from "@/components/DashedLine";
 import { DisruptionBanner } from "@/components/DisruptionBanner";
 import { FadeInUp } from "@/components/FadeInUp";
@@ -9,7 +8,7 @@ import { FlightHeader } from "@/components/FlightHeader";
 import { Icon } from "@/components/Icon";
 import { SourceLine } from "@/components/SourceLine";
 import { AirportCode, Ticket, TicketHeaderRow } from "@/components/Ticket";
-import { airlineName, cityName, dayLabel, flightNumber, timeOf } from "@/format";
+import { flightAirline, cityName, dayLabel, flightNumber, timeOf } from "@/format";
 import type { FlightStatus, Ticket as TicketData } from "@/types";
 
 function CancelledRoute() {
@@ -45,7 +44,7 @@ interface CancelledViewProps {
 }
 
 export function CancelledView({ ticket, flight, onClose }: CancelledViewProps) {
-  const airline = airlineName(ticket.airline_iata);
+  const airline = flightAirline(ticket.airline_iata, flight);
 
   const top = (
     <>
@@ -82,7 +81,7 @@ export function CancelledView({ ticket, flight, onClose }: CancelledViewProps) {
         <SourceLine source={flight.source} updatedAt={flight.updated_at} />
       </FadeInUp>
       <FadeInUp index={5} className="mt-[22px]">
-        <Button variant="red" title="What should I do?" onPress={() => router.push("/disruption")} />
+        <AirlineDeskButton airline={airline} />
       </FadeInUp>
     </View>
   );

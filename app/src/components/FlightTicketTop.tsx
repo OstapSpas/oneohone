@@ -4,7 +4,7 @@ import { DashedLine } from "@/components/DashedLine";
 import { Icon } from "@/components/Icon";
 import { MonoLabel } from "@/components/MonoLabel";
 import { AirportCode, TicketHeaderRow } from "@/components/Ticket";
-import { airlineName, cityName, flightNumber, minutesBetween, shortDuration, timeOf } from "@/format";
+import { flightAirline, cityName, flightNumber, minutesBetween, shortDuration, timeOf } from "@/format";
 import type { FlightStatus, Ticket } from "@/types";
 
 function RouteWithPlane() {
@@ -43,7 +43,7 @@ export function FlightTicketTop({ ticket, flight }: FlightTicketTopProps) {
   return (
     <>
       <TicketHeaderRow
-        left={`${flightNumber(ticket.flight_iata)} · ${airlineName(ticket.airline_iata)}`}
+        left={`${flightNumber(ticket.flight_iata)} · ${flightAirline(ticket.airline_iata, flight)}`}
         right={`Terminal ${flight?.terminal ?? "—"}`}
       />
       <View className="mt-3.5 flex-row items-center gap-3.5">

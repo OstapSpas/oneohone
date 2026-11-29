@@ -14,14 +14,13 @@ import { FadeInUp } from "@/components/FadeInUp";
 import { Icon, type IconColor, type IconName } from "@/components/Icon";
 import { MonoLabel } from "@/components/MonoLabel";
 import { SourceChip } from "@/components/SourceChip";
-import { airlineName, cityName, flightNumber, kilometers, minutesAgo, shortDate, shortDuration, timeOf } from "@/format";
+import { flightAirline, cityName, flightNumber, kilometers, minutesAgo, shortDate, shortDuration, timeOf } from "@/format";
 import { getFlightState } from "@/flightState";
-import { openMap } from "@/navigation";
+import { AIRLINE_DESK_PLACE, openAirlineDesk, openMap } from "@/navigation";
 import { useStore } from "@/store";
 import type { FlightStatus, Hotel, RightsResponse, Ticket } from "@/types";
 
 const DEFAULT_START_NODE = "skycourt";
-const AIRLINE_DESK_PLACE = "info_sky";
 const ASSISTANCE_DESK_PLACE = "prm_sky";
 
 interface ChecklistStep {
@@ -45,7 +44,7 @@ const CARE_ITEMS: CareItem[] = [
 ];
 
 function checklistSteps(ticket: Ticket, flight: FlightStatus | null): ChecklistStep[] {
-  const airline = airlineName(ticket.airline_iata);
+  const airline = flightAirline(ticket.airline_iata, flight);
   if (getFlightState(flight, null) === "cancelled") {
     return [
       { id: "desk", title: `Go to the ${airline} desk`, hint: `Gate area ${flight?.terminal ?? ""} · they rebook or refund`.trim() },
@@ -68,7 +67,7 @@ function statusLabel(flight: FlightStatus | null): string {
 }
 
 function introText(ticket: Ticket, flight: FlightStatus | null): string {
-  const airline = airlineName(ticket.airline_iata);
+  const airline = flightAirline(ticket.airline_iata, flight);
   const departure = timeOf(flight?.scheduled_dep);
   const destination = cityName(ticket.to);
   if (getFlightState(flight, null) === "cancelled") {
@@ -315,7 +314,7 @@ export default function DisruptionScreen() {
   const steps = checklistSteps(ticket, flight);
   const doneCount = steps.filter((step) => done[step.id]).length;
   const cancelled = getFlightState(flight, null) === "cancelled";
-  const airline = airlineName(ticket.airline_iata);
+  const airline = flightAirline(ticket.airline_iata, flight);
   const deskText = deskMinutes === null ? `Route to ${airline} desk` : `Route to ${airline} desk · ${deskMinutes} min`;
   const compensation = rights?.compensation_eur ?? null;
 
@@ -375,7 +374,7 @@ export default function DisruptionScreen() {
               radius={14}
               fontSize={14}
               oneLayer
-              onPress={() => openMap({ type: "place", id: AIRLINE_DESK_PLACE })}
+              onPress={openAirlineDesk}
             />
           </View>
         </Card>

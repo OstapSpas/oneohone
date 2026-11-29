@@ -11,7 +11,7 @@ import { Icon } from "@/components/Icon";
 import { MonoLabel } from "@/components/MonoLabel";
 import { SourceLine } from "@/components/SourceLine";
 import { AirportCode, GateBox, Ticket, TicketFieldLabel, TicketHeaderRow } from "@/components/Ticket";
-import { airlineName, cityName, dayLabel, flightNumber, minutesBetween, shortDuration, timeOf } from "@/format";
+import { flightAirline, cityName, dayLabel, flightNumber, minutesBetween, shortDuration, timeOf } from "@/format";
 import type { FlightStatus, Ticket as TicketData } from "@/types";
 
 const LONG_DELAY_MIN = 120;
@@ -54,7 +54,7 @@ export function DelayedView({ ticket, flight, onClose }: DelayedViewProps) {
   const delay = flight.delay_min ?? 0;
   const delayText = shortDuration(delay);
   const duration = minutesBetween(flight.scheduled_dep, flight.scheduled_arr);
-  const airline = airlineName(ticket.airline_iata);
+  const airline = flightAirline(ticket.airline_iata, flight);
 
   const top = (
     <>
