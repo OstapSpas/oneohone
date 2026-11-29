@@ -56,6 +56,7 @@ export interface Place {
   accessible?: boolean | null;
   source: string;
   description?: string | null;
+  image_url?: string | null;
   walk_minutes?: number | null;
   on_route_to_gate?: boolean | null;
   price_level?: 1 | 2 | 3 | null;

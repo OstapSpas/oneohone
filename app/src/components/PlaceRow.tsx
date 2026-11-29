@@ -2,6 +2,7 @@ import { Pressable, Text, View } from "react-native";
 
 import { CATEGORY_LOOKS, CategoryIcon } from "@/components/CategoryIcon";
 import { PlaceInfo } from "@/components/PlaceInfo";
+import { PlacePhoto } from "@/components/PlacePhoto";
 import type { PlaceItem } from "@/places";
 
 interface PlaceRowProps {
@@ -18,8 +19,9 @@ export function PlaceRow({ place, onPress }: PlaceRowProps) {
       accessibilityLabel={`${place.name}, ${place.walkMinutes} min`}
       className="flex-row items-center gap-3 rounded-[18px] border border-line bg-card px-3 py-2.5 active:opacity-80"
     >
-      <View className={`h-10 w-10 items-center justify-center rounded-[13px] ${look.bgClass}`}>
+      <View className={`h-10 w-10 items-center justify-center overflow-hidden rounded-[13px] ${look.bgClass}`}>
         <CategoryIcon kind={place.kind} size={20} />
+        <PlacePhoto uri={place.imageUrl} />
       </View>
       <View className="flex-1">
         <Text className="font-inter-bold text-[15px] text-ink" numberOfLines={1}>
