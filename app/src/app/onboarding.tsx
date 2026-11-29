@@ -11,6 +11,7 @@ import { ConfirmFlightSheet } from "@/components/ConfirmFlightSheet";
 import { FadeInUp } from "@/components/FadeInUp";
 import { Icon } from "@/components/Icon";
 import { LanguagePill } from "@/components/LanguagePill";
+import { LocationAskPopup } from "@/components/LocationAskPopup";
 import { LogoBadge } from "@/components/LogoBadge";
 import { MonoLabel } from "@/components/MonoLabel";
 import { askLocationPermission } from "@/location";
@@ -25,29 +26,6 @@ function OrDivider() {
       <View className="h-px flex-1 bg-line" />
       <MonoLabel>{t("or")}</MonoLabel>
       <View className="h-px flex-1 bg-line" />
-    </View>
-  );
-}
-
-interface LocationCardProps {
-  onAllow: () => void;
-  onNotNow: () => void;
-}
-
-function LocationCard({ onAllow, onNotNow }: LocationCardProps) {
-  const t = useT();
-  return (
-    <View className="gap-3 rounded-[22px] border border-line bg-card px-[18px] py-4">
-      <View className="flex-row items-center gap-2.5">
-        <Icon name="pin" color="blue" size={18} />
-        <Text className="flex-1 font-inter text-[14px] leading-5 text-text2">
-          {t("shareLocation")}
-        </Text>
-      </View>
-      <View className="flex-row gap-2.5">
-        <Button variant="blue" title={t("allowLocation")} width="flex" height={44} radius={14} fontSize={15} oneLayer onPress={onAllow} />
-        <Button variant="white" title={t("notNow")} width="flex" height={44} radius={14} fontSize={15} oneLayer onPress={onNotNow} />
-      </View>
     </View>
   );
 }
@@ -125,8 +103,8 @@ export default function OnboardingScreen() {
   }
 
   async function handleAllowLocation() {
-    setLocationAsked();
     const granted = await askLocationPermission();
+    setLocationAsked();
     if (granted) {
       detectAirport();
     }
@@ -207,12 +185,6 @@ export default function OnboardingScreen() {
               </View>
             </View>
           </FadeInUp>
-
-          {locationAsked ? null : (
-            <FadeInUp index={4}>
-              <LocationCard onAllow={handleAllowLocation} onNotNow={setLocationAsked} />
-            </FadeInUp>
-          )}
         </View>
 
         <FadeInUp index={5} className="flex-row items-center justify-center gap-2">
@@ -222,6 +194,7 @@ export default function OnboardingScreen() {
       </ScrollView>
 
       <ConfirmFlightSheet ticket={draftTicket} onConfirm={handleConfirm} onReject={handleReject} />
+      <LocationAskPopup visible={!locationAsked} onAllow={handleAllowLocation} onNotNow={setLocationAsked} />
     </View>
   );
 }

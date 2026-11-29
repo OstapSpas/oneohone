@@ -255,7 +255,6 @@ export const hu: Dictionary = {
   tabNext: "Mi következik?",
   tabAssistant: "Asszisztens",
   or: "Vagy",
-  shareLocation: "Ossza meg a helyzetét, és tudni fogom, mikor van a repülőtéren.",
   allowLocation: "Engedélyezés",
   notNow: "Most nem",
   checkConnection: "Ellenőrizze a kapcsolatot, és próbálja újra.",
@@ -382,4 +381,9 @@ export const hu: Dictionary = {
   airportMap: "Repülőtéri térkép",
   open247: "Éjjel-nappal nyitva",
   openUntil: "Nyitva {time}-ig",
+  locationAskTitle: "Megtalálom a repteret automatikusan",
+  locationAskText: "Engedélyezd a helyadatokat, és tudni fogom, mikor vagy a reptéren — és megmutatom az utat a kapuhoz.",
+  locationAskRoutes: "Útvonalak a terminálon belül",
+  locationAskLeave: "Mikor indulj a reptérre",
+  locationAskPrivacy: "A TELEFONODON MARAD · BÁRMIKOR MÓDOSÍTHATÓ",
 };

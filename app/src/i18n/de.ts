@@ -255,7 +255,6 @@ export const de: Dictionary = {
   tabNext: "Was jetzt?",
   tabAssistant: "Assistent",
   or: "Oder",
-  shareLocation: "Teilen Sie Ihren Standort, dann weiß ich, wann Sie am Flughafen sind.",
   allowLocation: "Standort erlauben",
   notNow: "Nicht jetzt",
   checkConnection: "Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
@@ -382,4 +381,9 @@ export const de: Dictionary = {
   airportMap: "Flughafenkarte",
   open247: "Rund um die Uhr geöffnet",
   openUntil: "Geöffnet bis {time}",
+  locationAskTitle: "Flughafen automatisch finden",
+  locationAskText: "Erlaube den Standort, dann weiß ich, wann du am Flughafen bist — und zeige dir den Weg zum Gate.",
+  locationAskRoutes: "Wege im Terminal",
+  locationAskLeave: "Wann du zum Flughafen losmusst",
+  locationAskPrivacy: "BLEIBT AUF DEM HANDY · JEDERZEIT ÄNDERBAR",
 };

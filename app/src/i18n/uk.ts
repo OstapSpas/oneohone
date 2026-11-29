@@ -255,7 +255,6 @@ export const uk: Dictionary = {
   tabNext: "Що далі?",
   tabAssistant: "Помічник",
   or: "Або",
-  shareLocation: "Поділіться геолокацією, і я знатиму, коли ви в аеропорту.",
   allowLocation: "Дозволити",
   notNow: "Не зараз",
   checkConnection: "Перевірте з'єднання і спробуйте ще раз.",
@@ -382,4 +381,9 @@ export const uk: Dictionary = {
   airportMap: "Карта аеропорту",
   open247: "Цілодобово",
   openUntil: "Працює до {time}",
+  locationAskTitle: "Знайду ваш аеропорт автоматично",
+  locationAskText: "Дозвольте геолокацію — і я знатиму, коли ви в аеропорту, та покажу шлях до вашого гейту.",
+  locationAskRoutes: "Маршрути всередині терміналу",
+  locationAskLeave: "Коли виїжджати в аеропорт",
+  locationAskPrivacy: "ЛИШАЄТЬСЯ НА ТЕЛЕФОНІ · МОЖНА ЗМІНИТИ",
 };

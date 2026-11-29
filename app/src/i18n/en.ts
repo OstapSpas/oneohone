@@ -252,7 +252,6 @@ export const en = {
   tabNext: "What's next?",
   tabAssistant: "Assistant",
   or: "Or",
-  shareLocation: "Share your location and I'll know when you're at the airport.",
   allowLocation: "Allow location",
   notNow: "Not now",
   checkConnection: "Check your connection and try again.",
@@ -380,4 +379,9 @@ export const en = {
   open247: "Open 24/7",
   openUntil: "Open til {time}",
   missedDesk: "{airline} desk",
+  locationAskTitle: "Find your airport automatically",
+  locationAskText: "Allow location and I'll know when you're at the airport — and show the way to your gate.",
+  locationAskRoutes: "Routes inside the terminal",
+  locationAskLeave: "When to leave for the airport",
+  locationAskPrivacy: "STAYS ON THIS PHONE · CHANGE ANYTIME",
 };
