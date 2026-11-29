@@ -1,8 +1,7 @@
 import { router } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Animated, Easing, Text, View } from "react-native";
 
-import { getRoute } from "@/api";
 import { Button } from "@/components/Button";
 import { DashedLine } from "@/components/DashedLine";
 import { DisruptionBanner } from "@/components/DisruptionBanner";
@@ -17,7 +16,6 @@ import { useStore } from "@/store";
 import type { FlightStatus, Ticket as TicketData } from "@/types";
 
 const AIRLINE_DESK_PLACE = "info_sky";
-const DEFAULT_START_NODE = "skycourt";
 const PLANE_SIZE = 20;
 
 function PlaneFlyingAway() {
@@ -69,22 +67,11 @@ interface MissedViewProps {
 }
 
 export function MissedView({ ticket, flight, onClose }: MissedViewProps) {
-  const locationNode = useStore((state) => state.locationNode);
-  const needs = useStore((state) => state.needs);
   const reset = useStore((state) => state.reset);
-  const [deskMinutes, setDeskMinutes] = useState<number | null>(null);
 
   const airline = airlineName(ticket.airline_iata);
   const departedTime = timeOf(flight.actual_dep ?? flight.estimated_dep ?? flight.scheduled_dep);
   const landsTime = timeOf(flight.estimated_arr ?? flight.scheduled_arr);
-  const startNode = locationNode ?? DEFAULT_START_NODE;
-  const accessible = needs.includes("wheelchair");
-
-  useEffect(() => {
-    getRoute(startNode, AIRLINE_DESK_PLACE, accessible)
-      .then((route) => setDeskMinutes(Math.round(route.minutes)))
-      .catch(() => setDeskMinutes(null));
-  }, [startNode, accessible]);
 
   function openDeskRoute() {
     openMap({ type: "place", id: AIRLINE_DESK_PLACE });
@@ -95,10 +82,7 @@ export function MissedView({ ticket, flight, onClose }: MissedViewProps) {
     router.replace("/onboarding");
   }
 
-  let deskTitle = `Route to ${airline} desk`;
-  if (deskMinutes !== null) {
-    deskTitle = `${deskTitle} · ${deskMinutes} min`;
-  }
+  const deskTitle = `Route to ${airline} desk`;
 
   const top = (
     <>
