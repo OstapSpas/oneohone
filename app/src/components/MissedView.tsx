@@ -12,6 +12,7 @@ import { Icon } from "@/components/Icon";
 import { SourceLine } from "@/components/SourceLine";
 import { AirportCode, Ticket, TicketHeaderRow } from "@/components/Ticket";
 import { airlineName, cityName, dayLabel, flightNumber, timeOf } from "@/format";
+import { openMap } from "@/navigation";
 import { useStore } from "@/store";
 import type { FlightStatus, Ticket as TicketData } from "@/types";
 
@@ -86,7 +87,7 @@ export function MissedView({ ticket, flight, onClose }: MissedViewProps) {
   }, [startNode, accessible]);
 
   function openDeskRoute() {
-    router.navigate({ pathname: "/map", params: { routeTo: AIRLINE_DESK_PLACE } });
+    openMap({ type: "place", id: AIRLINE_DESK_PLACE });
   }
 
   function addAnotherFlight() {

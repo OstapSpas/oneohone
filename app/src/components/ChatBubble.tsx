@@ -7,7 +7,9 @@ import { Button } from "@/components/Button";
 import { ConfidenceLine } from "@/components/ConfidenceLine";
 import { Icon, type IconName } from "@/components/Icon";
 import { SourceChip } from "@/components/SourceChip";
-import type { Action, UiChatMessage } from "@/types";
+import { gateCode } from "@/mapBridge";
+import { openMap } from "@/navigation";
+import type { Action, NavDestination, UiChatMessage } from "@/types";
 
 const markdownStyles = {
   body: { color: colors.ink, fontSize: 15, lineHeight: 21, fontFamily: "Inter_400Regular" },
@@ -20,9 +22,20 @@ const markdownStyles = {
   bullet_list_icon: { color: colors.blue, marginRight: 8 },
 };
 
+function destinationFor(placeId: string): NavDestination {
+  if (placeId === "exit") {
+    return { type: "exit" };
+  }
+  const code = gateCode(placeId);
+  if (code) {
+    return { type: "gate", id: code };
+  }
+  return { type: "place", id: placeId };
+}
+
 function runAction(action: Action) {
   if (action.type === "show_route") {
-    router.navigate({ pathname: "/map", params: { routeTo: action.to_place_id } });
+    openMap(destinationFor(action.to_place_id));
     return;
   }
   if (action.type === "show_places") {

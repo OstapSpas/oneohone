@@ -7,6 +7,8 @@ import rightsMock from "@/mocks/rights.json";
 import routeMock from "@/mocks/route.json";
 import ticketMock from "@/mocks/ticket.json";
 import walkMinutesMock from "@/mocks/walkMinutes.json";
+import { Platform } from "react-native";
+
 import {
   airlineName,
   cityName,
@@ -27,6 +29,7 @@ import type {
   FlightStatus,
   Hotel,
   LocateResponse,
+  MapLocateResponse,
   MapNode,
   Place,
   PlaceCategory,
@@ -105,10 +108,20 @@ async function deleteJson<T>(path: string): Promise<T> {
   return response.json();
 }
 
-async function postFile<T>(path: string, file: UploadFile): Promise<T> {
-  const form = new FormData();
+async function appendFile(form: FormData, file: UploadFile) {
+  if (Platform.OS === "web") {
+    const fileResponse = await fetch(file.uri);
+    const blob = await fileResponse.blob();
+    form.append("file", blob, file.name);
+    return;
+  }
   form.append("file", file as unknown as Blob);
-  const response = await fetch(buildUrl(path), { method: "POST", body: form });
+}
+
+async function postFile<T>(path: string, file: UploadFile, params?: QueryParams): Promise<T> {
+  const form = new FormData();
+  await appendFile(form, file);
+  const response = await fetch(buildUrl(path, params), { method: "POST", body: form });
   if (!response.ok) {
     throw new Error(`POST ${path} failed: ${response.status}`);
   }
@@ -410,4 +423,22 @@ export function getNearestNode(lat: number, lon: number, floor: number, airport 
 
 export function detectAirportAt(lat: number, lon: number): Promise<DetectResponse> {
   return getJson("/api/airports/detect", { lat, lon });
+}
+
+export function getExitRoute(from: string, accessible = false, airport = AIRPORT): Promise<Route> {
+  return getJson(`/api/airport/${airport}/exit-route`, { src: from, accessible });
+}
+
+export function locateOnMap(photo: UploadFile, near: string | null, airport = AIRPORT): Promise<MapLocateResponse> {
+  return postFile(`/api/airport/${airport}/locate`, photo, { near: near ?? undefined });
+}
+
+export function navigateByPhoto(
+  photo: UploadFile,
+  destination: string,
+  near: string | null,
+  accessible = false,
+  airport = AIRPORT,
+): Promise<MapLocateResponse> {
+  return postFile(`/api/airport/${airport}/navigate`, photo, { dest: destination, near: near ?? undefined, accessible });
 }

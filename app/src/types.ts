@@ -62,6 +62,7 @@ export interface Place {
   note?: string | null;
   lat?: number | null;
   lon?: number | null;
+  map_place_id?: string | null;
 }
 
 export interface PathPoint {
@@ -140,6 +141,28 @@ export interface LocateResponse {
   lat?: number | null;
   lon?: number | null;
   floor?: number | null;
+}
+
+export type MapSpotKind = "gate" | "place" | "landmark";
+
+export interface MapSpot {
+  node_id: string;
+  place_id: string | null;
+  name: string;
+  kind: MapSpotKind;
+  lat: number;
+  lon: number;
+  floor: number;
+}
+
+export interface MapLocateResponse {
+  airport: string;
+  position: MapSpot | null;
+  confidence: Confidence;
+  read_text: string;
+  reason: string;
+  candidates: MapSpot[];
+  route?: Route | null;
 }
 
 export interface MapNode {

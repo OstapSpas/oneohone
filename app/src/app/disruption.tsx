@@ -16,6 +16,7 @@ import { MonoLabel } from "@/components/MonoLabel";
 import { SourceChip } from "@/components/SourceChip";
 import { airlineName, cityName, flightNumber, kilometers, minutesAgo, shortDate, shortDuration, timeOf } from "@/format";
 import { getFlightState } from "@/flightState";
+import { openMap } from "@/navigation";
 import { useStore } from "@/store";
 import type { FlightStatus, Hotel, RightsResponse, Ticket } from "@/types";
 
@@ -226,7 +227,7 @@ function WheelchairCard() {
           radius={14}
           fontSize={14}
           oneLayer
-          onPress={() => router.navigate({ pathname: "/map", params: { routeTo: ASSISTANCE_DESK_PLACE } })}
+          onPress={() => openMap({ type: "place", id: ASSISTANCE_DESK_PLACE })}
         />
       </View>
     </Card>
@@ -380,7 +381,7 @@ export default function DisruptionScreen() {
               radius={14}
               fontSize={14}
               oneLayer
-              onPress={() => router.navigate({ pathname: "/map", params: { routeTo: AIRLINE_DESK_PLACE } })}
+              onPress={() => openMap({ type: "place", id: AIRLINE_DESK_PLACE })}
             />
           </View>
         </Card>

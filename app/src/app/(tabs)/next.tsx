@@ -18,6 +18,7 @@ import { SearchBar } from "@/components/SearchBar";
 import { minutesUntil, shortDuration, timeOf } from "@/format";
 import { loadPlaceItems, type PlaceItem } from "@/places";
 import { buildSections, findPlaces, type CategoryChoice, type FilterId, type SectionId } from "@/placeSections";
+import { openMap } from "@/navigation";
 import { useStore } from "@/store";
 import type { Place } from "@/types";
 import { useNow } from "@/useNow";
@@ -157,7 +158,7 @@ export default function NextScreen() {
   }
 
   function openPlace(placeId: string) {
-    router.navigate({ pathname: "/map", params: { routeTo: placeId } });
+    openMap({ type: "place", id: placeId });
   }
 
   function openSection(sectionId: SectionId, freeMinutes: number) {
@@ -214,7 +215,7 @@ export default function NextScreen() {
 
       {gate ? (
         <FadeInUp index={2} className="mt-3">
-          <RouteRow gate={gate} minutes={minutesToGate} viaLift={needsStepFree} onPress={() => router.navigate("/map")} />
+          <RouteRow gate={gate} minutes={minutesToGate} viaLift={needsStepFree} onPress={() => openMap({ type: "gate", id: gate })} />
         </FadeInUp>
       ) : null}
 

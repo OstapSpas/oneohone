@@ -1,22 +1,43 @@
 import { useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { useEffect, useMemo, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { getAirportPlaces, getAirportRoute, getNearestNode, getPlaces, getRoute } from "@/api";
+import {
+  getAirportPlaces,
+  getAirportRoute,
+  getExitRoute,
+  getNearestNode,
+  getPlaces,
+  getRoute,
+  locateOnMap,
+  navigateByPhoto,
+  type UploadFile,
+} from "@/api";
+import colors from "@/colors";
 import { AirportMap } from "@/components/AirportMap";
+import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { Icon } from "@/components/Icon";
+import { CandidatesSheet, NearSheet, NoSignSheet, WhereAreYouSheet } from "@/components/LocateSheets";
 import { MonoLabel } from "@/components/MonoLabel";
+import { SignCamera } from "@/components/SignCamera";
+import { Toast } from "@/components/Toast";
 import { findMapPlace, gateCode, type MapPoint } from "@/mapBridge";
-import { useStore } from "@/store";
-import type { MapNode, Place, Route } from "@/types";
+import { isPositionFresh, minutesSince } from "@/navigation";
+import { DEFAULT_AIRPORT, useStore } from "@/store";
+import type { MapLocateResponse, MapSpot, NavDestination, NavPosition, Place, PositionSource, Route } from "@/types";
 
 const DEFAULT_START_NODE = "skycourt";
+const TOAST_MS = 2500;
+const NOT_ON_MAP = "This place is not on the map yet. Follow the signs.";
 
-interface RouteInfo {
-  route: Route;
-  onMap: boolean;
+type SheetKind = "none" | "where" | "near" | "candidates" | "noSign";
+
+interface Target {
+  name: string;
+  mapRef: string | null;
+  legacyId: string | null;
 }
 
 function splitIds(value: string | undefined): string[] {
@@ -26,27 +47,38 @@ function splitIds(value: string | undefined): string[] {
   return value.split(",").filter((id) => id !== "");
 }
 
-function targetName(target: string, mapPlaces: Place[], legacyPlaces: Place[]): string {
-  const legacy = legacyPlaces.find((place) => place.id === target);
-  if (legacy) {
-    return legacy.name;
+function resolveTarget(destination: NavDestination, mapPlaces: Place[], legacyPlaces: Place[]): Target {
+  if (destination.type === "exit") {
+    return { name: "Nearest exit", mapRef: "exit", legacyId: null };
   }
-  const code = gateCode(target);
-  if (code) {
-    return `Gate ${code}`;
+  const id = destination.id ?? "";
+  if (destination.type === "gate") {
+    const code = gateCode(id) ?? id.toUpperCase();
+    const gate = findMapPlace(mapPlaces, code);
+    return { name: `Gate ${code}`, mapRef: gate ? gate.id : null, legacyId: `gate_${code.toLowerCase()}` };
   }
-  const onMap = findMapPlace(mapPlaces, target);
-  return onMap ? onMap.name : target;
+  const legacy = legacyPlaces.find((place) => place.id === id) ?? null;
+  const linkedId = legacy?.map_place_id ?? id;
+  const onMap = findMapPlace(mapPlaces, id) ?? findMapPlace(mapPlaces, linkedId);
+  return {
+    name: onMap?.name ?? legacy?.name ?? id,
+    mapRef: onMap ? onMap.id : null,
+    legacyId: legacy ? legacy.id : null,
+  };
+}
+
+function spotToPosition(spot: MapSpot, source: PositionSource): NavPosition {
+  return { nodeId: spot.node_id, lat: spot.lat, lon: spot.lon, floor: spot.floor, source, at: Date.now() };
 }
 
 interface RoutePanelProps {
   name: string;
-  info: RouteInfo;
+  route: Route;
+  onMap: boolean;
   onClose: () => void;
 }
 
-function RoutePanel({ name, info, onClose }: RoutePanelProps) {
-  const { route, onMap } = info;
+function RoutePanel({ name, route, onMap, onClose }: RoutePanelProps) {
   return (
     <Card className="gap-2">
       <View className="flex-row items-center gap-2">
@@ -55,7 +87,7 @@ function RoutePanel({ name, info, onClose }: RoutePanelProps) {
           <MonoLabel>Route to</MonoLabel>
           <Text className="font-inter-bold text-[17px] text-ink">{name}</Text>
         </View>
-        <Pressable onPress={onClose} hitSlop={12}>
+        <Pressable onPress={onClose} hitSlop={12} accessibilityLabel="Close route">
           <Icon name="close" color="muted" size={18} />
         </Pressable>
       </View>
@@ -69,100 +101,252 @@ function RoutePanel({ name, info, onClose }: RoutePanelProps) {
           </Text>
         ))}
       </ScrollView>
-      {onMap ? null : (
-        <Text className="font-inter text-[12.5px] text-muted">This place is not on the map yet. Follow the signs.</Text>
-      )}
+      {onMap ? null : <Text className="font-inter text-[12.5px] text-muted">{NOT_ON_MAP}</Text>}
     </Card>
+  );
+}
+
+function ReadingOverlay() {
+  return (
+    <View className="absolute inset-0 items-center justify-center bg-ink/20">
+      <View className="flex-row items-center gap-3 rounded-card bg-card px-5 py-4">
+        <ActivityIndicator color={colors.blue} />
+        <Text className="font-inter-semibold text-[15px] text-ink">Reading the sign…</Text>
+      </View>
+    </View>
+  );
+}
+
+interface WhereAmIButtonProps {
+  onPress: () => void;
+}
+
+function WhereAmIButton({ onPress }: WhereAmIButtonProps) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      className="absolute bottom-3 left-3 h-11 flex-row items-center gap-2 rounded-full border border-line bg-card px-4 active:bg-field"
+    >
+      <Icon name="camera" color="blue" size={18} />
+      <Text className="font-inter-bold text-[14px] text-ink">Where am I?</Text>
+    </Pressable>
   );
 }
 
 export default function MapScreen() {
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ places?: string; routeTo?: string }>();
+  const params = useLocalSearchParams<{ places?: string }>();
   const needs = useStore((state) => state.needs);
   const locationNode = useStore((state) => state.locationNode);
+  const navigation = useStore((state) => state.navigation);
+  const setDestination = useStore((state) => state.setDestination);
+  const setNavPosition = useStore((state) => state.setNavPosition);
+  const setNavRoute = useStore((state) => state.setNavRoute);
   const accessible = needs.includes("wheelchair");
+  const { airport, destination, position, route } = navigation;
 
   const [mapPlaces, setMapPlaces] = useState<Place[]>([]);
   const [legacyPlaces, setLegacyPlaces] = useState<Place[]>([]);
-  const [target, setTarget] = useState<string | null>(null);
-  const [position, setPosition] = useState<MapNode | null>(null);
-  const [routeInfo, setRouteInfo] = useState<RouteInfo | null>(null);
+  const [placesLoaded, setPlacesLoaded] = useState(false);
+  const [offMapRoute, setOffMapRoute] = useState<Route | null>(null);
+  const [sheet, setSheet] = useState<SheetKind>("none");
+  const [locateResult, setLocateResult] = useState<MapLocateResponse | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [reading, setReading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
 
-  const requestedIds = splitIds(params.places);
-  const requestedPlaces = legacyPlaces.filter((place) => requestedIds.includes(place.id));
-
-  useEffect(() => {
-    getAirportPlaces()
-      .then(setMapPlaces)
-      .catch(() => setMapPlaces([]));
-    getPlaces()
-      .then(setLegacyPlaces)
-      .catch(() => setLegacyPlaces([]));
-  }, []);
+  const target = destination && placesLoaded ? resolveTarget(destination, mapPlaces, legacyPlaces) : null;
+  const mapRef = target ? target.mapRef : null;
+  const legacyId = target && airport === DEFAULT_AIRPORT ? target.legacyId : null;
+  const positionNode = position ? position.nodeId : null;
+  const positionAt = position ? position.at : null;
 
   useEffect(() => {
-    if (params.routeTo) {
-      setTarget(params.routeTo);
+    setPlacesLoaded(false);
+    const legacyRequest = airport === DEFAULT_AIRPORT ? getPlaces() : Promise.resolve([]);
+    Promise.all([getAirportPlaces(airport).catch(() => []), legacyRequest.catch(() => [])]).then(([onMap, legacy]) => {
+      setMapPlaces(onMap);
+      setLegacyPlaces(legacy);
+      setPlacesLoaded(true);
+    });
+  }, [airport]);
+
+  useEffect(() => {
+    if (!toast) {
+      return;
     }
-  }, [params.routeTo]);
+    const timer = setTimeout(() => setToast(null), TOAST_MS);
+    return () => clearTimeout(timer);
+  }, [toast]);
 
   useEffect(() => {
-    if (!target) {
-      setRouteInfo(null);
+    setOffMapRoute(null);
+    if (!destination || !placesLoaded) {
       setMessage(null);
       return;
     }
-    const mapTarget = findMapPlace(mapPlaces, target);
-    if (mapTarget) {
-      if (!position) {
-        setRouteInfo(null);
-        setMessage("Tap the map where you are to draw the route.");
+    if (mapRef) {
+      if (!position || !isPositionFresh(position)) {
+        setMessage(null);
+        setSheet("where");
         return;
       }
-      getAirportRoute(position.node_id, mapTarget.id, accessible)
-        .then((route) => {
-          setRouteInfo({ route, onMap: true });
-          setMessage(null);
-        })
-        .catch(() => {
-          setRouteInfo(null);
-          setMessage(accessible ? "No step-free route found." : "No route found.");
-        });
+      if (route && route.from_node === position.nodeId) {
+        return;
+      }
+      loadMapRoute(mapRef, position.nodeId);
       return;
     }
-    getRoute(locationNode ?? DEFAULT_START_NODE, target, accessible)
-      .then((route) => {
-        setRouteInfo({ route, onMap: false });
+    if (legacyId) {
+      getRoute(locationNode ?? DEFAULT_START_NODE, legacyId, accessible)
+        .then((legacyRoute) => {
+          setOffMapRoute(legacyRoute);
+          setMessage(null);
+        })
+        .catch(() => setMessage(NOT_ON_MAP));
+      return;
+    }
+    setMessage(NOT_ON_MAP);
+  }, [destination, placesLoaded, mapRef, legacyId, positionNode, positionAt, accessible]);
+
+  function loadMapRoute(ref: string, from: string) {
+    const request = ref === "exit" ? getExitRoute(from, accessible, airport) : getAirportRoute(from, ref, accessible, airport);
+    request
+      .then((mapRoute) => {
+        setNavRoute(mapRoute);
         setMessage(null);
       })
       .catch(() => {
-        setRouteInfo(null);
-        setMessage("This place is not on the map yet. Follow the signs.");
+        setNavRoute(null);
+        setMessage(accessible ? "No step-free route found." : "No route found.");
       });
-  }, [target, position, accessible, mapPlaces, locationNode]);
+  }
+
+  function acceptSpot(spot: MapSpot, source: PositionSource, spotRoute: Route | null) {
+    setNavPosition(spotToPosition(spot, source));
+    setNavRoute(spotRoute);
+    setLocateResult(null);
+    setSheet("none");
+    setMessage(null);
+  }
+
+  function showLocateResult(result: MapLocateResponse) {
+    setLocateResult(result);
+    if (result.position && result.confidence === "high") {
+      acceptSpot(result.position, "photo", result.route ?? null);
+      setToast(`You're at ${result.position.name}`);
+      return;
+    }
+    if (result.position) {
+      setSheet("near");
+      return;
+    }
+    if (result.candidates.length > 0) {
+      setSheet("candidates");
+      return;
+    }
+    setSheet("noSign");
+  }
+
+  async function handlePhoto(photo: UploadFile) {
+    setCameraOpen(false);
+    setReading(true);
+    setMessage(null);
+    const near = position ? position.nodeId : null;
+    try {
+      const result = mapRef
+        ? await navigateByPhoto(photo, mapRef, near, accessible, airport)
+        : await locateOnMap(photo, near, airport);
+      showLocateResult(result);
+    } catch {
+      setMessage("Can't reach the server. Try the photo again.");
+    } finally {
+      setReading(false);
+    }
+  }
+
+  function openCamera() {
+    setSheet("none");
+    setCameraOpen(true);
+  }
+
+  function startTapMode() {
+    setSheet("none");
+    setMessage("Tap the map where you are.");
+  }
+
+  function reuseLastPosition() {
+    if (position) {
+      setNavPosition({ ...position, at: Date.now() });
+    }
+    setSheet("none");
+  }
 
   function handleTapMap(point: MapPoint) {
-    getNearestNode(point.lat, point.lon, point.floor)
-      .then(setPosition)
+    getNearestNode(point.lat, point.lon, point.floor, airport)
+      .then((node) => {
+        setNavPosition({ nodeId: node.node_id, lat: node.lat, lon: node.lon, floor: node.floor ?? point.floor, source: "tap", at: Date.now() });
+        setSheet("none");
+        setMessage(null);
+      })
       .catch(() => setMessage("Could not find that spot on the map."));
   }
 
-  function closeRoute() {
-    setTarget(null);
+  function handleSelectPlace(placeId: string) {
+    if (sheet === "candidates" && locateResult) {
+      const candidate = locateResult.candidates.find((spot) => spot.place_id === placeId);
+      if (candidate) {
+        acceptSpot(candidate, "candidate", null);
+        return;
+      }
+    }
+    setDestination({ type: "place", id: placeId });
   }
 
-  const focusPlace = target ? findMapPlace(mapPlaces, target) : null;
-  const highlightIds = focusPlace ? [focusPlace.id] : [];
-  const mapRoute = routeInfo && routeInfo.onMap ? routeInfo.route : null;
-  const current: MapPoint | null = position ? { lat: position.lat, lon: position.lon, floor: position.floor } : null;
+  function closeRoute() {
+    setDestination(null);
+    setOffMapRoute(null);
+    setSheet("none");
+  }
+
+  function closeSheet() {
+    setSheet("none");
+    setLocateResult(null);
+  }
+
+  const candidates = sheet === "candidates" && locateResult ? locateResult.candidates : [];
+  const candidateKey = candidates.map((spot) => spot.place_id ?? "").join(",");
+  const focusPlace = mapRef && mapRef !== "exit" ? findMapPlace(mapPlaces, mapRef) : null;
+  const focusId = focusPlace ? focusPlace.id : "";
+
+  const highlightIds = useMemo(() => {
+    if (candidateKey) {
+      return splitIds(candidateKey);
+    }
+    return focusId ? [focusId] : [];
+  }, [candidateKey, focusId]);
+
+  const current = useMemo<MapPoint | null>(() => {
+    if (!position) {
+      return null;
+    }
+    return { lat: position.lat, lon: position.lon, floor: position.floor };
+  }, [positionNode, positionAt]);
+
+  const mapRoute = destination && mapRef ? route : null;
+  const panelRoute = mapRoute ?? (destination ? offMapRoute : null);
+  const requestedIds = splitIds(params.places);
+  const requestedPlaces = [...legacyPlaces, ...mapPlaces].filter((place) => requestedIds.includes(place.id));
+  const positionFresh = isPositionFresh(position);
+  const statusText = positionFresh ? "You are here · set" : "Tap the map: I'm here";
 
   return (
     <View className="flex-1 bg-bg px-5" style={{ paddingTop: insets.top + 16 }}>
       <View className="flex-row items-end justify-between">
         <Text className="font-inter-extrabold text-[26px] tracking-[-0.6px] text-ink">Map</Text>
-        <MonoLabel className="mb-1">{position ? "You are here · set" : "Tap the map: I'm here"}</MonoLabel>
+        <MonoLabel className="mb-1">{`${airport} · ${statusText}`}</MonoLabel>
       </View>
 
       <View className="mt-4 flex-1 overflow-hidden rounded-card border border-line bg-card">
@@ -172,24 +356,31 @@ export default function MapScreen() {
           current={current}
           highlightIds={highlightIds}
           focusPlace={focusPlace}
-          onSelectPlace={setTarget}
+          onSelectPlace={handleSelectPlace}
           onTapMap={handleTapMap}
           onError={() => setMessage("Map is not available right now.")}
         />
+        <WhereAmIButton onPress={openCamera} />
+        <Toast text={toast} />
+        {reading ? <ReadingOverlay /> : null}
       </View>
 
       <View className="mb-4 mt-3 gap-3">
-        {routeInfo && target ? (
-          <RoutePanel name={targetName(target, mapPlaces, legacyPlaces)} info={routeInfo} onClose={closeRoute} />
-        ) : null}
+        {panelRoute && target ? <RoutePanel name={target.name} route={panelRoute} onMap={mapRoute !== null} onClose={closeRoute} /> : null}
+
+        {mapRoute ? <Button variant="blue" title="I'm lost — update" icon="camera" width="full" height={52} onPress={openCamera} /> : null}
 
         {message ? <Text className="text-center font-inter text-[14px] text-muted">{message}</Text> : null}
 
-        {requestedPlaces.length > 0 && !routeInfo ? (
+        {requestedPlaces.length > 0 && !destination ? (
           <Card className="gap-2">
             <MonoLabel>Places</MonoLabel>
             {requestedPlaces.map((place) => (
-              <Pressable key={place.id} onPress={() => setTarget(place.id)} className="flex-row items-center justify-between">
+              <Pressable
+                key={place.id}
+                onPress={() => setDestination({ type: "place", id: place.id })}
+                className="flex-row items-center justify-between"
+              >
                 <Text className="font-inter-semibold text-[16px] text-ink">{place.name}</Text>
                 <Icon name="chevronRight" color="muted" size={16} />
               </Pressable>
@@ -197,6 +388,37 @@ export default function MapScreen() {
           </Card>
         ) : null}
       </View>
+
+      {sheet === "where" ? (
+        <WhereAreYouSheet
+          lastMinutesAgo={position ? minutesSince(position.at) : null}
+          onPhoto={openCamera}
+          onTapMap={startTapMode}
+          onUseLast={reuseLastPosition}
+          onClose={closeSheet}
+        />
+      ) : null}
+      {sheet === "near" && locateResult && locateResult.position ? (
+        <NearSheet
+          name={locateResult.position.name}
+          onYes={() => {
+            if (locateResult.position) {
+              acceptSpot(locateResult.position, "photo", locateResult.route ?? null);
+            }
+          }}
+          onRetake={openCamera}
+          onPickOnMap={startTapMode}
+          onClose={closeSheet}
+        />
+      ) : null}
+      {sheet === "candidates" ? (
+        <CandidatesSheet candidates={candidates} onPick={(spot) => acceptSpot(spot, "candidate", null)} onClose={closeSheet} />
+      ) : null}
+      {sheet === "noSign" && locateResult ? (
+        <NoSignSheet readText={locateResult.read_text} onRetake={openCamera} onTapMap={startTapMode} onClose={closeSheet} />
+      ) : null}
+
+      <SignCamera visible={cameraOpen} onPhoto={handlePhoto} onClose={() => setCameraOpen(false)} />
     </View>
   );
 }

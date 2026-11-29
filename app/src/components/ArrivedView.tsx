@@ -1,5 +1,7 @@
-import { router } from "expo-router";
+import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
+
+import { getExitRoute } from "@/api";
 
 import { Button } from "@/components/Button";
 import { FadeInUp } from "@/components/FadeInUp";
@@ -9,8 +11,30 @@ import { MonoLabel } from "@/components/MonoLabel";
 import { SourceLine } from "@/components/SourceLine";
 import { Ticket, TicketFieldLabel } from "@/components/Ticket";
 import { cityName, flightNumber, timeOf } from "@/format";
+import { isPositionFresh, openMap } from "@/navigation";
 import { useStore } from "@/store";
 import type { FlightStatus, Ticket as TicketData } from "@/types";
+
+function useMinutesToExit(): number | null {
+  const navigation = useStore((state) => state.navigation);
+  const needs = useStore((state) => state.needs);
+  const [minutes, setMinutes] = useState<number | null>(null);
+  const accessible = needs.includes("wheelchair");
+  const position = navigation.position;
+  const startNode = position && isPositionFresh(position) ? position.nodeId : null;
+
+  useEffect(() => {
+    if (!startNode) {
+      setMinutes(null);
+      return;
+    }
+    getExitRoute(startNode, accessible, navigation.airport)
+      .then((route) => setMinutes(Math.max(1, Math.round(route.minutes))))
+      .catch(() => setMinutes(null));
+  }, [startNode, accessible, navigation.airport]);
+
+  return minutes;
+}
 
 interface ArrivedViewProps {
   ticket: TicketData;
@@ -21,10 +45,8 @@ interface ArrivedViewProps {
 export function ArrivedView({ ticket, flight, onClose }: ArrivedViewProps) {
   const airport = useStore((state) => state.airport);
   const city = airport && airport.iata === ticket.to ? airport.city : cityName(ticket.to);
-
-  function openExitRoute() {
-    router.navigate({ pathname: "/map", params: { routeTo: "exit" } });
-  }
+  const minutesToExit = useMinutesToExit();
+  const exitTitle = minutesToExit === null ? "To the nearest exit" : `To the nearest exit · ${minutesToExit} min`;
 
   const bottom = (
     <View className="flex-row items-center gap-4 px-5 pb-4 pt-3.5">
@@ -57,7 +79,7 @@ export function ArrivedView({ ticket, flight, onClose }: ArrivedViewProps) {
           {`You're at ${ticket.to} · ${city}`}
         </MonoLabel>
         <View className="mt-2.5">
-          <Button variant="blue" title="To the nearest exit" icon="navigate" glow onPress={openExitRoute} />
+          <Button variant="blue" title={exitTitle} icon="navigate" glow onPress={() => openMap({ type: "exit" })} />
         </View>
       </FadeInUp>
     </View>

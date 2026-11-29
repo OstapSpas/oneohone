@@ -19,6 +19,7 @@ import {
   type FilterId,
   type SectionId,
 } from "@/placeSections";
+import { openMap } from "@/navigation";
 import { useStore } from "@/store";
 import { useNow } from "@/useNow";
 
@@ -91,7 +92,7 @@ export default function PlacesScreen() {
   }
 
   function openPlace(placeId: string) {
-    router.navigate({ pathname: "/map", params: { routeTo: placeId } });
+    openMap({ type: "place", id: placeId });
   }
 
   const found = findPlaces(placeItems, {

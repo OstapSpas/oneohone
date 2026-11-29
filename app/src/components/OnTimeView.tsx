@@ -13,6 +13,7 @@ import { GateBox, Ticket, TicketFieldLabel } from "@/components/Ticket";
 import { WayToPlane } from "@/components/WayToPlane";
 import { getBoardingPhase, type BoardingPhase } from "@/flightState";
 import { cityName, dayLabel, minutesUntil, shortDuration, timeOf } from "@/format";
+import { openMap } from "@/navigation";
 import { useStore } from "@/store";
 import type { FlightStatus, Ticket as TicketData } from "@/types";
 import { useNow } from "@/useNow";
@@ -174,7 +175,7 @@ export function OnTimeView({ ticket, flight, onClose }: OnTimeViewProps) {
       router.navigate("/map");
       return;
     }
-    router.navigate({ pathname: "/map", params: { routeTo: `gate_${gate.toLowerCase()}` } });
+    openMap({ type: "gate", id: gate });
   }
 
   const top = <FlightTicketTop ticket={ticket} flight={flight} />;
