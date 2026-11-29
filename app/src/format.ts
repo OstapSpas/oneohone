@@ -184,3 +184,25 @@ export function compensationForDistance(distanceKm: number | null | undefined): 
   }
   return 600;
 }
+
+function lastWord(text: string): string {
+  const words = text.trim().split(/\s+/);
+  return capitalize(words[words.length - 1]);
+}
+
+export function shortSourceTitle(title: string): string {
+  const regulation = /regulation\D*?(\d+)\/\d{4}/i.exec(title);
+  if (!regulation) {
+    return title;
+  }
+  const parts = [`EU ${regulation[1]}`];
+  const article = /article\s+(\d+)/i.exec(title);
+  if (article) {
+    parts.push(`Art. ${article[1]}`);
+  }
+  const topic = title.split(/\s[–—-]\s/)[1];
+  if (topic) {
+    parts.push(lastWord(topic));
+  }
+  return parts.join(" · ");
+}
