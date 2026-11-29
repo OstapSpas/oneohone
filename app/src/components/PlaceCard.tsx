@@ -2,6 +2,7 @@ import { Text, View } from "react-native";
 
 import { CATEGORY_LOOKS, CategoryIcon } from "@/components/CategoryIcon";
 import { PlaceInfo } from "@/components/PlaceInfo";
+import { PlacePhoto } from "@/components/PlacePhoto";
 import { PressScale } from "@/components/PressScale";
 import type { PlaceFit } from "@/placeFit";
 import type { PlaceItem } from "@/places";
@@ -39,6 +40,7 @@ export function PlaceCard({ place, placeFit, onPress }: PlaceCardProps) {
           <CategoryIcon kind={place.kind} size={100} />
         </View>
         <CategoryIcon kind={place.kind} size={40} />
+        <PlacePhoto uri={place.imageUrl} credit={place.imageCredit} />
         {placeFit ? <FitBadge placeFit={placeFit} /> : null}
         <View className="absolute bottom-2.5 right-2.5 rounded-[9px] bg-ink px-2 py-1">
           <Text className={`${BADGE_TEXT_CLASS} text-white`}>{`${place.walkMinutes} min`}</Text>

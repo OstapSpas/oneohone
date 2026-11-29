@@ -1,0 +1,75 @@
+{
+ "_comment": "Generic photos for places every airport has (toilets, ATMs, exchange, seating...), shown when a place has no venue photo of its own. Wikimedia Commons, free licences; CC BY/BY-SA need the credit shown (image_credit). Cafés/restaurants/shops get none on purpose: free photos of them show other brands. Chosen by hand from search results.",
+ "categories": {
+  "toilet": {
+   "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0e/CDG_airport_toilets_0.jpg/960px-CDG_airport_toilets_0.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "license": "Public domain",
+   "author": "Sarang",
+   "source_page": "https://commons.wikimedia.org/wiki/File:CDG_airport_toilets_0.jpg",
+   "credit": null
+  },
+  "seating": {
+   "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/Airport_cdg_t1s7g71.jpg/960px-Airport_cdg_t1s7g71.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "license": "Public domain",
+   "author": "unknown author",
+   "source_page": "https://commons.wikimedia.org/wiki/File:Airport_cdg_t1s7g71.jpg",
+   "credit": null
+  },
+  "atm": {
+   "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/ATMs_at_Terminal_1%2C_Prague_Airport.jpg/960px-ATMs_at_Terminal_1%2C_Prague_Airport.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "license": "CC BY-SA 4.0",
+   "author": "Pavel Hrdlička",
+   "source_page": "https://commons.wikimedia.org/wiki/File:ATMs_at_Terminal_1,_Prague_Airport.jpg",
+   "credit": "Photo: Pavel Hrdlička, CC BY-SA 4.0, Wikimedia Commons"
+  },
+  "exchange": {
+   "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/International_Currency_Exchange_%28ICE%29_office_at_Toronto_Pearson_%28YYZ%29_Terminal_3.jpg/960px-International_Currency_Exchange_%28ICE%29_office_at_Toronto_Pearson_%28YYZ%29_Terminal_3.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "license": "CC BY-SA 4.0",
+   "author": "Silver Dovelet",
+   "source_page": "https://commons.wikimedia.org/wiki/File:International_Currency_Exchange_(ICE)_office_at_Toronto_Pearson_(YYZ)_Terminal_3.jpg",
+   "credit": "Photo: Silver Dovelet, CC BY-SA 4.0, Wikimedia Commons"
+  },
+  "info": {
+   "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/Tourist_information_desk%2C_Buffalo_Niagara_International_Airport%2C_Cheektowaga%2C_New_York_-_20220115.jpg/960px-Tourist_information_desk%2C_Buffalo_Niagara_International_Airport%2C_Cheektowaga%2C_New_York_-_20220115.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "license": "CC BY-SA 4.0",
+   "author": "Andre Carrotflower",
+   "source_page": "https://commons.wikimedia.org/wiki/File:Tourist_information_desk,_Buffalo_Niagara_International_Airport,_Cheektowaga,_New_York_-_20220115.jpg",
+   "credit": "Photo: Andre Carrotflower, CC BY-SA 4.0, Wikimedia Commons"
+  },
+  "prm_assist": {
+   "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Sign-1027296%2C_Dublin_Airport%2C_Ireland.jpg/960px-Sign-1027296%2C_Dublin_Airport%2C_Ireland.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "license": "CC BY-SA 4.0",
+   "author": "Leimanbhradain",
+   "source_page": "https://commons.wikimedia.org/wiki/File:Sign-1027296,_Dublin_Airport,_Ireland.jpg",
+   "credit": "Photo: Leimanbhradain, CC BY-SA 4.0, Wikimedia Commons"
+  },
+  "luggage_storage": {
+   "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/26/Luggage_lockers_at_Qinghe_Railway_Station_subway_concourse_northwest_%2820240716183931%29.jpg/960px-Luggage_lockers_at_Qinghe_Railway_Station_subway_concourse_northwest_%2820240716183931%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "license": "CC BY-SA 4.0",
+   "author": "N509FZ",
+   "source_page": "https://commons.wikimedia.org/wiki/File:Luggage_lockers_at_Qinghe_Railway_Station_subway_concourse_northwest_(20240716183931).jpg",
+   "credit": "Photo: N509FZ, CC BY-SA 4.0, Wikimedia Commons"
+  },
+  "lounge": {
+   "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/Virgin_Australia_Lounge_Perth_Airport_Terminal_1_-_Domestic%2C_June_2022_03.jpg/960px-Virgin_Australia_Lounge_Perth_Airport_Terminal_1_-_Domestic%2C_June_2022_03.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "license": "CC BY-SA 4.0",
+   "author": "Calistemon",
+   "source_page": "https://commons.wikimedia.org/wiki/File:Virgin_Australia_Lounge_Perth_Airport_Terminal_1_-_Domestic,_June_2022_03.jpg",
+   "credit": "Photo: Calistemon, CC BY-SA 4.0, Wikimedia Commons"
+  },
+  "pharmacy": {
+   "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/Brest_Greenberg_Pharmacy_Interior_2024-09-20_3798.jpg/960px-Brest_Greenberg_Pharmacy_Interior_2024-09-20_3798.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "license": "CC BY-SA 3.0",
+   "author": "Mike1979 Russia",
+   "source_page": "https://commons.wikimedia.org/wiki/File:Brest_Greenberg_Pharmacy_Interior_2024-09-20_3798.jpg",
+   "credit": "Photo: Mike1979 Russia, CC BY-SA 3.0, Wikimedia Commons"
+  },
+  "medical": {
+   "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/83/First_aid_sign_in_English_and_Hebrew.jpg/960px-First_aid_sign_in_English_and_Hebrew.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "license": "CC BY 4.0",
+   "author": "Danielrosehill",
+   "source_page": "https://commons.wikimedia.org/wiki/File:First_aid_sign_in_English_and_Hebrew.jpg",
+   "credit": "Photo: Danielrosehill, CC BY 4.0, Wikimedia Commons"
+  }
+ }
+}

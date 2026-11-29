@@ -4,7 +4,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Query
 
 from app.models.schemas import Place
-from app.services import data, geo, graph
+from app.services import data, geo, graph, venue_images
 
 router = APIRouter(prefix="/api/places", tags=["places"])
 
@@ -42,10 +42,15 @@ async def list_places(
             ranked.sort(key=lambda t: t[0])
             items = [p for _, p in ranked]
 
-    items = _with_map_links(items)
+    items = [_with_photo(p) for p in _with_map_links(items)]
     if from_:
         return _with_walking(items, from_, gate, accessible)
     return [Place(**p) for p in items]
+
+
+def _with_photo(place: dict) -> dict:
+    url, credit = venue_images.photo_for(place)
+    return {**place, "image_url": url, "image_credit": credit}
 
 
 def _with_map_links(items: list[dict]) -> list[dict]:
@@ -103,4 +108,4 @@ async def get_place(place_id: str) -> Place:
     place = data.place_index().get(place_id)
     if not place:
         raise HTTPException(status_code=404, detail=f"Місце '{place_id}' не знайдено")
-    return Place(**place)
+    return Place(**_with_photo(place))

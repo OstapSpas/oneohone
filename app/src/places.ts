@@ -17,6 +17,8 @@ export interface PlaceItem {
   onRouteToGate: boolean;
   note?: string | null;
   priceLevel?: 1 | 2 | 3 | null;
+  imageUrl?: string | null;
+  imageCredit?: string | null;
 }
 
 const KIND_BY_CATEGORY: Partial<Record<PlaceCategory, PlaceKind>> = {
@@ -47,6 +49,8 @@ function toPlaceItem(place: Place, kind: PlaceKind, walkMinutes: number): PlaceI
     onRouteToGate: place.on_route_to_gate === true,
     note: place.note,
     priceLevel: place.price_level,
+    imageUrl: place.image_url,
+    imageCredit: place.image_credit,
   };
 }
 

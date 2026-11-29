@@ -132,7 +132,7 @@ async def get_places(
     for curated_id, osm_id in ag.curated_links(code).items():
         aliases.setdefault(osm_id, []).append(curated_id)
     items = [{**p, "aliases": aliases[p["id"]]} if p["id"] in aliases else p for p in items]
-    items = [_with_venue_info(code, p) for p in items]
+    items = [_with_photo(_with_venue_info(code, p)) for p in items]
     return _json({"airport": code, "count": len(items), "places": items[:limit]})
 
 
@@ -149,6 +149,14 @@ def _with_venue_info(iata: str, place: dict) -> dict:
     today = week.get(datetime.now(BUDAPEST).strftime("%A").lower())
     return {**place, "hours_week": week, "hours_today": today, "hours": place.get("hours") or today,
             "url": v.get("url"), "info_source": "bud.hu", "budhu_name": v.get("budhu_name")}
+
+
+def _with_photo(place: dict) -> dict:
+    """Venue photo (bud.hu) or a generic one for toilets/ATMs/… — at any airport."""
+    from app.services.venue_images import photo_for
+
+    url, credit = photo_for(place)
+    return {**place, "image_url": url, "image_credit": credit} if url else place
 
 
 @router.get("/nodes")
