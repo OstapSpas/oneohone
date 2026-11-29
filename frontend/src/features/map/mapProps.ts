@@ -20,7 +20,10 @@ export interface AirportMapProps {
   focusPlaceId: string | null;
   floor: number;
   manualMode: boolean;
+  navigating: boolean;
+  filterCategory: import('../../types').PlaceCategory | null;
   onSelectPlace: (placeId: string | null) => void;
+  onClearCurrent: () => void;
   /** Confirm an explicitly requested manual position. */
   onLongPressMap: (at: { x: number; y: number; floor: number }) => void;
   /** Dim non-selected markers (route active or place sheet open) — §4. */

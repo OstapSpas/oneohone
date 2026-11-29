@@ -1,8 +1,7 @@
 /**
  * RN ⇄ WebView bridge protocol for <AirportMap />.
  * RN → WebView messages mutate map state; WebView → RN messages are user
- * intents. Coordinate space everywhere: design-frame pixels (390 × 844 per
- * plan, origin top-left), x/y as in Place.x/y.
+ * intents. Geographic coordinates use x = longitude, y = latitude.
  */
 
 import type { Place, Route } from "../../../types";
@@ -32,6 +31,7 @@ export type MapToWebMessage =
 
 export type WebToMapMessage =
   | { type: "selectPlace"; placeId: string | null }
+  | { type: "clearCurrent" }
   | /** Tap to confirm an explicitly requested manual position. */ {
       type: "tapMap";
       x: number;

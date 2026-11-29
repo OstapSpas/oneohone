@@ -85,8 +85,9 @@ export default function LocateScreen() {
   /** Map the vision result to a place; null when it resolves to nothing. */
   const placeFor = useCallback(
     (res: LocateResponse): Place | null =>
-      places.find((p) => p.id === res.place_id) ??
-      places.find((p) => p.node_id === res.node_id) ??
+      (res.place_id ? places.find((p) => p.id === res.place_id) : undefined) ??
+      (res.node_id ? places.find((p) => p.node_id === res.node_id) : undefined) ??
+      (typeof res.lat === 'number' && typeof res.lon === 'number' && typeof res.floor === 'number' ? { id: 'camera-location', name: 'Current location', category: 'info', node_id: '', x: res.lon, y: res.lat, floor: res.floor, zone: 'unknown', source: 'camera' } : undefined) ??
       null,
     [places],
   );
@@ -133,23 +134,24 @@ export default function LocateScreen() {
             setResolved({ place, read: res.read_text });
             setPhase("found");
           } else {
-            setPending(res);
-            setPhase(place ? "confirm" : "picker");
+            if (place) { setPending(res); setPhase("confirm"); }
+            else { showToast({ title: "Position not recognized", sub: "Select your position on the map." }); setManualMode(true); router.back(); }
           }
           return;
-        }
+        } else throw new Error("Camera capture failed");
       }
-      // demo mode: explicit user choice of the sign in front of them
       setLocating(false);
-      setPhase("picker");
+      showToast({ title: "Camera localization unavailable", sub: "Select your position on the map." });
+      setManualMode(true);
+      router.back();
     } catch (e) {
       setLocating(false);
-      setBackendError(
-        e instanceof Error ? e.message : "Vision service unreachable",
-      );
-      setPhase("picker");
+      setBackendError(e instanceof Error ? e.message : "Vision service unreachable");
+      showToast({ title: "Camera localization unavailable", sub: "Select your position on the map." });
+      setManualMode(true);
+      router.back();
     }
-  }, [placeFor]);
+  }, [placeFor, router, setManualMode, showToast]);
 
   /* --- permission denied (60:686) ---------------------------------------- */
   if (permission === null || !permission.granted) {
@@ -358,7 +360,8 @@ export default function LocateScreen() {
                 const place = placeFor(pending);
                 if (!place) {
                   showToast({ title: "Position unknown — set it manually" });
-                  setPhase("picker");
+                  setManualMode(true);
+                  router.back();
                   return;
                 }
                 setResolved({ place, read: pending.read_text });
@@ -372,12 +375,12 @@ export default function LocateScreen() {
               </Text>
             </Pressable>
             <Pressable
-              onPress={() => setPhase("picker")}
+              onPress={() => setPhase("camera")}
               className="flex-1 items-center rounded-[10px] bg-white"
               style={{ borderWidth: 1, borderColor: HAIR, paddingVertical: 12 }}
             >
               <Text style={{ fontFamily: ARCHIVO_M, fontSize: 13, color: INK }}>
-                No — pick again
+                No — retry
               </Text>
             </Pressable>
           </View>
@@ -428,7 +431,7 @@ export default function LocateScreen() {
               <Pressable
                 onPress={() => {
                   setResolved(null);
-                  setPhase("picker");
+                  setPhase("camera");
                 }}
                 className="items-center rounded-[10px] bg-white"
                 style={{ borderWidth: 1, borderColor: HAIR, paddingVertical: 12, paddingHorizontal: 24 }}

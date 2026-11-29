@@ -4,6 +4,7 @@
  */
 import { API_URL } from "../config";
 import type { LocateResponse, Place, Route } from "../types";
+import { Platform } from "react-native";
 
 async function getJSON<T>(path: string): Promise<T> {
   const res = await fetch(`${API_URL}${path}`);
@@ -36,7 +37,8 @@ export async function locate(file: {
 }): Promise<LocateResponse> {
   const form = new FormData();
   // React Native FormData accepts { uri, name, type } file parts.
-  form.append("file", file as unknown as Blob, file.name);
+  if (Platform.OS === "web") form.append("file", await (await fetch(file.uri)).blob(), file.name);
+  else form.append("file", file as unknown as Blob, file.name);
   const res = await fetch(`${API_URL}/api/locate`, {
     method: "POST",
     body: form,

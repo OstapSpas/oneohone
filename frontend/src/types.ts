@@ -63,10 +63,10 @@ export interface Place {
   name: string;
   category: PlaceCategory;
   node_id: string;
-  x: number; // pixels on the plan (design frame space, origin top-left)
-  y: number;
+  x: number; // longitude (legacy field name)
+  y: number; // latitude (legacy field name)
   floor: number;
-  zone: "landside" | "airside_schengen" | "airside_non_schengen";
+  zone: "landside" | "airside_schengen" | "airside_non_schengen" | "unknown";
   hours?: string;
   accessible?: boolean;
   /** dot-only marker (design hides this label, e.g. the L1 WC dot) */
@@ -89,6 +89,7 @@ export interface Route {
   distance_m: number;
   minutes: number;
   steps: string[];
+  estimated?: boolean;
 }
 
 export interface ChatActionShowRoute {
@@ -125,6 +126,9 @@ export interface LocateResponse {
   place_id?: string;
   read_text: string;
   confidence: Confidence;
+  lat?: number;
+  lon?: number;
+  floor?: number;
 }
 
 /** Special needs from onboarding (Front 1). "wheelchair" drives accessible routing. */

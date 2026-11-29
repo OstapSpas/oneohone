@@ -35,8 +35,8 @@
   .maplibregl-ctrl-group button { width: 38px; height: 38px; }
   .maplibregl-ctrl-attrib { font-size: 10px !important; }
   .maplibregl-popup-content { padding: 10px 12px; border-radius: 9px; color: #292d30; font-size: 12px; box-shadow: 0 4px 18px #292d3025; }
-  .poi { display: flex; align-items: center; gap: 5px; padding: 0; border: 0; background: transparent; color: #343a37; cursor: pointer; white-space: nowrap; text-align: left; transition: opacity 160ms ease; }
-  .poi-icon { display: grid; flex: none; width: 25px; height: 25px; place-items: center; border: 1px solid #d1d1cb; border-radius: 7px; background: rgba(255,255,255,.97); box-shadow: 0 2px 7px #292d301c; }
+  .poi { display: flex; align-items: center; gap: 5px; padding: 0; border: 0; background: transparent; color: #343a37; cursor: pointer; white-space: nowrap; text-align: left; transition: opacity 160ms ease; pointer-events: none; }
+  .poi-icon { display: grid; flex: none; width: 25px; height: 25px; place-items: center; border: 1px solid #d1d1cb; border-radius: 7px; background: rgba(255,255,255,.97); box-shadow: 0 2px 7px #292d301c; pointer-events: auto; }
   .poi-icon svg { width: 15px; height: 15px; fill: none; stroke: #414744; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
   .poi-label { max-width: 125px; overflow: hidden; color: #343a37; font-size: 11px; font-weight: 600; line-height: 1.15; text-overflow: ellipsis; text-shadow: 0 1px 3px #f1f0ed, 0 0 4px #f1f0ed; }
   .poi-label.hidden { visibility: hidden; }
@@ -53,6 +53,14 @@
 <div id="status" role="status"></div>
 <script>
 const iata = (new URLSearchParams(location.search).get('airport') || 'BUD').toUpperCase();
+const embedded = new URLSearchParams(location.search).get('embedded') === '1';
+if (embedded) document.head.insertAdjacentHTML('beforeend', '<style>.heading,.controls,.reference,.floor-note,.maplibregl-ctrl-top-right{display:none!important}</style>');
+function sendToApp(message) {
+  const data = JSON.stringify({ __budmap: true, msg: message });
+  if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(data);
+  else if (window.parent !== window) window.parent.postMessage(data, '*');
+}
+let embeddedState = null;
 const base = `./airports/${encodeURIComponent(iata)}/`;
 const empty = features => ({ type: 'FeatureCollection', features });
 const neutralStyle = { version: 8, sources: {}, layers: [{ id: 'ground', type: 'background', paint: { 'background-color': '#f1f0ed' } }] };
@@ -104,6 +112,8 @@ async function init() {
   const floorNote = document.getElementById('floor-note');
   let referenceEnabled = false;
   let switchTimer;
+  let mapTapTimer;
+  const cancelMapTap = () => { clearTimeout(mapTapTimer); mapTapTimer = null; };
   let markers = [];
   let labelFrame = 0;
   const floorButtons = new Map();
@@ -149,12 +159,12 @@ async function init() {
   }
   function drawMarkers(floor) {
     markers.forEach(item => item.marker.remove()); markers = [];
-    for (const p of pois.filter(p => belongsTo(p, floor) && Number.isFinite(p.lon) && Number.isFinite(p.lat))) {
+    for (const p of pois.filter(p => belongsTo(p, floor) && Number.isFinite(p.lon) && Number.isFinite(p.lat) && (!embeddedState?.filterCategory || p.category === embeddedState.filterCategory))) {
       const button = document.createElement('button'); button.type = 'button'; button.className = 'poi';
       button.setAttribute('aria-label', p.name || p.category || 'Place');
       const glyph = document.createElement('span'); glyph.className = 'poi-icon'; glyph.innerHTML = makeIcon(p.category); button.append(glyph);
       const label = document.createElement('span'); label.className = 'poi-label'; label.textContent = p.name || p.category; button.append(label);
-      button.addEventListener('click', event => { event.stopPropagation(); popupAt([p.lon,p.lat], p.name || p.category, p.floor_tag, p.repeat_on); });
+      button.addEventListener('click', event => { event.stopPropagation(); cancelMapTap(); if (embedded) { const appFloor = floor === unknownFloor ? -999 : Number(floor); sendToApp({type:'selectPlace',placeId:`osm_${p.osm_id}_${appFloor}`}); } else popupAt([p.lon,p.lat], p.name || p.category, p.floor_tag, p.repeat_on); });
       const marker = new maplibregl.Marker({ element: button, anchor: 'left', offset: [-12, 0] }).setLngLat([p.lon,p.lat]).addTo(map);
       markers.push({ marker, element: button });
     }
@@ -196,7 +206,48 @@ async function init() {
     // 3 m is a visual extrusion convention; no floor elevations are inferred.
     map.addLayer({ id: 'indoor-areas', type: 'fill-extrusion', source: 'indoor', paint: { 'fill-extrusion-color': '#fafaf8', 'fill-extrusion-height': 3, 'fill-extrusion-base': 0.8, 'fill-extrusion-opacity': 1 } });
     map.addSource('circulation', { type: 'geojson', data: empty([]) });
-    map.on('click', 'indoor-areas', e => { const p=e.features[0].properties; popupAt(e.lngLat, p.name, p.level, p.repeat_on); });
+    if (embedded) {
+      map.addSource('route', { type: 'geojson', data: empty([]) });
+      map.addLayer({ id:'route-casing', type:'line', source:'route', layout:{'line-join':'round','line-cap':'round'}, paint:{'line-color':'#fff','line-width':9} });
+      map.addLayer({ id:'route-line', type:'line', source:'route', layout:{'line-join':'round','line-cap':'round'}, paint:{'line-color':'#1e56e8','line-width':5} });
+      let currentMarker = null;
+      function receive(event) {
+        let env; try { env = typeof event.data === 'string' ? JSON.parse(event.data) : event.data; } catch (_) { return; }
+        if (!env?.__budmap || env.msg?.type !== 'setState') return;
+        embeddedState = env.msg;
+        selectedFloor = embeddedState.floor === -999 ? unknownFloor : String(embeddedState.floor);
+        drawFloor(selectedFloor);
+        const paths = []; let part = [];
+        for (const p of embeddedState.route?.path || []) {
+          if (p.floor === embeddedState.floor) part.push([p.x,p.y]);
+          else { if (part.length > 1) paths.push(part); part = []; }
+        }
+        if (part.length > 1) paths.push(part);
+        map.getSource('route').setData(empty(paths.map(coordinates => ({type:'Feature',geometry:{type:'LineString',coordinates},properties:{}}))));
+        if (currentMarker) { currentMarker.remove(); currentMarker = null; }
+        const current = embeddedState.current;
+        if (current && current.floor === embeddedState.floor) {
+          const dot = document.createElement('button'); dot.type = 'button'; dot.setAttribute('aria-label', 'Your position'); dot.style.cssText='padding:0;cursor:pointer;width:18px;height:18px;border-radius:50%;background:#1e56e8;border:3px solid white;box-shadow:0 0 0 5px rgba(30,86,232,.22),0 2px 8px #0004';
+          dot.addEventListener('click', event => {
+            event.stopPropagation(); cancelMapTap();
+            const clear = document.createElement('button'); clear.type = 'button'; clear.textContent = 'Clear current position'; clear.style.cssText = 'border:0;background:transparent;color:#23272b;font:600 12px system-ui;cursor:pointer;padding:4px';
+            const popup = new maplibregl.Popup({ closeButton: false, offset: 14 }).setLngLat([current.x,current.y]).setDOMContent(clear).addTo(map);
+            clear.addEventListener('click', e => { e.stopPropagation(); popup.remove(); sendToApp({type:'clearCurrent'}); });
+          });
+          currentMarker = new maplibregl.Marker({element:dot}).setLngLat([current.x,current.y]).addTo(map);
+        }
+      }
+      window.addEventListener('message', receive); document.addEventListener('message', receive);
+      map.on('click', e => {
+        cancelMapTap();
+        if (e.originalEvent?.detail > 1) return;
+        const point = {type:'tapMap',x:e.lngLat.lng,y:e.lngLat.lat,floor:selectedFloor === unknownFloor ? -999 : Number(selectedFloor)};
+        mapTapTimer = setTimeout(() => { mapTapTimer = null; sendToApp(point); }, 300);
+      });
+      for (const eventName of ['dblclick', 'dragstart', 'zoomstart']) map.on(eventName, cancelMapTap);
+      sendToApp({type:'ready'});
+    }
+    map.on('click', 'indoor-areas', e => { if (!embedded) { const p=e.features[0].properties; popupAt(e.lngLat, p.name, p.level, p.repeat_on); } });
     map.on('moveend', adjustLabels); map.on('zoomend', adjustLabels);
     drawFloor(selectedFloor);
   });

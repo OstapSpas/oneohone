@@ -19,7 +19,7 @@ import Svg, { Circle, Path, Rect } from "react-native-svg";
 import { AirportMap } from "../features/map/AirportMap";
 import { loadPlaces } from "../data/source";
 import { useMapStore } from "../store/mapStore";
-import { M_PER_PX } from "../config";
+import { distance } from "../features/routing/geoRoute";
 import type { PlaceCategory } from "../types";
 
 const INK = "#23272B";
@@ -233,7 +233,7 @@ function FloorSelector() {
         style={{ width: 68, height: 44, borderWidth: 1, borderColor: HAIR, shadowColor: "#141517", shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3 }}
       >
         <LayersIcon />
-        <Text style={{ fontFamily: MONO, fontSize: 10, color: INK }}>L{floor}</Text>
+        <Text style={{ fontFamily: MONO, fontSize: 10, color: INK }}>{floor === -999 ? '?' : `L${floor}`}</Text>
         <ChevronUp />
       </Pressable>
     );
@@ -243,7 +243,7 @@ function FloorSelector() {
       className="overflow-hidden rounded-xl bg-white"
       style={{ width: 68, borderWidth: 1, borderColor: HAIR, shadowColor: "#141517", shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3 }}
     >
-      {[2, 1, 0].map((f, i) => (
+      {[2, 1, 0, -999].map((f, i) => (
         <Pressable
           key={f}
           onPress={() => {
@@ -257,12 +257,12 @@ function FloorSelector() {
             marginLeft: 2,
             marginTop: i === 0 ? 2 : 2,
             borderRadius: 10,
-            marginBottom: i === 2 ? 2 : 0,
+            marginBottom: i === 3 ? 2 : 0,
             backgroundColor: floor === f ? INK : "transparent",
           }}
         >
           <Text style={{ fontFamily: MONO, fontSize: 10, color: floor === f ? "#FFFFFF" : INK2 }}>
-            L{f}
+            {f === -999 ? '?' : `L${f}`}
           </Text>
         </Pressable>
       ))}
@@ -280,7 +280,7 @@ function Header({ onBack, manual = false }: { onBack: () => void; manual?: boole
       ? "GROUND LEVEL · L0"
       : floor === 2
         ? "MEZZANINE · LEVEL 2"
-        : "DEPARTURES · LEVEL 1";
+        : floor === -999 ? "UNKNOWN LEVEL" : "DEPARTURES · LEVEL 1";
   return (
     <View
       className="absolute left-0 right-0 top-0 h-[88px] flex-row items-center px-4"
@@ -323,8 +323,8 @@ export default function MapScreen() {
     navDestPlaceId,
     pendingDestPlaceId,
     navigating,
+    navigationProgress,
     avoidStairs,
-    walkedIndex,
     manualMode,
     filterCategory,
     toast,
@@ -364,23 +364,22 @@ export default function MapScreen() {
     () => places.find((p) => p.id === pendingDestPlaceId) ?? null,
     [places, pendingDestPlaceId],
   );
+  const [routePreviewVisible, setRoutePreviewVisible] = useState(false);
   const previewDest = navDest ?? pendingDest;
-  const showingPreview = previewDest !== null;
+  const showingPreview = routePreviewVisible && previewDest !== null && current !== null;
 
   // the route renders statically (no walking state) — the card zone switches
   // between the place sheet (3:14) and the route card (3:15 / 23:4); the
   // multi-floor variant drops the chips row and grows the card
   const multiFloorPreview =
-    route !== null && new Set(route.path.map((p) => p.floor)).size > 1;
+    showingPreview && route !== null && new Set(route.path.map((p) => p.floor)).size > 1;
   const showAvoidStairs = route !== null &&
     (multiFloorPreview || route.steps.some((step) => /stairs|staircase/i.test(step)));
   const showFilters = !multiFloorPreview || !avoidStairs;
   const hasCard = showingPreview || selectedPlace !== null;
   const bottomInset = multiFloorPreview ? 14 : showingPreview ? 33 : hasCard ? 82 : 16;
   const [cardHeight, setCardHeight] = useState(0);
-  const [manualPosition, setManualPosition] = useState<{ x: number; y: number; floor: number } | null>(null);
-  useEffect(() => { if (!manualMode) setManualPosition(null); }, [manualMode]);
-  const nearestPlace = manualPosition ? places.filter((p) => p.floor === manualPosition.floor).reduce<typeof places[number] | null>((best, p) => !best || Math.hypot(p.x - manualPosition.x, p.y - manualPosition.y) < Math.hypot(best.x - manualPosition.x, best.y - manualPosition.y) ? p : best, null) : null;
+  const [chooseLocation, setChooseLocation] = useState(false);
 
   // 23:5 active guidance — entered via the route card's "Start walking".
   // The route display stays static (walkedIndex stays 0, no simulated
@@ -388,40 +387,32 @@ export default function MapScreen() {
   const activeNav = navigating && route !== null && navDest !== null;
   const nav = useMemo(() => {
     if (!route || !navDest) return null;
-    const idx = Math.min(walkedIndex, route.path.length - 1);
-    let totalPx = 0;
-    let remPx = 0;
-    for (let i = 0; i < route.path.length - 1; i++) {
-      const seg = Math.hypot(
-        route.path[i + 1].x - route.path[i].x,
-        route.path[i + 1].y - route.path[i].y,
-      );
-      totalPx += seg;
-      if (i >= idx) remPx += seg;
-    }
-    const frac = totalPx > 0 ? remPx / totalPx : 1;
-    const pct = totalPx > 0 ? Math.round((1 - frac) * 100) : 0;
-    const minutesLeft = Math.max(1, Math.round(route.minutes * frac));
+    const minutesLeft = route.minutes;
     const arrive = new Date(Date.now() + minutesLeft * 60_000);
     const hh = String(arrive.getHours()).padStart(2, "0");
     const mm = String(arrive.getMinutes()).padStart(2, "0");
     return {
-      remainingM: Math.max(0, Math.round(remPx * M_PER_PX)),
-      pct,
+      remainingM: route.distance_m,
       minutesLeft,
       arriveAt: `${hh}:${mm}`,
       nextStep: route.steps[0] ?? null,
       destName: navDest.name,
-      zoneShort: ZONE_SHORT[navDest.zone] ?? null,
+      zoneShort: navDest.source === 'OSM' ? null : ZONE_SHORT[navDest.zone] ?? null,
+      arrived: !!current && current.floor === navDest.floor && distance(current, {x:navDest.x,y:navDest.y,floor:navDest.floor}) <= 2,
     };
-  }, [route, navDest, walkedIndex]);
+  }, [route, navDest, current]);
 
   const onSelectPlace = useCallback((placeId: string | null) => {
     // Read the latest selection from the store so this callback stays stable —
     // a new identity made the memoized map (and its bridge effect) re-render
     // on every selection change.
     const s = useMapStore.getState();
-    if (s.navigating || s.manualMode) return;
+    if (s.manualMode) return;
+    if (s.navigating) {
+      if (placeId && placeId !== s.navDestPlaceId) { s.selectPlace(placeId); s.planRoute(placeId); }
+      return;
+    }
+    setRoutePreviewVisible(false);
     // Tapping a marker always leaves its card visible — re-tapping the same
     // marker must not clear the selection (it read as an unreliable click).
     // Tapping empty map posts null and dismisses the card + displayed route.
@@ -431,26 +422,30 @@ export default function MapScreen() {
       s.selectPlace(null);
       return;
     }
-    if (placeId === s.selectedPlaceId) return;
+    if (placeId === s.selectedPlaceId) {
+      if (s.current && !s.route) s.planRoute(placeId);
+      return;
+    }
     if (s.route || s.pendingDestPlaceId) s.cancelPreview();
     s.selectPlace(placeId);
+    if (s.current) s.planRoute(placeId);
   }, []);
 
   const onLongPressMap = useCallback(
     (at: { x: number; y: number; floor: number }) => {
       const state = useMapStore.getState();
-      if (!state.manualMode) {
-        if (state.navigating) return;
-        state.setManualMode(true);
-      }
-      setManualPosition(at);
+      if (at.floor === -999) { state.showToast({ title: 'Select a known floor to set a position' }); return; }
+      state.updateLocation(at);
     },
     [],
   );
+  const onClearCurrent = useCallback(() => useMapStore.getState().clearCurrent(), []);
 
   // place sheet distance line — removed in the approved compact card design
 
-  const open = selectedPlace ? openState(selectedPlace.hours) : null;
+  // OSM opening-hours expressions can include day and holiday rules that the
+  // simple time-range helper cannot evaluate reliably.
+  const open = selectedPlace && selectedPlace.source !== 'OSM' ? openState(selectedPlace.hours) : null;
 
   return (
     // overflow-hidden: the map is the only pan/zoom surface; the app screen
@@ -461,14 +456,17 @@ export default function MapScreen() {
         route={manualMode ? null : route}
         transitionKinds={transitionKinds}
         walkedIndex={0}
-        current={manualMode ? manualPosition : current}
+        current={current}
         currentNodeId={null}
         highlightIds={highlightIds}
         selectedPlaceId={selectedPlaceId}
         focusPlaceId={null}
         floor={floor}
         manualMode={manualMode}
+        navigating={navigating}
+        filterCategory={filterCategory}
         onSelectPlace={onSelectPlace}
+        onClearCurrent={onClearCurrent}
         onLongPressMap={onLongPressMap}
         dimOthers={route !== null}
       />
@@ -493,18 +491,7 @@ export default function MapScreen() {
         </View>
       )}
 
-      {manualMode && <>
-        <View className="absolute items-end" style={{ right: 16, bottom: 256 }}><FloorSelector /></View>
-        <View className="absolute left-4 right-4 rounded-[16px] bg-white" style={{ bottom: 94, padding: 16, borderWidth: 1, borderColor: HAIR, shadowColor: "#24262B", shadowOpacity: 0.1, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 6 }}>
-          <View className="flex-row items-center"><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: ACCENT, marginRight: 8 }} /><Text style={{ fontFamily: ARCHIVO_SB, fontSize: 15, color: INK }}>{manualPosition ? "Pin placed" : "Select your position"}</Text></View>
-          <Text style={{ fontFamily: ARCHIVO, fontSize: 12.5, color: INK2, marginTop: 10 }}>{manualPosition ? (nearestPlace ? `Near ${nearestPlace.name} · Level ${manualPosition.floor}` : `Level ${manualPosition.floor}`) : "Tap your location on the map"}</Text>
-          <Text style={{ fontFamily: MONO, fontSize: 8, color: INK3, marginTop: 10 }}>YOU SET THIS POSITION · TAP TO MOVE</Text>
-          <View className="flex-row" style={{ gap: 8, marginTop: 12 }}>
-            <Pressable disabled={!manualPosition} onPress={() => { if (manualPosition) useMapStore.getState().updateLocation(manualPosition); }} className="items-center justify-center rounded-[10px]" style={{ height: 38, flex: 1, backgroundColor: manualPosition ? ACCENT : HAIR }}><Text style={{ fontFamily: ARCHIVO_M, fontSize: 13, color: "white" }}>Set position here</Text></Pressable>
-            <Pressable onPress={() => { setManualMode(false); router.push("/locate"); }} className="items-center justify-center rounded-[10px]" style={{ width: 70, height: 38, borderWidth: 1, borderColor: HAIR }}><Text style={{ fontFamily: ARCHIVO_M, fontSize: 12, color: INK }}>Camera</Text></Pressable>
-          </View>
-        </View>
-      </>}
+      {manualMode && <View className="absolute items-end" style={{ right: 16, bottom: 32 }}><FloorSelector /></View>}
 
       {/* accessibility pill (23:4) — an all-lift multi-floor route is the
           "Avoid stairs · on" case; display matches the frame */}
@@ -527,7 +514,7 @@ export default function MapScreen() {
           holds its position on any screen height. The multi-floor route card
           (23:4) drops the chips and grows the card: 14+228. Hidden during
           active guidance (23:5), which renders its own chrome below. */}
-      {!activeNav && !manualMode && (
+      {!navigating && !manualMode && (
       <View
         className="absolute left-0 right-0 bottom-0 px-5"
         pointerEvents="box-none"
@@ -608,7 +595,7 @@ export default function MapScreen() {
                   <Text style={{ fontFamily: ARCHIVO_SB, fontSize: 15, color: INK }}>
                     {previewDest.name}
                   </Text>
-                  {!multiFloorPreview && avoidStairs && route && (
+                  {!multiFloorPreview && avoidStairs && route && !route.estimated && (
                     <View className="rounded-md" style={{ backgroundColor: "#E7EDFC", paddingVertical: 3, paddingHorizontal: 7 }}>
                       <Text style={{ fontFamily: MONO, fontSize: 8, letterSpacing: 0.5, color: ACCENT }}>STEP-FREE</Text>
                     </View>
@@ -647,7 +634,7 @@ export default function MapScreen() {
                     {route ? `${route.distance_m} m` : ""}
                   </Text>
                   <Text style={{ fontFamily: ARCHIVO, fontSize: 11.5, color: INK2 }}>
-                    {route ? (transitionKinds.includes("escalator") ? `${new Set(route.path.map((p) => p.floor)).size} levels` : "Step-free") : ""}
+                    {route ? (route.estimated ? "Estimated route" : transitionKinds.includes("escalator") ? `${new Set(route.path.map((p) => p.floor)).size} levels` : "Mapped route") : ""}
                   </Text>
                 </View>
 
@@ -666,7 +653,7 @@ export default function MapScreen() {
                     const isLast = !!route && i === Math.min(route.steps.length, 3) - 1 && i === route.steps.length - 1;
                     const dotColor = isTransition ? ACCENT : isLast ? INK : null;
                     return (
-                      <View key={i} className="flex-row items-center" style={{ height: 18 }}>
+                      <View key={i} className="flex-row items-center" style={{ minHeight: 18 }}>
                         <View
                           className="h-[7px] w-[7px] rounded-full"
                           style={
@@ -676,7 +663,7 @@ export default function MapScreen() {
                           }
                         />
                         <Text
-                          numberOfLines={1}
+                          numberOfLines={2}
                           style={{ fontFamily: ARCHIVO, fontSize: 11, color: INK, marginLeft: 8, flex: 1 }}
                         >
                           {step}
@@ -696,26 +683,11 @@ export default function MapScreen() {
 
                 {/* enter active guidance (23:5) — banner + progress card;
                     the route stays static, no simulated walking */}
-                {!current && (
-                  <>
-                  <Pressable onPress={() => router.push("/locate")} accessibilityRole="button" className="items-center justify-center rounded-[10px]" style={{ height: 38, marginTop: 10, borderWidth: 1, borderColor: ACCENT }}>
-                    <Text style={{ fontFamily: ARCHIVO_M, fontSize: 13, color: ACCENT }}>Set location with camera</Text>
+                {route && (
+                  <Pressable onPress={startWalking} accessibilityRole="button" className="items-center justify-center rounded-[10px]" style={{ backgroundColor: ACCENT, height: 38, marginTop: 10 }}>
+                    <Text style={{ fontFamily: ARCHIVO_M, fontSize: 13, color: '#FFFFFF' }}>Start walking</Text>
                   </Pressable>
-                  <Pressable onPress={() => setManualMode(true)} accessibilityRole="button" className="items-center justify-center rounded-[10px]" style={{ height: 38, marginTop: 8, borderWidth: 1, borderColor: HAIR }}><Text style={{ fontFamily: ARCHIVO_M, fontSize: 13, color: INK }}>Select location manually</Text></Pressable>
-                  </>
                 )}
-                <Pressable
-                  onPress={startWalking}
-                  disabled={!route}
-                  accessibilityRole="button"
-                  accessibilityState={{ disabled: !route }}
-                  className="items-center justify-center rounded-[10px]"
-                  style={{ backgroundColor: route ? ACCENT : HAIR, height: 38, marginTop: 10 }}
-                >
-                  <Text style={{ fontFamily: ARCHIVO_M, fontSize: 13, color: "#FFFFFF" }}>
-                    Start walking
-                  </Text>
-                </Pressable>
               </View>
             ) : selectedPlace ? (
               /* place card (Map — Rest 3:14): r16 card at 16,648 358×114 —
@@ -737,11 +709,11 @@ export default function MapScreen() {
                       />
                     )}
                     {selectedPlace.accessible && <Tag label="STEP-FREE" tone="accent" />}
-                    <Tag label={`LEVEL ${selectedPlace.floor}`} tone="outline" />
+                    <Tag label={selectedPlace.floor === -999 ? 'LEVEL UNKNOWN' : `LEVEL ${selectedPlace.floor}`} tone="outline" />
                   </View>
                 </View>
                 <Pressable
-                  onPress={() => planRoute(selectedPlace.id)}
+                  onPress={() => { setRoutePreviewVisible(true); planRoute(selectedPlace.id); if (!useMapStore.getState().current) setChooseLocation(true); }}
                   className="items-center rounded-[10px]"
                   style={{ backgroundColor: ACCENT, paddingVertical: 10, paddingHorizontal: 18 }}
                 >
@@ -754,7 +726,7 @@ export default function MapScreen() {
                 style={{ fontFamily: ARCHIVO, fontSize: 11.5, color: INK2, marginTop: 11 }}
               >
                 {(CATEGORY_LABEL[selectedPlace.category] ?? selectedPlace.category)}
-                {selectedPlace.hours ? ` · Open ${selectedPlace.hours}` : ""}
+                {selectedPlace.hours ? ` · Hours ${selectedPlace.hours}` : ""}
               </Text>
               <Text
                 style={{
@@ -767,12 +739,23 @@ export default function MapScreen() {
               >
                 {selectedPlace.source === "bud.hu"
                   ? "SOURCE BUD.HU · WALKING TIME ESTIMATED"
-                  : "DEMO DATASET · WALKING TIME ESTIMATED"}
+                  : "SOURCE OPENSTREETMAP · WALKING TIME ESTIMATED"}
               </Text>
               </View>
             ) : null}
         </View>}
       </View>
+      )}
+
+      {navigating && !route && !manualMode && (
+        <View className="absolute left-4 right-4 rounded-[16px] bg-white" style={{ bottom: 16, padding: 16, borderWidth: 1, borderColor: HAIR }}>
+          <Text style={{ fontFamily: ARCHIVO_SB, fontSize: 15, color: INK }}>{pendingDest?.name ?? 'Route unavailable'}</Text>
+          <Text style={{ fontFamily: ARCHIVO, fontSize: 12, color: INK2, marginTop: 8 }}>{current ? 'The mapped walking network does not connect this position. Recalibrate or end navigation.' : 'Position cleared. Tap the map or recalibrate to continue.'}</Text>
+          <View className="flex-row" style={{ gap: 8, marginTop: 12 }}>
+            <Pressable onPress={cancelPreview} className="items-center justify-center rounded-[10px]" style={{ height: 38, width: 104, borderWidth: 1, borderColor: HAIR }}><Text style={{ fontFamily: ARCHIVO_M, color: INK }}>End</Text></Pressable>
+            <Pressable onPress={() => router.push('/locate')} className="items-center justify-center rounded-[10px]" style={{ height: 38, width: 146, borderWidth: 1, borderColor: ACCENT }}><Text style={{ fontFamily: ARCHIVO_M, color: ACCENT }}>Recalibrate</Text></Pressable>
+          </View>
+        </View>
       )}
 
       {/* active guidance (23:5) — instruction banner (25:175, 358×64 at
@@ -818,7 +801,7 @@ export default function MapScreen() {
                 color: "#FFFFFF",
               }}
             >
-              Continue straight
+              {nav.arrived ? 'You have arrived' : nav.nextStep ?? 'Follow the route'}
             </Text>
             <Text
               numberOfLines={1}
@@ -856,7 +839,7 @@ export default function MapScreen() {
                   marginLeft: 5,
                 }}
               >
-                MANUAL
+                POSITION SET
               </Text>
             </View>
           </View>
@@ -900,28 +883,10 @@ export default function MapScreen() {
                 color: INK2,
               }}
             >
-              {`Arrive ~${nav.arriveAt} · ${nav.minutesLeft} min left`}
+              {nav.arrived ? 'Arrived at destination' : `Arrive ~${nav.arriveAt} · ${nav.minutesLeft} min left`}
             </Text>
-            <View
-              style={{
-                position: "absolute",
-                left: 16,
-                right: 16,
-                top: 65,
-                height: 6,
-                borderRadius: 3,
-                backgroundColor: "#E7E6E2",
-                overflow: "hidden",
-              }}
-            >
-              <View
-                style={{
-                  width: `${nav.pct}%` as `${number}%`,
-                  height: 6,
-                  borderRadius: 3,
-                  backgroundColor: ACCENT,
-                }}
-              />
+            <View style={{ position: 'absolute', left: 16, right: 16, top: 65, height: 6, borderRadius: 3, backgroundColor: '#E7E6E2', overflow: 'hidden' }}>
+              <View style={{ width: `${navigationProgress}%` as `${number}%`, height: 6, borderRadius: 3, backgroundColor: ACCENT }} />
             </View>
             <Text
               style={{
@@ -934,8 +899,9 @@ export default function MapScreen() {
                 color: INK3,
               }}
             >
-              {`${nav.pct}%`}
+              {`${navigationProgress}%`}
             </Text>
+            {route?.estimated && <Text style={{ position: 'absolute', right: 16, top: 77, fontFamily: MONO, fontSize: 8, letterSpacing: 0.5, color: INK3 }}>ESTIMATED ROUTE</Text>}
             {nav.nextStep && (
               <>
                 <View
@@ -1014,6 +980,18 @@ export default function MapScreen() {
             </Pressable>
           </View>
         </>
+      )}
+
+      {chooseLocation && (
+        <View className="absolute inset-0 items-center justify-center px-6" style={{ backgroundColor: 'rgba(35,39,43,0.35)', zIndex: 30 }} accessibilityViewIsModal>
+          <View className="w-full rounded-[16px] bg-white" style={{ maxWidth: 350, padding: 20, borderWidth: 1, borderColor: HAIR, shadowColor: '#24262B', shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 8 }}>
+            <Text style={{ fontFamily: ARCHIVO_SB, fontSize: 17, color: INK }}>Where are you?</Text>
+            <Text style={{ fontFamily: ARCHIVO, fontSize: 13, color: INK2, marginTop: 8 }}>Choose how to determine your current location.</Text>
+            <Pressable accessibilityRole="button" onPress={() => { setChooseLocation(false); router.push('/locate'); }} className="items-center justify-center rounded-[10px]" style={{ backgroundColor: ACCENT, height: 44, marginTop: 18 }}><Text style={{ fontFamily: ARCHIVO_M, fontSize: 13, color: '#FFFFFF' }}>Use camera</Text></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => { setChooseLocation(false); setManualMode(true); }} className="items-center justify-center rounded-[10px]" style={{ height: 44, marginTop: 8, borderWidth: 1, borderColor: HAIR }}><Text style={{ fontFamily: ARCHIVO_M, fontSize: 13, color: INK }}>Set location manually</Text></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => { setChooseLocation(false); setRoutePreviewVisible(false); }} className="items-center justify-center" style={{ height: 36, marginTop: 4 }}><Text style={{ fontFamily: ARCHIVO_M, fontSize: 12, color: INK2 }}>Cancel</Text></Pressable>
+          </View>
+        </View>
       )}
 
       {/* dark read-back toast (75:152) — rests on the bottom card line */}

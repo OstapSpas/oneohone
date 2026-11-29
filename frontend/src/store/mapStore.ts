@@ -1,13 +1,12 @@
 /**
  * Map slice — Frontend 2 owns this store (Frontend 1 owns sessionStore).
  * Holds everything <AirportMap /> renders, the floor selector, filter state
- * and the active navigation (local Dijkstra route + demo walk advancement).
+ * and active navigation using the mapped OSM walking network.
  */
 import { create } from "zustand";
 import type { Place, PlaceCategory, Route } from "../types";
 import type { CurrentPosition } from "../features/map/web/bridge";
-import { findRoute } from "../features/routing/dijkstra";
-import { LOCAL_GRAPH, type NavigationGraph } from "../data/source";
+import { distance, geographicRoute } from "../features/routing/geoRoute";
 
 export interface MapStore {
   floor: number;
@@ -32,6 +31,9 @@ export interface MapStore {
   /** True after Start walking (23:5 active-guidance chrome: banner + progress
    * card). The route itself stays static — no simulated movement. */
   navigating: boolean;
+  navigationStartDistance: number | null;
+  navigationProgress: number;
+  progressDestinationId: string | null;
   avoidStairs: boolean;
   /** True while the user is placing their position on the map. */
   manualMode: boolean;
@@ -53,39 +55,15 @@ export interface MapStore {
   /** Plan a route from the current position to a place. Requires both the
    * user location and the destination; otherwise parks the destination in
    * pendingDestPlaceId and asks for a location. */
-  planRoute: (placeId: string, graph?: NavigationGraph) => void;
-  /** Set the user's position (long-press or camera) and recalculate the
+  planRoute: (placeId: string) => void;
+  /** Set the user's position (manual selection or camera) and recalculate the
    * route when a destination is known ("I'm lost" / re-localization). */
   updateLocation: (current: CurrentPosition) => void;
+  clearCurrent: () => void;
   /** Enter the active-guidance view (23:5) for the planned route. */
   startWalking: () => void;
   /** Discard the displayed route. */
   cancelPreview: () => void;
-}
-
-/** Kinds of the level-change edges used by a route path, in order. */
-export function transitionKindsFor(
-  graph: NavigationGraph,
-  path: { x: number; y: number; floor: number }[],
-): string[] {
-  const kinds: string[] = [];
-  const byKey = new Map<string, string>();
-  for (const e of graph.edges) {
-    if (e.kind === "walk") continue;
-    const a = graph.nodes.find((n) => n.id === e.a);
-    const b = graph.nodes.find((n) => n.id === e.b);
-    if (!a || !b) continue;
-    byKey.set(`${a.x},${a.y},${b.x},${b.y}`, e.kind);
-    byKey.set(`${b.x},${b.y},${a.x},${a.y}`, e.kind);
-  }
-  for (let i = 1; i < path.length; i++) {
-    if (path[i].floor !== path[i - 1].floor) {
-      kinds.push(
-        byKey.get(`${path[i - 1].x},${path[i - 1].y},${path[i].x},${path[i].y}`) ?? "lift",
-      );
-    }
-  }
-  return kinds;
 }
 
 export const useMapStore = create<MapStore>((set, get) => ({
@@ -94,7 +72,7 @@ export const useMapStore = create<MapStore>((set, get) => ({
   route: null,
   transitionKinds: [],
   // No default position: the map opens showing only the plan and POIs. The
-  // user sets their location explicitly (long-press or camera).
+  // user sets their location explicitly (manual selection or camera).
   current: null,
   currentNodeId: null,
   highlightIds: [],
@@ -104,6 +82,9 @@ export const useMapStore = create<MapStore>((set, get) => ({
   navDestPlaceId: null,
   pendingDestPlaceId: null,
   navigating: false,
+  navigationStartDistance: null,
+  navigationProgress: 0,
+  progressDestinationId: null,
   avoidStairs: false,
   manualMode: false,
   filterCategory: null,
@@ -136,7 +117,7 @@ export const useMapStore = create<MapStore>((set, get) => ({
   showToast: (toast) => set({ toast }),
 
   // shared route computation — only when BOTH endpoints are known
-  planRoute: (placeId, graph = LOCAL_GRAPH) => {
+  planRoute: (placeId) => {
     const { places, current } = get();
     const dest = places.find((p) => p.id === placeId);
     if (!dest) return;
@@ -147,20 +128,14 @@ export const useMapStore = create<MapStore>((set, get) => ({
       });
       return;
     }
-    const fromNodeId = nearestNodeId(graph, current, dest.floor);
-    const route = findRoute(graph, {
-      fromNodeId,
-      toNodeId: dest.node_id,
-      accessible: get().avoidStairs,
-      startPoint: { x: current.x, y: current.y, floor: current.floor },
-    });
+    const route = geographicRoute(current, { x: dest.x, y: dest.y, floor: dest.floor }, get().avoidStairs);
     if (!route) {
-      set({ route: null, navDestPlaceId: null, pendingDestPlaceId: placeId, toast: { title: get().avoidStairs ? "No step-free route found" : "No walkable route found" } });
+      set({ route: null, transitionKinds: [], navDestPlaceId: null, pendingDestPlaceId: placeId, toast: { title: "Route unavailable", sub: dest.floor === -999 ? "The destination's floor is not mapped." : "The mapped walking network does not connect these positions." } });
       return;
     }
     set({
       route,
-      transitionKinds: transitionKindsFor(graph, route.path),
+      transitionKinds: route.steps.some((s) => s.includes("lift")) ? ["lift"] : [],
       walkedIndex: 0,
       navDestPlaceId: placeId,
       pendingDestPlaceId: null,
@@ -168,15 +143,20 @@ export const useMapStore = create<MapStore>((set, get) => ({
       // a recalibration (updateLocation while navigating) stays in the
       // active-guidance view; a fresh plan opens the route card
       navigating: get().navigating,
+      ...(get().navigating && get().progressDestinationId !== placeId ? {
+        navigationStartDistance: route.distance_m,
+        navigationProgress: 0,
+        progressDestinationId: placeId,
+      } : {}),
       selectedPlaceId: placeId,
       focusPlaceId: placeId,
       toast: null,
     });
   },
 
-  // long-press or camera location update; recalculates a displayed route
+  // Manual or camera location update; recalculates a displayed route.
   updateLocation: (current) => {
-    set({ current, manualMode: false });
+    set({ current, floor: current.floor, manualMode: false });
     const { pendingDestPlaceId, navDestPlaceId } = get();
     if (pendingDestPlaceId) {
       set({ pendingDestPlaceId: null });
@@ -184,12 +164,28 @@ export const useMapStore = create<MapStore>((set, get) => ({
     } else if (navDestPlaceId) {
       get().planRoute(navDestPlaceId);
     }
+    const state = get();
+    const destination = state.places.find((p) => p.id === state.progressDestinationId);
+    if (state.navigating && state.route && destination && state.navigationStartDistance !== null) {
+      const arrived = current.floor === destination.floor && distance(current, { x: destination.x, y: destination.y, floor: destination.floor }) <= 2;
+      const progress = arrived ? 100 : state.navigationStartDistance > 0
+        ? Math.round(100 * (1 - state.route.distance_m / state.navigationStartDistance)) : 0;
+      set({ navigationProgress: Math.max(0, Math.min(100, progress)) });
+    }
+  },
+
+  clearCurrent: () => {
+    const { navDestPlaceId, pendingDestPlaceId } = get();
+    set({ current: null, currentNodeId: null, route: null, transitionKinds: [], manualMode: false, pendingDestPlaceId: navDestPlaceId ?? pendingDestPlaceId, navDestPlaceId: null });
   },
 
   // 23:5 active guidance — chrome switch only; the route display stays static
   startWalking: () => {
-    if (!get().route) return;
-    set({ navigating: true });
+    const { route, navDestPlaceId, current, places } = get();
+    if (!route || !navDestPlaceId) return;
+    const destination = places.find((p) => p.id === navDestPlaceId);
+    const arrived = !!current && !!destination && current.floor === destination.floor && distance(current, { x: destination.x, y: destination.y, floor: destination.floor }) <= 2;
+    set({ navigating: true, navigationStartDistance: route.distance_m, navigationProgress: arrived ? 100 : 0, progressDestinationId: navDestPlaceId });
   },
 
   cancelPreview: () =>
@@ -199,25 +195,11 @@ export const useMapStore = create<MapStore>((set, get) => ({
       walkedIndex: 0,
       navDestPlaceId: null,
       pendingDestPlaceId: null,
+      selectedPlaceId: null,
+      focusPlaceId: null,
       navigating: false,
+      navigationStartDistance: null,
+      navigationProgress: 0,
+      progressDestinationId: null,
     }),
 }));
-
-function nearestNodeId(
-  graph: NavigationGraph,
-  at: CurrentPosition,
-  destFloor: number,
-): string {
-  let best = graph.nodes[0];
-  let bestD = Infinity;
-  for (const n of graph.nodes) {
-    // prefer nodes on the user's floor; fall back to any level (lift nodes)
-    const d =
-      Math.hypot(n.x - at.x, n.y - at.y) + (n.floor === at.floor ? 0 : 500);
-    if (d < bestD) {
-      bestD = d;
-      best = n;
-    }
-  }
-  return best.id;
-}
