@@ -101,3 +101,20 @@ def test_answer_with_flight_times_expires_when_times_change(monkeypatch):
     assert ask("when is boarding?", ticket=ticket).answer == "Boarding B1"      # same times: cached
     flight.update(scheduled_dep="T2", boarding_start="B2")
     assert ask("when is boarding?", ticket=ticket).answer == "Boarding B2"      # times moved: fresh
+
+
+def test_demo_mode_uses_the_recorded_clock(monkeypatch, tmp_path) -> None:
+    """The demo cache is recorded at a fixed Budapest time; DEMO_MODE replays with that clock, so
+    'open now' answers do not depend on when the pitch happens."""
+    from app.ai import demo_clock, prompts
+    from app.services import geo
+    clock_file = tmp_path / "demo_clock.json"
+    monkeypatch.setattr(demo_clock, "CLOCK_FILE", clock_file)
+    monkeypatch.setattr(geo, "datetime", geo.datetime)          # restored after the test
+    monkeypatch.setattr(prompts, "dt", prompts.dt)
+    monkeypatch.delenv("DEMO_CLOCK", raising=False)
+    demo_clock.save_recorded_clock("14:00")
+    assert demo_clock.apply_for_demo() == "14:00"
+    from zoneinfo import ZoneInfo
+    assert geo.datetime.now(ZoneInfo("Europe/Budapest")).strftime("%H:%M") == "14:00"
+    assert geo.is_open_now("06:00-22:00")
