@@ -266,6 +266,14 @@ def test_curated_names_matched_to_the_map(client) -> None:
     assert curated["food_olearys_skycourt"]["map_place_id"] == "food_7728113091"
 
 
+def test_airline_desk_is_a_landside_information_place(client) -> None:
+    on_map = client.get("/api/airport/BUD/places").json()["places"]
+    desk = next(p for p in on_map if "airline_desk" in (p.get("aliases") or []))
+    assert desk["id"] == "info_10936755264"
+    assert desk["zone"] == "landside"
+    assert "shuttle" not in desk["name"].lower()
+
+
 # ---------------------------------------------------------------- chat camera gets a map position
 
 def test_chat_camera_locate_returns_map_position(client, monkeypatch) -> None:

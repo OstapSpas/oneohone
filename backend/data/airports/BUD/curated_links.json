@@ -60,6 +60,11 @@
    "osm_place_id": "atm_7728076176",
    "rule": "nearest atm to 2a, same zone, 55 m",
    "osm_name": "atm"
+  },
+  "airline_desk": {
+   "osm_place_id": "info_10936755264",
+   "rule": "airline desk target (app AIRLINE_DESK_PLACE): landside Information, never a shuttle/minibus stop",
+   "osm_name": "Information"
   }
  }
 }
