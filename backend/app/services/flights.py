@@ -357,6 +357,7 @@ def _parse_aerodatabox(item: dict, flight_iata: str) -> FlightStatus | None:
         estimated_arr=estimated_arr,
         distance_km=airport_distance_km(frm, to),
         source="AeroDataBox",
+        airline_name=(item.get("airline") or {}).get("name") or None,
         origin=frm or None,
         destination=to or None,
         schengen=is_schengen_airport(to) if to else None,
@@ -466,6 +467,7 @@ def _parse_aviationstack(row: dict, flight_iata: str) -> FlightStatus | None:
         estimated_arr=estimated_arr,
         distance_km=airport_distance_km(frm, to),
         source="AviationStack",
+        airline_name=(row.get("airline") or {}).get("name") or None,
         origin=frm or None,
         destination=to or None,
         schengen=is_schengen_airport(to) if to else None,
@@ -600,10 +602,21 @@ async def get_flight(flight_iata: str, dep_date: str | None = None,
     override = _DEMO_OVERRIDES.get(flight_iata)
     if override:
         result = _apply_override(result, override)
+    result = _with_city_names(result)
 
     async with _LOCK:
         _CACHE[key] = (datetime.now(), result)
     return result
+
+
+def _with_city_names(status: FlightStatus) -> FlightStatus:
+    from app.services.data import airport
+
+    def city(code: str | None) -> str | None:
+        return (airport(code) or {}).get("city") if code else None
+
+    return status.model_copy(update={"origin_city": status.origin_city or city(status.origin),
+                                     "destination_city": status.destination_city or city(status.destination)})
 
 
 def set_demo_flight(req: DemoFlightRequest) -> FlightStatus:

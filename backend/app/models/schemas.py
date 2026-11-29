@@ -45,6 +45,10 @@ class FlightStatus(BaseModel):
     origin: Optional[str] = None
     destination: Optional[str] = None
     schengen: Optional[bool] = None
+    # display names: cities from airports.json, airline from the live flight API (None in mock)
+    origin_city: Optional[str] = None
+    destination_city: Optional[str] = None
+    airline_name: Optional[str] = None
 
 
 class DemoFlightRequest(BaseModel):
@@ -89,6 +93,8 @@ class Place(BaseModel):
     # лише коли /api/places викликали з ?from= (і ?gate=): час пішки та «по дорозі до гейта»
     walk_minutes: Optional[int] = None
     on_route_to_gate: Optional[bool] = None
+    # the same place on the OSM map package (tools/link_curated_places.py), if linked
+    map_place_id: Optional[str] = None
 
 
 class PathPoint(BaseModel):
@@ -198,6 +204,9 @@ class ChatRequest(BaseModel):
     location_node: Optional[str] = None
     needs: list[str] = []
     history: list[ChatMessage] = []
+    # IATA of the airport the passenger is at now (app: /api/airports/detect from geolocation);
+    # wins over the ticket's departure airport, e.g. "MAD" after landing in Madrid
+    airport: Optional[str] = None
 
 
 class ChatResponse(BaseModel):
@@ -216,6 +225,9 @@ class LocateResponse(BaseModel):
     lat: Optional[float] = None
     lon: Optional[float] = None
     floor: Optional[int] = None
+    # the same photo matched on the airport's OSM map (what the Map tab and /navigate use)
+    airport: Optional[str] = None
+    map_node_id: Optional[str] = None
 
 
 class RightsResponse(BaseModel):

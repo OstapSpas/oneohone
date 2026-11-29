@@ -20,6 +20,7 @@ from app.models.schemas import Health
 from app.routers import (
     ai,
     airport,
+    airports,
     demo,
     flight,
     hotels,
@@ -80,6 +81,7 @@ app.include_router(places.router)
 app.include_router(route.router)
 app.include_router(map_router.router)
 app.include_router(airport.router)
+app.include_router(airports.router)
 app.include_router(hotels.router)
 app.include_router(transit.router)
 app.include_router(push.router)

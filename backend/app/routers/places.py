@@ -42,9 +42,26 @@ async def list_places(
             ranked.sort(key=lambda t: t[0])
             items = [p for _, p in ranked]
 
+    items = _with_map_links(items)
     if from_:
         return _with_walking(items, from_, gate, accessible)
     return [Place(**p) for p in items]
+
+
+def _with_map_links(items: list[dict]) -> list[dict]:
+    """Curated places linked to the OSM map get map_place_id and the map's lat/lon."""
+    from app.services import airport_graph as ag
+
+    if not ag.package_available("BUD"):
+        return items
+    links, index = ag.curated_links("BUD"), ag.place_index("BUD")
+    out = []
+    for p in items:
+        osm = index.get(links.get(p["id"], ""))
+        if osm:
+            p = {**p, "map_place_id": osm["id"], "lat": p.get("lat") or osm["lat"], "lon": p.get("lon") or osm["lon"]}
+        out.append(p)
+    return out
 
 
 # Заклад «по дорозі до гейта», якщо заход до нього додає не більше цих хвилин.

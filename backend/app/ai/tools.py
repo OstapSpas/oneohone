@@ -33,7 +33,7 @@ TOOL_SPECS = [
     _fn("get_flight", "Live status of a flight: status, gate, terminal, scheduled/estimated departure, "
         "boarding start, delay, distance. Use for any question about the passenger's flight.",
         {"flight_iata": {"type": "string", "description": "IATA flight number, e.g. W62269"}}, ["flight_iata"]),
-    _fn("find_places", "Find places at Budapest Airport by category (restaurants, cafes, shops, info "
+    _fn("find_places", "Find places at the passenger's airport by category (restaurants, cafes, shops, info "
         "counters, luggage storage, PRM assistance...). Returns name, area, today's opening hours, open_now.",
         {"category": {"type": "string", "enum": PLACE_CATEGORIES},
          "near_node": {"type": "string", "description": "Search near this point, e.g. the passenger's gate "
@@ -53,7 +53,10 @@ TOOL_SPECS = [
     _fn("get_rights", "Passenger rights under EU261 for the passenger's flight (compensation amount, care, "
         "conditions), computed deterministically from flight status and distance.",
         {"flight_iata": {"type": "string"}}, ["flight_iata"]),
-    _fn("find_hotels", "Hotels near Budapest Airport (for overnight disruption).", {}),
+    _fn("find_hotels", "Hotels near the passenger's airport (for overnight disruption).", {}),
+    _fn("route_to_exit", "After landing: the way out of the terminal (nearest exit on the airport map). "
+        "Shows it on the passenger's map.",
+        {"from_node": {"type": "string", "description": "Start (e.g. arrival gate 'A12'); omit if unknown"}}),
     _fn("about_sources", "Where BUD Buddy's information comes from and how reliable each source is. "
         "Call this when the passenger asks whether they can trust the answers or where the data comes from.", {}),
     _fn("write_complaint", "Prepare a complaint letter to the airline about a cancelled or delayed flight; the "
@@ -70,6 +73,7 @@ class ToolContext:
     location_node: str | None = None
     needs: list[str] = field(default_factory=list)
     lang: str = "en"
+    airport: str = "BUD"                  # where the passenger is; non-BUD -> that airport's OSM map
 
     sources: dict[str, dict] = field(default_factory=dict)   # "S1" -> {title, url, kind}
     places: dict[str, dict] = field(default_factory=dict)    # place_id -> place
@@ -117,7 +121,32 @@ def _get_flight(ctx: ToolContext, flight_iata: str | None = None) -> dict:
     return f
 
 
+def _map_place_view(p: dict) -> dict:
+    return {"id": p["id"], "name": p.get("name"), "category": p.get("category"), "level": p.get("floor"),
+            "zone": p.get("zone"), "hours": p.get("hours")}
+
+
+def _find_map_places(ctx: ToolContext, category: str) -> dict:
+    """Another airport: places from its OpenStreetMap package (names, levels, zones; rarely hours)."""
+    from app.services import airport_graph as ag
+
+    if not ag.package_available(ctx.airport):
+        return {"places": [], "note": f"No map data for {ctx.airport}. Say so and suggest the airport's "
+                                      "information desk or official website."}
+    found = [p for p in ag.places(ctx.airport) if p.get("category") == category and p.get("name")]
+    if not found:
+        return {"places": [], "note": f"No '{category}' places on the {ctx.airport} map (OpenStreetMap)."}
+    places = [_map_place_view(p) for p in found[:MAX_PLACES]]
+    for p in places:
+        ctx.places[p["id"]] = p
+        p["source_id"] = ctx.add_source(f"OpenStreetMap – {p['name']} ({ctx.airport})", None, "place")
+    ctx.add_action({"type": "show_places", "place_ids": [p["id"] for p in places]})
+    return {"places": places, "note": "From OpenStreetMap: names and levels; opening hours are usually not known."}
+
+
 def _find_places(ctx: ToolContext, category: str, near_node: str | None = None, open_now: bool = False) -> dict:
+    if ctx.airport != "BUD":
+        return _find_map_places(ctx, category)
     places = back.find_places(category=category, near_node=near_node or ctx.location_node, open_now=open_now)
     if not places:
         return {"places": [], "note": f"No '{category}' places in the airport data. Before answering, call "
@@ -134,7 +163,26 @@ def _find_places(ctx: ToolContext, category: str, near_node: str | None = None, 
     return {"places": places, "note": note}
 
 
+def _route_on_map(ctx: ToolContext, place_id: str, from_node: str | None, accessible: bool) -> dict:
+    from app.services import airport_graph as ag
+
+    place = ag.place_index(ctx.airport).get(place_id) if ag.package_available(ctx.airport) else None
+    if not place:
+        return {"error": f"Unknown place_id '{place_id}'. Call find_places first."}
+    ctx.add_action({"type": "show_route", "to_place_id": place_id})
+    if not from_node:
+        return {"place": _map_place_view(place),
+                "note": "The passenger's position is unknown: give the level and area, and suggest the Map "
+                        "tab (photo of a nearby sign) for a walking route."}
+    route = ag.route(ctx.airport, from_node, place_id, accessible=accessible)
+    if not route:
+        return {"error": "No route found."}
+    return {k: route[k] for k in ("distance_m", "minutes", "steps", "inferred_edges_used")}
+
+
 def _route_to(ctx: ToolContext, place_id: str, from_node: str | None = None, accessible: bool | None = None) -> dict:
+    if ctx.airport != "BUD":
+        return _route_on_map(ctx, place_id, from_node, bool(accessible) or ctx.wheelchair)
     if place_id not in ctx.places and not back.get_place(place_id):
         return {"error": f"Unknown place_id '{place_id}'. Call find_places first."}
     route = back.route_to(place_id, from_node=from_node or ctx.location_node,
@@ -169,12 +217,36 @@ def _get_rights(ctx: ToolContext, flight_iata: str | None = None) -> dict:
 
 
 def _find_hotels(ctx: ToolContext) -> dict:
+    if ctx.airport != "BUD":
+        from app.services.hotels_near import hotels_near
+        hotels = hotels_near(ctx.airport)
+        for h in hotels:
+            h["source_id"] = ctx.add_source(f"OpenStreetMap – {h.get('name')}", h.get("url"), "hotel")
+        return {"hotels": hotels[:5]} if hotels else {"hotels": [], "note": f"No hotel data for {ctx.airport}."}
     hotels = back.find_hotels()
     if not hotels:
         return {"hotels": [], "note": "No hotel data available."}
     for h in hotels:
         h["source_id"] = ctx.add_source(f"Hotel: {h.get('name')}", h.get("url"), "hotel")
     return {"hotels": hotels[:5]}
+
+
+def _route_to_exit(ctx: ToolContext, from_node: str | None = None) -> dict:
+    from app.services import airport_graph as ag
+
+    if not ag.package_available(ctx.airport) or not ag.exits(ctx.airport):
+        return {"error": f"No terminal exits known for {ctx.airport}. Suggest following the exit signs "
+                         "and asking the information desk."}
+    sid = ctx.add_source(f"OpenStreetMap – terminal map ({ctx.airport})", None, "place")
+    ctx.add_action({"type": "show_route", "to_place_id": "exit"})
+    if not from_node:
+        return {"source_id": sid, "exits_on_map": len(ag.exits(ctx.airport)),
+                "note": "Start unknown: tell them the nearest exit is shown in the Map tab (a photo of a "
+                        "nearby sign or gate number gives the walking route)."}
+    route = ag.route_to_exit(ctx.airport, from_node, accessible=ctx.wheelchair)
+    if not route:
+        return {"error": "No route to an exit from there."}
+    return {"source_id": sid, **{k: route[k] for k in ("distance_m", "minutes", "steps", "inferred_edges_used")}}
 
 
 DATA_SOURCES = [
@@ -220,6 +292,7 @@ def _write_complaint(ctx: ToolContext, details: str | None = None) -> dict:
 
 _IMPL = {
     "get_flight": _get_flight, "find_places": _find_places, "route_to": _route_to,
+    "route_to_exit": _route_to_exit,
     "search_knowledge": _search_knowledge, "get_rights": _get_rights,
     "find_hotels": _find_hotels, "write_complaint": _write_complaint, "about_sources": _about_sources,
 }

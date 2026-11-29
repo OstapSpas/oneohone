@@ -100,6 +100,12 @@ def signs(iata: str) -> list[dict[str, Any]]:
     return (_read(iata, "signs.json") or {}).get("signs", [])
 
 
+def curated_links(iata: str) -> dict[str, str]:
+    """Curated place id (data/places.json) -> OSM place id (tools/link_curated_places.py)."""
+    links = (_read(iata, "curated_links.json") or {}).get("links", {})
+    return {cid: link["osm_place_id"] for cid, link in links.items() if link.get("osm_place_id")}
+
+
 def floors(iata: str) -> list[dict[str, Any]]:
     return config(iata).get("floors", [])
 
@@ -169,11 +175,13 @@ def reload(iata: str | None = None) -> None:
         node_index.cache_clear()
         place_index.cache_clear()
         config.cache_clear()
+        exits.cache_clear()
     else:
         _build.cache_clear()
         node_index.cache_clear()
         place_index.cache_clear()
         config.cache_clear()
+        exits.cache_clear()
 
 
 # --------------------------------------------------------------------------- #
@@ -191,7 +199,7 @@ def resolve(iata: str, ref: str) -> str | None:
         return None
     if ref in node_index(iata):
         return ref
-    p = place_index(iata).get(ref)
+    p = place_index(iata).get(ref) or place_index(iata).get(curated_links(iata).get(ref, ""))
     if p and p.get("node_id"):
         return p["node_id"]
 
@@ -200,9 +208,15 @@ def resolve(iata: str, ref: str) -> str | None:
     if key.startswith("_"):
         key = key[1:]
     for p in places(iata):
-        if p.get("category") == "gate" and (p.get("name", "").upper().replace("GATE", "").strip() == key):
+        if p.get("category") == "gate" and key in gate_codes(p.get("name", "")):
             return p.get("node_id")
     return None
+
+
+def gate_codes(name: str) -> set[str]:
+    """'A12' -> {'A12'}; 'Gate H1/H3' (paired gates, e.g. Madrid T4) -> {'H1', 'H3', 'H1/H3'}."""
+    base = (name or "").upper().replace("GATE", "").replace(" ", "")
+    return {base} | {part for part in base.split("/") if part}
 
 
 def nearest_node(
@@ -334,6 +348,54 @@ def route(
         "crosses_floors": len({p["floor"] for p in points}) > 1,
         "inferred_edges_used": inferred,
     }
+
+
+# --------------------------------------------------------------------------- #
+#  виходи з терміналу і «до найближчого»
+# --------------------------------------------------------------------------- #
+@lru_cache(maxsize=8)
+def exits(iata: str) -> tuple[str, ...]:
+    """Вузли-виходи з терміналу.
+
+    Явний список у config.json (`"exits": [node_id, ...]`) має пріоритет. Інакше —
+    виводимо з графа: вузол landside усередині будівлі, сусідній із вуличним
+    (`outdoor`) вузлом, тобто місце, де пішохідна мережа виходить назовні.
+    Нічого не вигадуємо: якщо таких переходів немає — виходів немає.
+    """
+    idx = node_index(iata)
+    manual = [n for n in (config(iata).get("exits") or []) if n in idx]
+    if manual:
+        return tuple(manual)
+    g = graph(iata)
+    found = [
+        nid for nid, n in g.nodes(data=True)
+        if n.get("zone") == "landside" and not n.get("outdoor")
+        and any(g.nodes[m].get("outdoor") for m in g.neighbors(nid))
+    ]
+    return tuple(sorted(found))
+
+
+def route_to_nearest(
+    iata: str, src: str, targets: list[str] | tuple[str, ...], accessible: bool = False
+) -> dict[str, Any] | None:
+    """Найкоротший (за хвилинами) маршрут до будь-якої з цілей."""
+    best = None
+    for target in targets:
+        r = route(iata, src, target, accessible=accessible)
+        if r and (best is None or r["minutes"] < best["minutes"]):
+            best = r
+    return best
+
+
+def route_to_exit(iata: str, src: str, accessible: bool = False) -> dict[str, Any] | None:
+    """Після прильоту: маршрут до найближчого виходу з терміналу."""
+    r = route_to_nearest(iata, src, exits(iata), accessible=accessible)
+    if r:
+        end = node_index(iata)[r["to_node"]]
+        r["exit"] = {"node_id": r["to_node"], "lat": end["lat"], "lon": end["lon"], "floor": end.get("floor", 1)}
+        if r["steps"] and r["steps"][-1] == "You have arrived":
+            r["steps"][-1] = "Exit the terminal here"
+    return r
 
 
 def nearest_place(

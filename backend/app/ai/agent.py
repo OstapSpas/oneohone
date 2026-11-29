@@ -17,6 +17,7 @@ from app import config
 from app.ai.prompts import (FRIENDLY_ERROR, NUDGE_TOOLS, REFORMAT_PROMPT, build_system_prompt, has_airport_data,
                             passenger_airport)
 from app.ai.tools import TOOL_SPECS, ToolContext, run_tool
+from app.services import airport_graph as ag
 from app.models.schemas import ChatRequest, ChatResponse, Source
 
 log = logging.getLogger(__name__)
@@ -166,11 +167,13 @@ def _answer(req: ChatRequest) -> tuple[ChatResponse, ToolContext]:
         ticket=_plain(req.ticket), flight=_plain(req.flight), location_node=req.location_node,
         needs=list(req.needs), lang=req.lang,
     )
-    airport = passenger_airport(ctx.ticket)
+    airport = passenger_airport(ctx.ticket, req.airport)
+    ctx.airport = airport
     system = build_system_prompt(
         ticket=ctx.ticket, flight=ctx.flight, location=back.node_name(req.location_node),
         needs=ctx.needs, lang=req.lang, wheelchair=ctx.wheelchair, info_place_id=back.info_place_id(),
         airport=airport, airport_name=back.airport_name(airport),
+        map_only=not has_airport_data(airport) and ag.package_available(airport),
     )
     messages = [{"role": "system", "content": system}]
     messages += [{"role": m.role, "content": m.content} for m in req.history[-MAX_HISTORY:]]

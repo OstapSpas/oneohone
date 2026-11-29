@@ -1,0 +1,54 @@
+{
+ "airport": "MAD",
+ "source": "OpenStreetMap",
+ "license": "ODbL 1.0",
+ "attribution": "© OpenStreetMap contributors",
+ "generated_by": "tools/build_airport_graph.py",
+ "projection": {
+  "crs": "local-meters",
+  "origin": {
+   "lat": 40.4909684,
+   "lon": -3.590707
+  },
+  "scale_px_per_m": 2.0,
+  "plan_width": 1459,
+  "plan_height": 2473,
+  "meters_per_pixel": 0.5,
+  "note": "x right, y down, north up; origin = pixel (0,0)"
+ },
+ "counts": {
+  "nodes": 181,
+  "edges": 185,
+  "places": 136,
+  "gates": 41,
+  "floors": 6,
+  "isolated_nodes": 0
+ },
+ "zones": {
+  "landside": 138,
+  "airside_schengen": 43
+ },
+ "total_walk_m": 6307.9,
+ "floors": [
+  -1,
+  0,
+  1,
+  2,
+  3,
+  4
+ ],
+ "indoor_floors": [
+  0,
+  1,
+  2,
+  3,
+  4
+ ],
+ "outdoor_floor": -1,
+ "inferred_bridges": 13,
+ "inferred_accessible_bridges": 3,
+ "floor_sources": {
+  "osm-level": 116,
+  "nearest-node": 20
+ }
+}

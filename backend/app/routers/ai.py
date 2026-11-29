@@ -27,7 +27,7 @@ def chat(req: ChatRequest) -> ChatResponse:
 
 
 @router.post("/locate", response_model=LocateResponse)
-async def locate(file: UploadFile = File(...)) -> LocateResponse:
+async def locate(file: UploadFile = File(...), airport: str = "BUD") -> LocateResponse:
     image = await file.read()
     if not image:
         raise HTTPException(status_code=422, detail="Порожній файл — надішліть фото таблички")
@@ -36,7 +36,7 @@ async def locate(file: UploadFile = File(...)) -> LocateResponse:
     mime_type = (file.content_type or "image/jpeg").split(";")[0].strip()
     if not mime_type.startswith("image/"):
         raise HTTPException(status_code=415, detail="Очікується зображення (JPEG/PNG)")
-    return vision.locate(image, mime=mime_type)
+    return vision.locate(image, mime=mime_type, airport=airport)
 
 
 @router.get("/rights", response_model=RightsResponse)

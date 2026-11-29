@@ -13,7 +13,14 @@ router = APIRouter(prefix="/api/hotels", tags=["hotels"])
 async def list_hotels(
     max_km: float | None = Query(None, description="Обмежити радіус, км"),
     limit: int = Query(20, ge=1, le=100),
+    airport: str = Query("BUD", description="IATA; не BUD -> готелі з OSM-пакета цього аеропорту"),
 ) -> list[Hotel]:
+    if airport.upper() != "BUD":
+        from app.services.hotels_near import hotels_near
+        items = hotels_near(airport)
+        if max_km is not None:
+            items = [h for h in items if h["distance_km"] <= max_km]
+        return [Hotel(**h) for h in items[:limit]]
     items = list(data.hotels())
 
     # якщо в кеші немає distance_km — рахуємо від BUD
