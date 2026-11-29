@@ -6,6 +6,7 @@ import type { FlightStatus, TransitResponse, TransitStop } from "@/types";
 
 export const CITY_MIN_KM = 2;
 const MINUTES_BEFORE_FLIGHT = 120;
+export const FALLBACK_TRAVEL_MIN = 45;
 const MAX_WALK_KM = 3;
 const WALK_MIN_PER_KM = 12;
 const MINUTES_PER_DAY = 24 * 60;
@@ -23,15 +24,24 @@ export interface TaxiTrip {
   url: string;
 }
 
+function isPositiveNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value > 0;
+}
+
+function transitOptions(transit: TransitResponse | null) {
+  return transit && Array.isArray(transit.options) ? transit.options : [];
+}
+
 export function busTrip(transit: TransitResponse | null): BusTrip | null {
-  if (!transit) {
+  const bus = transitOptions(transit).find((option) => option && option.mode === "bus");
+  if (!bus || !bus.nearest_stop || !isPositiveNumber(bus.price_huf) || !isPositiveNumber(bus.duration_min)) {
     return null;
   }
-  const bus = transit.options.find((option) => option.mode === "bus");
-  if (!bus || !bus.nearest_stop || !bus.price_huf || !bus.duration_min) {
+  const departures = bus.nearest_stop.next_departures;
+  if (!Array.isArray(departures) || departures.length === 0) {
     return null;
   }
-  if (bus.nearest_stop.next_departures.length === 0 || bus.nearest_stop.distance_km > MAX_WALK_KM) {
+  if (typeof bus.nearest_stop.distance_km !== "number" || !(bus.nearest_stop.distance_km <= MAX_WALK_KM)) {
     return null;
   }
   return {
@@ -43,9 +53,9 @@ export function busTrip(transit: TransitResponse | null): BusTrip | null {
 }
 
 export function taxiTrip(transit: TransitResponse | null): TaxiTrip {
-  const taxi = transit ? transit.options.find((option) => option.mode === "taxi") : undefined;
+  const taxi = transitOptions(transit).find((option) => option && option.mode === "taxi");
   return {
-    durationMin: taxi && taxi.duration_min ? taxi.duration_min : null,
+    durationMin: taxi && isPositiveNumber(taxi.duration_min) ? taxi.duration_min : null,
     url: taxi && taxi.url ? taxi.url : BOLT_URL,
   };
 }
@@ -58,11 +68,12 @@ export function travelMinutes(bus: BusTrip | null, taxi: TaxiTrip): number | nul
 }
 
 export function leaveByTime(flight: FlightStatus | null, minutes: number | null): string | null {
-  if (!flight || minutes === null) {
+  if (!flight) {
     return null;
   }
-  const departure = flight.estimated_dep ?? flight.scheduled_dep;
-  const leaveAt = addMinutes(departure, -(MINUTES_BEFORE_FLIGHT + minutes));
+  const travel = isPositiveNumber(minutes) ? minutes : FALLBACK_TRAVEL_MIN;
+  const departure = flight.estimated_dep || flight.scheduled_dep;
+  const leaveAt = addMinutes(departure, -(MINUTES_BEFORE_FLIGHT + travel));
   return leaveAt ? timeOf(leaveAt) : null;
 }
 
@@ -82,8 +93,9 @@ export function stopName(name: string): string {
 }
 
 function minutesOfDay(clock: string): number {
-  const parts = clock.split(":");
-  return Number(parts[0]) * 60 + Number(parts[1]);
+  const parts = typeof clock === "string" ? clock.split(":") : [];
+  const total = Number(parts[0]) * 60 + Number(parts[1]);
+  return Number.isFinite(total) ? total : 0;
 }
 
 function twoDigits(value: number): string {
@@ -91,16 +103,19 @@ function twoDigits(value: number): string {
 }
 
 export function clockPlusMinutes(clock: string, minutes: number): string {
-  const total = (minutesOfDay(clock) + minutes) % MINUTES_PER_DAY;
+  const shift = Number.isFinite(minutes) ? Math.round(minutes) : 0;
+  const total = (((minutesOfDay(clock) + shift) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
   return `${twoDigits(Math.floor(total / 60))}:${twoDigits(total % 60)}`;
 }
 
 function nowMinutesOfDay(timeZone: string | null, now: number): number {
   const options: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-digit", hourCycle: "h23" };
-  if (timeZone) {
-    options.timeZone = timeZone;
+  const date = new Date(Number.isFinite(now) ? now : Date.now());
+  try {
+    return minutesOfDay(new Intl.DateTimeFormat("en-GB", { ...options, timeZone: timeZone || undefined }).format(date));
+  } catch {
+    return minutesOfDay(new Intl.DateTimeFormat("en-GB", options).format(date));
   }
-  return minutesOfDay(new Intl.DateTimeFormat("en-GB", options).format(new Date(now)));
 }
 
 export function minutesUntilClock(clock: string, timeZone: string | null, now: number): number {

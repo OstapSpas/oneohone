@@ -203,6 +203,7 @@ export const de: Dictionary = {
   mapNotAvailableHint: "Prüfen Sie, ob der Server läuft, und versuchen Sie es erneut.",
   cantReachServer: "Server nicht erreichbar",
   retry: "Erneut",
+  somethingWrong: "Etwas ist schiefgelaufen",
   filters: "Filter",
   searchPlaceholder: "Essen, Shops, Toiletten…",
   searchPlaces: "Orte suchen",

@@ -203,6 +203,7 @@ export const uk: Dictionary = {
   mapNotAvailableHint: "Перевірте, чи працює сервер, і спробуйте ще раз.",
   cantReachServer: "Немає зв'язку із сервером",
   retry: "Повторити",
+  somethingWrong: "Щось пішло не так",
   filters: "Фільтри",
   searchPlaceholder: "Їжа, магазини, туалети…",
   searchPlaces: "Пошук місць",

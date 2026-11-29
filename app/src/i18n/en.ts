@@ -200,6 +200,7 @@ export const en = {
   mapNotAvailableHint: "Check that the backend is running and try again.",
   cantReachServer: "Can't reach the server",
   retry: "Retry",
+  somethingWrong: "Something went wrong",
   filters: "Filters",
   searchPlaceholder: "Food, shops, toilets…",
   searchPlaces: "Search places",

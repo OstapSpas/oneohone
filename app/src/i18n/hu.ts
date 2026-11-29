@@ -203,6 +203,7 @@ export const hu: Dictionary = {
   mapNotAvailableHint: "Ellenőrizze, hogy fut-e a szerver, és próbálja újra.",
   cantReachServer: "Nem érhető el a szerver",
   retry: "Újra",
+  somethingWrong: "Valami hiba történt",
   filters: "Szűrők",
   searchPlaceholder: "Étel, boltok, mosdók…",
   searchPlaces: "Helyek keresése",
