@@ -129,6 +129,7 @@ export const de: Dictionary = {
   stepToAirport: "Zum Flughafen",
   leaveByTime: "Losgehen bis {time}",
   aboutMinutes: "~{minutes} Min.",
+  underMinutes: "< {minutes} Min.",
   departsHeader: "{flight} · Abflug {time}",
   terminalShort: "T{terminal}",
   youAreNear: "Sie sind bei {place} · {km} km",

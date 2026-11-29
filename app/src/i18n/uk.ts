@@ -129,6 +129,7 @@ export const uk: Dictionary = {
   stepToAirport: "До аеропорту",
   leaveByTime: "Вирушайте до {time}",
   aboutMinutes: "~{minutes} хв",
+  underMinutes: "< {minutes} хв",
   departsHeader: "{flight} · Виліт {time}",
   terminalShort: "T{terminal}",
   youAreNear: "Ви біля {place} · {km} км",

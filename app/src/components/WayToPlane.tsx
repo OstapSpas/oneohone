@@ -10,7 +10,8 @@ import { shortDuration, timeOf } from "@/format";
 import type { FlightStatus } from "@/types";
 import { useT, type TFunction } from "@/i18n/useT";
 
-const SECURITY_WAIT_MIN = 10;
+const BUD_SECURITY_MAX_MIN = 10;
+const SECURITY_DATA_AIRPORT = "BUD";
 const STEP_COUNT = 4;
 
 type StepState = "done" | "current" | "todo";
@@ -156,9 +157,12 @@ export function WayToPlane({ flight, phase, minutesToBoarding, minutesToGate, on
     ? { label: t("stepToAirport"), detail: cityTrip.minutes === null ? "—" : t("aboutMinutes", { minutes: cityTrip.minutes }), icon: "bus" }
     : { label: t("stepCheckIn"), detail: t("stepDone"), icon: "check" };
 
+  const departureAirport = flight?.origin ?? SECURITY_DATA_AIRPORT;
+  const securityDetail = departureAirport === SECURITY_DATA_AIRPORT ? t("underMinutes", { minutes: BUD_SECURITY_MAX_MIN }) : "—";
+
   const steps: Step[] = [
     firstStep,
-    { label: t("stepSecurity"), detail: `~${SECURITY_WAIT_MIN} min`, icon: "shield" },
+    { label: t("stepSecurity"), detail: securityDetail, icon: "shield" },
     { label: gate ? t("gateValue", { gate }) : t("gate"), detail: minutesToGate === null ? "—" : `~${minutesToGate} min`, icon: "gate" },
     { label: t("boarding"), detail: timeOf(flight?.boarding_start), icon: "plane" },
   ];

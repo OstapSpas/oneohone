@@ -126,6 +126,7 @@ export const en = {
   stepToAirport: "To airport",
   leaveByTime: "Leave by {time}",
   aboutMinutes: "~{minutes} min",
+  underMinutes: "< {minutes} min",
   departsHeader: "{flight} · Departs {time}",
   terminalShort: "T{terminal}",
   youAreNear: "You're near {place} · {km} km",

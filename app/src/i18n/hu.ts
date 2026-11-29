@@ -129,6 +129,7 @@ export const hu: Dictionary = {
   stepToAirport: "Repülőtér",
   leaveByTime: "Induljon {time}-ig",
   aboutMinutes: "~{minutes} perc",
+  underMinutes: "< {minutes} perc",
   departsHeader: "{flight} · Indulás {time}",
   terminalShort: "T{terminal}",
   youAreNear: "Ön itt van: {place} · {km} km",
