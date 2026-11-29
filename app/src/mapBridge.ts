@@ -23,6 +23,7 @@ export interface MapMessage {
 }
 
 export interface AirportMapProps {
+  airport: string;
   places: Place[];
   route: Route | null;
   current: MapPoint | null;

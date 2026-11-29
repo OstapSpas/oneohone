@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -106,6 +106,25 @@ function RoutePanel({ name, route, onMap, onClose }: RoutePanelProps) {
   );
 }
 
+interface NoMapCardProps {
+  city: string;
+  building: boolean;
+}
+
+function NoMapCard({ city, building }: NoMapCardProps) {
+  const text = building
+    ? "I'm building it from OpenStreetMap. Check back in a few minutes, or ask me the way."
+    : "Ask me the way and I'll explain it step by step.";
+  return (
+    <View className="flex-1 items-center justify-center gap-3 px-6">
+      <Icon name="map" color="muted" size={34} />
+      <Text className="text-center font-inter-extrabold text-[22px] tracking-[-0.4px] text-ink">{`No map for ${city} yet`}</Text>
+      <Text className="mb-2 text-center font-inter text-[15px] leading-[22px] text-text2">{text}</Text>
+      <Button variant="blue" title="Ask the assistant" icon="chat" onPress={() => router.navigate("/assistant")} />
+    </View>
+  );
+}
+
 function ReadingOverlay() {
   return (
     <View className="absolute inset-0 items-center justify-center bg-ink/20">
@@ -143,6 +162,7 @@ export default function MapScreen() {
   const setDestination = useStore((state) => state.setDestination);
   const setNavPosition = useStore((state) => state.setNavPosition);
   const setNavRoute = useStore((state) => state.setNavRoute);
+  const detectedAirport = useStore((state) => state.airport);
   const accessible = needs.includes("wheelchair");
   const { airport, destination, position, route } = navigation;
 
@@ -342,6 +362,20 @@ export default function MapScreen() {
   const positionFresh = isPositionFresh(position);
   const statusText = positionFresh ? "You are here · set" : "Tap the map: I'm here";
 
+  if (detectedAirport && !detectedAirport.hasMap) {
+    return (
+      <View className="flex-1 bg-bg px-5" style={{ paddingTop: insets.top + 16 }}>
+        <View className="flex-row items-end justify-between">
+          <Text className="font-inter-extrabold text-[26px] tracking-[-0.6px] text-ink">Map</Text>
+          <MonoLabel className="mb-1">{detectedAirport.iata}</MonoLabel>
+        </View>
+        <View className="mb-4 mt-4 flex-1 rounded-card border border-line bg-card">
+          <NoMapCard city={detectedAirport.city} building={detectedAirport.mapBuilding} />
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View className="flex-1 bg-bg px-5" style={{ paddingTop: insets.top + 16 }}>
       <View className="flex-row items-end justify-between">
@@ -351,6 +385,8 @@ export default function MapScreen() {
 
       <View className="mt-4 flex-1 overflow-hidden rounded-card border border-line bg-card">
         <AirportMap
+          key={airport}
+          airport={airport}
           places={mapPlaces}
           route={mapRoute}
           current={current}

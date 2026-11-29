@@ -232,6 +232,7 @@ export const useStore = create<AppState>()(
         const airport = airportFromDetection(result);
         const atAirport = airport !== null || get().atAirportManual;
         set({ airport, atAirport, mode: pickMode(atAirport, get().flight, get().boarded) });
+        get().setNavAirport(airport ? airport.iata : DEFAULT_AIRPORT);
       },
 
       setLocationNode: (node) => set({ locationNode: node }),

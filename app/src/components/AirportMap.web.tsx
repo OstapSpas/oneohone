@@ -42,7 +42,7 @@ export function AirportMap(props: AirportMapProps) {
 
   return (
     <View className="flex-1">
-      <iframe ref={frameRef} src={airportMapUrl()} style={FRAME_STYLE} title="Airport map" onError={() => setFailed(true)} />
+      <iframe ref={frameRef} src={airportMapUrl(props.airport)} style={FRAME_STYLE} title="Airport map" onError={() => setFailed(true)} />
       {ready ? null : <MapStatus failed={failed} />}
     </View>
   );

@@ -46,7 +46,7 @@ export function AirportMap(props: AirportMapProps) {
     <View className="flex-1">
       <WebView
         ref={webViewRef}
-        source={{ uri: airportMapUrl(), headers: NGROK_HEADERS }}
+        source={{ uri: airportMapUrl(props.airport), headers: NGROK_HEADERS }}
         originWhitelist={["*"]}
         javaScriptEnabled
         domStorageEnabled
