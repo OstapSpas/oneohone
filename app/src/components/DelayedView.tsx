@@ -47,9 +47,10 @@ function OldTime({ time }: { time: string }) {
 interface DelayedViewProps {
   ticket: TicketData;
   flight: FlightStatus;
+  onClose: () => void;
 }
 
-export function DelayedView({ ticket, flight }: DelayedViewProps) {
+export function DelayedView({ ticket, flight, onClose }: DelayedViewProps) {
   const delay = flight.delay_min ?? 0;
   const delayText = shortDuration(delay);
   const duration = minutesBetween(flight.scheduled_dep, flight.scheduled_arr);
@@ -114,7 +115,7 @@ export function DelayedView({ ticket, flight }: DelayedViewProps) {
     <View>
       <DisruptionBanner kind="delayed" title={`Delayed by ${delayText}`} subtitle={`New departure ${timeOf(flight.estimated_dep)} · see your options`} />
       <FadeInUp index={2} className="mt-[14px]">
-        <FlightHeader label={`My flight · ${dayLabel(ticket.date)}`} title={`To ${cityName(ticket.to)}`} status="delayed" />
+        <FlightHeader label={`My flight · ${dayLabel(ticket.date)}`} title={`To ${cityName(ticket.to)}`} status="delayed" onClose={onClose} />
       </FadeInUp>
       <FadeInUp index={3} className="mt-4">
         <Ticket top={top} bottom={bottom} />

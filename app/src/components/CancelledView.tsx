@@ -41,9 +41,10 @@ function StruckTime({ caption, time, alignRight = false }: StruckTimeProps) {
 interface CancelledViewProps {
   ticket: TicketData;
   flight: FlightStatus;
+  onClose: () => void;
 }
 
-export function CancelledView({ ticket, flight }: CancelledViewProps) {
+export function CancelledView({ ticket, flight, onClose }: CancelledViewProps) {
   const airline = airlineName(ticket.airline_iata);
 
   const top = (
@@ -72,7 +73,7 @@ export function CancelledView({ ticket, flight }: CancelledViewProps) {
     <View>
       <DisruptionBanner kind="cancelled" title="Your flight is cancelled" subtitle="See what to do and your rights" />
       <FadeInUp index={2} className="mt-[14px]">
-        <FlightHeader label={`My flight · ${dayLabel(ticket.date)}`} title={`To ${cityName(ticket.to)}`} status="cancelled" />
+        <FlightHeader label={`My flight · ${dayLabel(ticket.date)}`} title={`To ${cityName(ticket.to)}`} status="cancelled" onClose={onClose} />
       </FadeInUp>
       <FadeInUp index={3} className="mt-4">
         <Ticket top={top} bottom={bottom} />

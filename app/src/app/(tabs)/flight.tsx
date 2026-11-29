@@ -27,13 +27,13 @@ interface FlightContentProps {
 function FlightContent({ ticket, flight, boarded, onClose }: FlightContentProps) {
   const state = getFlightState(flight, boarded);
   if (flight && state === "cancelled") {
-    return <CancelledView ticket={ticket} flight={flight} />;
+    return <CancelledView ticket={ticket} flight={flight} onClose={onClose} />;
   }
   if (flight && state === "missed") {
     return <MissedView ticket={ticket} flight={flight} onClose={onClose} />;
   }
   if (flight && state === "delayed") {
-    return <DelayedView ticket={ticket} flight={flight} />;
+    return <DelayedView ticket={ticket} flight={flight} onClose={onClose} />;
   }
   return <OnTimeView ticket={ticket} flight={flight} onClose={onClose} />;
 }
