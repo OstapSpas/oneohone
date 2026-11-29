@@ -26,6 +26,7 @@ import type {
   FlightStatus,
   Hotel,
   LocateResponse,
+  MapNode,
   Place,
   PlaceCategory,
   RightsResponse,
@@ -95,6 +96,14 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
   return response.json();
 }
 
+async function deleteJson<T>(path: string): Promise<T> {
+  const response = await fetch(buildUrl(path), { method: "DELETE" });
+  if (!response.ok) {
+    throw new Error(`DELETE ${path} failed: ${response.status}`);
+  }
+  return response.json();
+}
+
 async function postFile<T>(path: string, file: UploadFile): Promise<T> {
   const form = new FormData();
   form.append("file", file as unknown as Blob);
@@ -105,10 +114,25 @@ async function postFile<T>(path: string, file: UploadFile): Promise<T> {
   return response.json();
 }
 
-export function toggleMockGatePhase() {
+export function toggleMockGatePhase(): number {
   mockGatePhase = !mockGatePhase;
   const minutes = mockGatePhase ? MOCK_GATE_BOARDING_IN_MIN : MOCK_BOARDING_IN_MIN;
   mockBoardingAt = Date.now() + minutes * MINUTE_MS;
+  return minutes;
+}
+
+const DEMO_BOARDING_BEFORE_DEPARTURE_MIN = 40;
+
+export function setDemoBoardingIn(flightIata: string, minutes: number): Promise<unknown> {
+  if (USE_MOCKS) {
+    return Promise.resolve(null);
+  }
+  const departureAt = Date.now() + (minutes + DEMO_BOARDING_BEFORE_DEPARTURE_MIN) * MINUTE_MS;
+  return postJson("/api/demo/flight", {
+    flight_iata: flightIata,
+    status: "scheduled",
+    scheduled_dep: localIsoDate(departureAt),
+  });
 }
 
 const MOCK_BOARDING_TO_DEPARTURE_MIN = minutesBetween(flightMock.boarding_start, flightMock.scheduled_dep) ?? 0;
@@ -206,20 +230,40 @@ export function parseTicketRaw(raw: string): Promise<Ticket> {
   return postJson("/api/ticket/parse-raw", { raw });
 }
 
-export function getFlight(flightIata: string, date?: string): Promise<FlightStatus> {
+export interface FlightRoute {
+  from?: string;
+  to?: string;
+}
+
+export function getFlight(flightIata: string, date?: string, route?: FlightRoute): Promise<FlightStatus> {
   if (USE_MOCKS) {
     return waitAndReturn(getMockFlight(flightIata));
   }
-  return getJson(`/api/flight/${encodeURIComponent(flightIata)}`, { date });
+  return getJson(`/api/flight/${encodeURIComponent(flightIata)}`, {
+    date,
+    from: route?.from || undefined,
+    to: route?.to || undefined,
+  });
 }
 
-export function getPlaces(category?: PlaceCategory): Promise<Place[]> {
+export interface WalkingOptions {
+  from: string;
+  gate?: string | null;
+  accessible?: boolean;
+}
+
+export function getPlaces(category?: PlaceCategory, walking?: WalkingOptions): Promise<Place[]> {
   if (USE_MOCKS) {
     const places = placesMock as Place[];
     const filtered = category ? places.filter((place) => place.category === category) : places;
     return waitAndReturn(filtered);
   }
-  return getJson("/api/places", { category });
+  return getJson("/api/places", {
+    category,
+    from: walking?.from,
+    gate: walking?.gate || undefined,
+    accessible: walking ? walking.accessible === true : undefined,
+  });
 }
 
 function mockWalkMinutes(place: Place, distance: number): number {
@@ -242,7 +286,7 @@ function getMockRoute(to: string): Route {
     return route;
   }
   const start = route.path[0];
-  const distance = Math.hypot(target.x - start.x, target.y - start.y);
+  const distance = Math.hypot(target.x - (start.x ?? 0), target.y - (start.y ?? 0));
   const minutes = mockWalkMinutes(target, distance);
   return {
     ...route,
@@ -281,11 +325,16 @@ export function locate(photo: UploadFile): Promise<LocateResponse> {
   return postFile("/api/locate", photo);
 }
 
-export function getRights(flightIata: string): Promise<RightsResponse> {
+export function getRights(flightIata: string, ticket?: Ticket | null): Promise<RightsResponse> {
   if (USE_MOCKS) {
     return waitAndReturn(rightsMock as RightsResponse);
   }
-  return getJson("/api/rights", { flight_iata: flightIata });
+  return getJson("/api/rights", {
+    flight_iata: flightIata,
+    date: ticket?.date || undefined,
+    from_iata: ticket?.from || undefined,
+    to_iata: ticket?.to || undefined,
+  });
 }
 
 export function writeComplaint(request: ComplaintRequest): Promise<ComplaintResponse> {
@@ -293,6 +342,25 @@ export function writeComplaint(request: ComplaintRequest): Promise<ComplaintResp
     return waitAndReturn(getMockComplaint(request));
   }
   return postJson("/api/complaint", request);
+}
+
+const DEMO_DELAY_MIN = 145;
+
+export function setDemoFlightStatus(flightIata: string, state: "on_time" | "delayed" | "cancelled" | "missed"): Promise<unknown> {
+  if (USE_MOCKS) {
+    return Promise.resolve(null);
+  }
+  const path = `/api/demo/flight/${encodeURIComponent(flightIata)}`;
+  if (state === "on_time") {
+    return deleteJson(path);
+  }
+  if (state === "delayed") {
+    return postJson("/api/demo/flight", { flight_iata: flightIata, status: "delayed", delay_min: DEMO_DELAY_MIN });
+  }
+  if (state === "cancelled") {
+    return postJson("/api/demo/flight", { flight_iata: flightIata, status: "cancelled" });
+  }
+  return postJson("/api/demo/flight", { flight_iata: flightIata, status: "departed" });
 }
 
 export function findTicketByFlightNumber(flightIata: string): Promise<Ticket> {
@@ -306,12 +374,35 @@ export function findTicketByFlightNumber(flightIata: string): Promise<Ticket> {
       pnr: "",
       flight_iata: flight.flight_iata,
       airline_iata: flight.flight_iata.slice(0, 2),
-      from: "BUD",
-      to: "",
+      from: flight.origin ?? "BUD",
+      to: flight.destination ?? "",
       date: flight.scheduled_dep.slice(0, 10),
       seat: null,
-      schengen: true,
+      schengen: flight.schengen ?? true,
     };
     return ticket;
   });
+}
+
+export const AIRPORT = "BUD";
+
+export function airportMapUrl(airport = AIRPORT): string {
+  return `${API_URL}/map/?airport=${airport}`;
+}
+
+interface AirportPlacesResponse {
+  places: Place[];
+}
+
+export async function getAirportPlaces(airport = AIRPORT): Promise<Place[]> {
+  const response = await getJson<AirportPlacesResponse>(`/api/airport/${airport}/places`);
+  return response.places;
+}
+
+export function getAirportRoute(from: string, to: string, accessible = false, airport = AIRPORT): Promise<Route> {
+  return getJson(`/api/airport/${airport}/route`, { src: from, dst: to, accessible });
+}
+
+export function getNearestNode(lat: number, lon: number, floor: number, airport = AIRPORT): Promise<MapNode> {
+  return getJson(`/api/airport/${airport}/nearest`, { lat, lon, floor });
 }

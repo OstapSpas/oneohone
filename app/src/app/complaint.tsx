@@ -102,7 +102,7 @@ export default function ComplaintScreen() {
       })
       .catch(() => Alert.alert("Could not write the letter", "Please try again in a moment."))
       .finally(() => setLoading(false));
-    getRights(ticket.flight_iata)
+    getRights(ticket.flight_iata, ticket)
       .then((rights) => setCompensation(rights.compensation_eur ?? null))
       .catch(() => setCompensation(null));
   }, [ticket, flight, lang]);

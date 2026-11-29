@@ -1,0 +1,51 @@
+{
+ "airport": "BUD",
+ "source": "OpenStreetMap",
+ "license": "ODbL 1.0",
+ "attribution": "© OpenStreetMap contributors",
+ "generated_by": "tools/build_airport_graph.py",
+ "projection": {
+  "crs": "local-meters",
+  "origin": {
+   "lat": 47.4331179,
+   "lon": 19.2605695
+  },
+  "scale_px_per_m": 2.0,
+  "plan_width": 1498,
+  "plan_height": 1567,
+  "meters_per_pixel": 0.5,
+  "note": "x right, y down, north up; origin = pixel (0,0)"
+ },
+ "counts": {
+  "nodes": 390,
+  "edges": 405,
+  "places": 154,
+  "gates": 57,
+  "floors": 4,
+  "isolated_nodes": 0
+ },
+ "zones": {
+  "landside": 251,
+  "airside_schengen": 119,
+  "airside_non_schengen": 20
+ },
+ "total_walk_m": 9076.9,
+ "floors": [
+  -1,
+  0,
+  1,
+  2
+ ],
+ "indoor_floors": [
+  0,
+  1,
+  2
+ ],
+ "outdoor_floor": -1,
+ "inferred_bridges": 29,
+ "inferred_accessible_bridges": 15,
+ "floor_sources": {
+  "osm-level": 119,
+  "nearest-node": 35
+ }
+}

@@ -2,7 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
-import { getFlight, sendChat, toggleMockGatePhase } from "@/api";
+import { getFlight, sendChat, setDemoBoardingIn, setDemoFlightStatus, toggleMockGatePhase } from "@/api";
 import { getFlightState, hasDeparted, type FlightState } from "@/flightState";
 import { addMinutes, localIsoDate, minutesBetween } from "@/format";
 import type { FlightStatus, Need, Ticket, UiChatMessage } from "@/types";
@@ -176,7 +176,7 @@ export const useStore = create<AppState>()(
         }
         set({ flightLoading: true });
         try {
-          const liveFlight = await getFlight(ticket.flight_iata, ticket.date);
+          const liveFlight = await getFlight(ticket.flight_iata, ticket.date, { from: ticket.from, to: ticket.to });
           const flight = applyReport(liveFlight, get().reportedStatus);
           set({ flight, mode: pickMode(get().atAirport, flight, get().boarded) });
         } finally {
@@ -185,6 +185,10 @@ export const useStore = create<AppState>()(
       },
 
       reportFlightStatus: async (state) => {
+        const ticket = get().ticket;
+        if (ticket) {
+          await setDemoFlightStatus(ticket.flight_iata, state).catch(() => null);
+        }
         if (state === "on_time") {
           set({ reportedStatus: null, boarded: null });
         } else if (state === "missed") {
@@ -196,7 +200,11 @@ export const useStore = create<AppState>()(
       },
 
       toggleMockBoarding: async () => {
-        toggleMockGatePhase();
+        const minutes = toggleMockGatePhase();
+        const ticket = get().ticket;
+        if (ticket) {
+          await setDemoBoardingIn(ticket.flight_iata, minutes).catch(() => null);
+        }
         await get().refreshFlight();
       },
 

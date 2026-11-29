@@ -92,10 +92,10 @@ function SheetContent({ ticket, onConfirm, onClose }: SheetContentProps) {
   const checkStyle = useFadeUp(600);
 
   useEffect(() => {
-    getFlight(ticket.flight_iata, ticket.date)
+    getFlight(ticket.flight_iata, ticket.date, { from: ticket.from, to: ticket.to })
       .then((foundFlight) => setFlight(foundFlight))
       .catch(() => setFlight(null));
-  }, [ticket.flight_iata, ticket.date]);
+  }, [ticket.flight_iata, ticket.date, ticket.from, ticket.to]);
 
   const hasPassenger = ticket.passenger_name !== "";
   const flightState = getFlightState(flight, false);

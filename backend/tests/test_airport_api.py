@@ -1,0 +1,335 @@
+"""Контракт «пакету аеропорту» — /api/airport/{iata}/*.
+
+Пакет генерується offline:
+    python tools/fetch_osm.py BUD
+    python tools/build_airport_graph.py BUD
+
+Тести не ходять у мережу: якщо пакета немає — вони пропускаються (skip),
+а не падають, щоб CI без даних залишався зеленим.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from app import config
+from app.services import airport_graph as ag
+
+IATA = "BUD"
+BASE = f"/api/airport/{IATA}"
+
+
+# --------------------------------------------------------------------------- #
+#  фікстури
+# --------------------------------------------------------------------------- #
+@pytest.fixture(scope="module", autouse=True)
+def _require_package() -> None:
+    if not ag.package_available(IATA):
+        pytest.skip(
+            f"немає пакета {IATA}: python tools/fetch_osm.py {IATA} && "
+            f"python tools/build_airport_graph.py {IATA}"
+        )
+
+
+@pytest.fixture(scope="module")
+def pkg() -> Path:
+    return ag.airport_dir(IATA)
+
+
+@pytest.fixture(scope="module")
+def cfg(client) -> dict:
+    r = client.get(f"{BASE}/config")
+    assert r.status_code == 200
+    return r.json()
+
+
+# --------------------------------------------------------------------------- #
+#  артефакти
+# --------------------------------------------------------------------------- #
+@pytest.mark.parametrize(
+    "name",
+    [
+        "config.json",
+        "nodes.json",
+        "edges.json",
+        "places.json",
+        "building.geojson",
+        "indoor.geojson",
+        "osm_pois.json",
+    ],
+)
+def test_package_files_exist(pkg: Path, name: str) -> None:
+    assert (pkg / name).is_file(), f"немає {name} — перегенеруйте пакет"
+
+
+def test_config_has_georeferenced_floors(cfg: dict) -> None:
+    assert cfg["iata"] == IATA
+    lon, lat = cfg["center"]
+    assert 18 < lon < 20 and 47 < lat < 49, "центр BUD має бути в Будапешті"
+    assert cfg["floors"], "у config.json немає жодного поверху"
+    assert cfg["license"] == "ODbL 1.0"
+    assert "OpenStreetMap" in cfg["attribution"]
+
+    for floor in cfg["floors"]:
+        corners = floor["corners"]
+        assert len(corners) == 4, "corners мають бути TL, TR, BR, BL"
+        for lon_i, lat_i in corners:
+            assert 18 < lon_i < 20 and 47 < lat_i < 49
+        # TL -> TR має йти на схід, TL -> BL на південь (інакше план дзеркальний)
+        tl, tr, _br, bl = corners
+        assert tr[0] > tl[0], "верхній-правий кут має бути східніше лівого"
+        assert bl[1] < tl[1], "нижній-лівий кут має бути південніше верхнього"
+
+
+def test_plan_png_served_and_not_blank(client, cfg: dict) -> None:
+    from PIL import Image
+    import io
+
+    for floor in cfg["floors"]:
+        r = client.get(floor["plan_url"])
+        assert r.status_code == 200, floor["plan_url"]
+        assert r.headers["content-type"] == "image/png"
+        im = Image.open(io.BytesIO(r.content)).convert("RGB")
+        assert im.width >= 400 and im.height >= 400
+        assert max(floor["size_px"]) <= 4096, "MapLibre не любить PNG > 4096 px"
+        # план не має бути однотонним
+        assert len(set(im.getdata())) > 20
+
+
+def test_latlon_matches_plan_pixels(cfg: dict, pkg: Path) -> None:
+    """lat/lon і x/y описують ту саму точку плану — інакше кути брешуть."""
+    places = json.loads((pkg / "places.json").read_text(encoding="utf-8"))["places"]
+    floors = {f["floor"]: f for f in cfg["floors"]}
+
+    checked = 0
+    for place in places:
+        floor = floors.get(place.get("floor"))
+        if not floor or place.get("x") is None or place.get("y") is None:
+            continue
+        tl, tr, _br, bl = floor["corners"]
+        w, h = floor["size_px"]
+        px = (place["lon"] - tl[0]) / (tr[0] - tl[0]) * w
+        py = (place["lat"] - tl[1]) / (bl[1] - tl[1]) * h
+        assert abs(px - place["x"]) < 2.0
+        assert abs(py - place["y"]) < 2.0
+        checked += 1
+
+    assert checked > 100, "замало точок для перевірки геоприв'язки"
+
+
+# --------------------------------------------------------------------------- #
+#  граф
+# --------------------------------------------------------------------------- #
+def test_nodes_and_edges_are_geographic(client) -> None:
+    nodes = client.get(f"{BASE}/nodes").json()
+    edges = client.get(f"{BASE}/edges").json()
+    assert nodes["count"] > 100
+    assert edges["count"] > 100
+
+    ids = set()
+    for node in nodes["nodes"]:
+        assert node["id"] not in ids, "id вузлів мають бути унікальні"
+        ids.add(node["id"])
+        assert 18 < node["lon"] < 20 and 47 < node["lat"] < 49
+        assert isinstance(node["floor"], int)
+        assert node["type"]
+
+    for edge in edges["edges"]:
+        assert edge["a"] in ids and edge["b"] in ids, "ребро веде в неіснуючий вузол"
+        assert edge["a"] != edge["b"]
+        assert edge["type"] in {"walk", "elevator", "escalator", "stairs"}
+        assert edge["meters"] >= 0
+
+
+def test_graph_is_connected(client) -> None:
+    """Після stitch_components у графі майже не має бути ізольованих вузлів."""
+    stats = client.get(f"{BASE}/stats").json()
+    nodes = client.get(f"{BASE}/nodes").json()["nodes"]
+    edges = client.get(f"{BASE}/edges").json()["edges"]
+    assert stats["nodes"] == len(nodes)
+
+    parent = {n["id"]: n["id"] for n in nodes}
+
+    def find(x: str) -> str:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for edge in edges:
+        ra, rb = find(edge["a"]), find(edge["b"])
+        if ra != rb:
+            parent[ra] = rb
+
+    largest = max(
+        sum(1 for n in nodes if find(n["id"]) == root)
+        for root in {find(n["id"]) for n in nodes}
+    )
+    assert largest / len(nodes) >= 0.95, f"найбільша компонента лише {largest}/{len(nodes)}"
+
+
+def test_gates_are_on_their_real_floor(client) -> None:
+    """A1..A25 — гейти, у кожного є floor і вузол на тому ж поверсі."""
+    gates = client.get(f"{BASE}/places?category=gate").json()["places"]
+    assert len(gates) >= 40
+
+    floors = {f["floor"] for f in client.get(f"{BASE}/floors").json()}
+    for gate in gates:
+        assert gate["floor"] in floors
+        assert gate.get("node_id"), f"гейт {gate['name']} без вузла"
+        node = client.get(f"{BASE}/node/{gate['node_id']}")
+        assert node.status_code == 200
+        assert node.json()["floor"] == gate["floor"]
+
+    # найважливіший регрес: A12 — на нульовому поверсі
+    a12 = client.get(f"{BASE}/node/A12").json()
+    assert a12["floor"] == 0
+
+
+def test_node_accepts_gate_ref_and_place_id(client) -> None:
+    assert client.get(f"{BASE}/node/n0009").status_code == 200
+    places = client.get(f"{BASE}/places?limit=1").json()["places"]
+    assert client.get(f"{BASE}/node/{places[0]['id']}").status_code == 200
+    assert client.get(f"{BASE}/node/НЕІСНУЄ").status_code == 404
+
+
+def test_gate_aliases_resolve(client) -> None:
+    """`A12`, `gate_a12` і сирий osm id мають вести в той самий вузол."""
+    by_ref = client.get(f"{BASE}/node/A12").json()
+    by_legacy = client.get(f"{BASE}/node/gate_a12").json()
+    assert by_ref["id"] == by_legacy["id"]
+
+    # старий id кураторського графа теж працює як src маршруту
+    route = client.get(f"{BASE}/route", params={"src": "gate_a1", "dst": "gate_a12"}).json()
+    assert route["distance_m"] > 0
+
+
+# --------------------------------------------------------------------------- #
+#  маршрути
+# --------------------------------------------------------------------------- #
+def test_route_between_gates(client) -> None:
+    route = client.get(f"{BASE}/route", params={"src": "A12", "dst": "A1"}).json()
+    assert route["distance_m"] > 0
+    assert route["minutes"] >= 1
+    assert len(route["path"]) >= 2
+    assert route["steps"][-1] == "You have arrived"
+    assert route["from_node"] != route["to_node"]
+    for point in route["path"]:
+        assert 18 < point["lon"] < 20 and 47 < point["lat"] < 49
+        assert "floor" in point
+
+
+def test_route_steps_are_not_repetitive(client) -> None:
+    route = client.get(f"{BASE}/route", params={"src": "A12", "dst": "A1"}).json()
+    steps = route["steps"]
+    assert len(steps) == len(set(steps)), f"повтори у кроках: {steps}"
+
+
+def test_accessible_route_avoids_stairs(client) -> None:
+    plain = client.get(f"{BASE}/route", params={"src": "A12", "dst": "A1"}).json()
+    acc = client.get(
+        f"{BASE}/route", params={"src": "A12", "dst": "A1", "accessible": "true"}
+    ).json()
+    assert acc["accessible"] is True
+    assert acc["distance_m"] > 0
+
+    edges = client.get(f"{BASE}/edges").json()["edges"]
+    stairs = {
+        frozenset((e["a"], e["b"]))
+        for e in edges
+        if e["type"] in {"stairs", "escalator"}
+    }
+    pairs = zip(plain["path"], plain["path"][1:])
+    for a, b in zip(acc["path"], acc["path"][1:]):
+        assert frozenset((a["node_id"], b["node_id"])) not in stairs
+
+
+def test_route_handles_unknown_point(client) -> None:
+    r = client.get(f"{BASE}/route", params={"src": "НЕІСНУЄ", "dst": "A1"})
+    assert r.status_code == 404
+    assert "НЕІСНУЄ" in r.json()["detail"]
+
+
+def test_nearest_node(client, cfg: dict) -> None:
+    lon, lat = cfg["center"]
+    near = client.get(f"{BASE}/nearest", params={"lat": lat, "lon": lon}).json()
+    assert near["distance_m"] < 1500
+    assert "node_id" in near
+
+    # з фільтром по поверху — вузол саме цього поверху
+    floored = client.get(
+        f"{BASE}/nearest", params={"lat": lat, "lon": lon, "floor": 1}
+    ).json()
+    assert floored["floor"] == 1
+
+
+# --------------------------------------------------------------------------- #
+#  геометрія для 3D
+# --------------------------------------------------------------------------- #
+def test_building_geojson_has_height(client) -> None:
+    r = client.get(f"{BASE}/building")
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("application/geo+json")
+    data = r.json()
+    assert data["type"] == "FeatureCollection"
+    assert data["features"], "немає жодної будівлі"
+
+    for feature in data["features"]:
+        geom = feature["geometry"]
+        assert geom["type"] in {"Polygon", "MultiPolygon"}
+        props = feature["properties"]
+        assert props["height"] > 0, "fill-extrusion без height невидимий"
+
+
+def test_indoor_geojson_is_filterable_by_floor(client, cfg: dict) -> None:
+    """Фронт фільтрує одним ['==', ['get','floor'], n] — отже floor має бути числом."""
+    data = client.get(f"{BASE}/indoor").json()
+    assert data["features"]
+    known = {f["floor"] for f in cfg["floors"]}
+    floors = set()
+    for feature in data["features"]:
+        props = feature["properties"]
+        assert isinstance(props["floor"], int), "floor має бути цілим числом"
+        assert feature["geometry"]["type"] == "Polygon"
+        floors.add(props["floor"])
+    assert floors <= known, f"є приміщення на невідомих поверхах: {floors - known}"
+    assert len(floors) >= 2, "indoor має покривати кілька поверхів"
+
+
+# --------------------------------------------------------------------------- #
+#  сторінка карти
+# --------------------------------------------------------------------------- #
+def test_web_map_page_is_served(client) -> None:
+    r = client.get("/map/")
+    assert r.status_code == 200
+    assert "text/html" in r.headers["content-type"]
+    assert "maplibre-gl.js" in r.text
+    # сторінка має звертатися саме до нашого API
+    assert f"/api/airport/" in r.text
+
+    for url in ("/static/vendor/maplibre-gl.js", "/static/vendor/maplibre-gl.css"):
+        assert client.get(url).status_code == 200, url
+
+
+def test_editor_is_gone(client) -> None:
+    """Редактор розмітки прибрано з проєкту — ні роутів, ні статики."""
+    assert client.get("/editor/").status_code == 404
+    assert client.get(f"{BASE}/editor-data").status_code == 404
+    assert client.post(f"{BASE}/save", json={}).status_code == 404
+
+
+# --------------------------------------------------------------------------- #
+#  помилки
+# --------------------------------------------------------------------------- #
+def test_unknown_airport_is_404(client) -> None:
+    r = client.get("/api/airport/ZZZ/config")
+    assert r.status_code == 404
+    assert "fetch_osm.py" in r.json()["detail"], "підказка має казати, як згенерувати пакет"
+
+
+def test_unknown_scoped_paths_are_404(client) -> None:
+    assert client.get("/api/airport/ZZZ/stats").status_code == 404
+    assert client.get("/api/airport/ZZZ/nodes").status_code == 404
+    assert client.get("/api/airport/ZZZ/route?src=a&dst=b").status_code == 404
