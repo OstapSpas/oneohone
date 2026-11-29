@@ -43,6 +43,13 @@ LANDMARKS: dict[str, list[dict]] = {
          "expected_texts": ["FERIHEGY 2B", "TERMINAL 2B", "BUD TERMINAL 2B"],
          "why": "terminal 2B building lettering, seen at its entrance"},
     ],
+    # T4: OSM has no named rooms; the 'Terminal 4' lettering is on every entrance, so it names all
+    # of them — a photo of it gives the entrances as candidates (or the one nearest to `near`)
+    "MAD": [
+        {"name": "Terminal 4 entrance", "all_exits": True,
+         "expected_texts": ["TERMINAL 4", "T4", "TERMINAL T4", "MADRID BARAJAS T4"],
+         "why": "terminal 4 lettering, on every T4 entrance"},
+    ],
 }
 
 
@@ -59,6 +66,12 @@ def build(iata: str) -> list[dict]:
     idx = ag.node_index(iata)
     out = []
     for lm in LANDMARKS.get(iata, []):
+        if lm.get("all_exits"):
+            for ex in ag.exit_points(iata):
+                out.append({"node_id": ex["node_id"], "name": lm["name"], "expected_texts": lm["expected_texts"],
+                            "source": f"terminal exit ({ex['source']}); {lm['why']}"})
+                print(f"  {lm['name']:12} -> {ex['node_id']}  {ex['source']}")
+            continue
         geometry = polygons.get(lm["polygon"])
         if not geometry:
             print(f"  ! no OSM polygon '{lm['polygon']}' — skipped {lm['name']}")
