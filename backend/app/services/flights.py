@@ -521,6 +521,14 @@ _PROVIDER_DOWN_UNTIL: dict[str, datetime] = {}
 _FETCH_LOCK = asyncio.Lock()
 
 
+class FlightProviderUnavailable(RuntimeError):
+    pass
+
+
+class FlightNotFound(LookupError):
+    pass
+
+
 async def _live_flight(flight_iata: str, dep_date: str | None) -> FlightStatus | None:
     """Статус із збережених даних; до API — лише якщо цього рейсу на цю дату ще не питали.
 
@@ -544,7 +552,7 @@ async def _live_flight(flight_iata: str, dep_date: str | None) -> FlightStatus |
                 continue
             try:
                 rows = await globals()[name](flight_iata, dep_date)
-            except Exception:  # noqa: BLE001 — несподівана відповідь провайдера -> мок
+            except Exception:  # noqa: BLE001 — try the next provider
                 log.exception("%s %s: unexpected response", name, flight_iata)
                 rows = None
             if rows is None:
@@ -566,7 +574,8 @@ async def _live_flight(flight_iata: str, dep_date: str | None) -> FlightStatus |
 
         if answered:
             flight_store.save(flight_iata, {day: None})
-        return None
+            return None
+        raise FlightProviderUnavailable("Live flight providers are unavailable.")
 
 
 # --------------------------------------------------------------------------- #
@@ -574,7 +583,7 @@ async def _live_flight(flight_iata: str, dep_date: str | None) -> FlightStatus |
 # --------------------------------------------------------------------------- #
 async def get_flight(flight_iata: str, dep_date: str | None = None,
                      origin: str | None = None, dest: str | None = None) -> FlightStatus:
-    """Головна точка входу. Ніколи не кидає виняток.
+    """Look up a named test scenario or a flight from the configured provider.
 
     ``origin``/``dest`` — маршрут із квитка (необов'язково): мок використовує його
     замість вигаданого. Live-провайдер має власний маршрут і має пріоритет.
@@ -588,19 +597,23 @@ async def get_flight(flight_iata: str, dep_date: str | None = None,
         if cached and (datetime.now() - cached[0]).total_seconds() < config.CACHE_TTL_SECONDS:
             return cached[1]
 
-    result: FlightStatus | None = stub_flight(flight_iata)
+    result = stub_flight(flight_iata)
     if result is None and config.FLIGHT_MODE == "live":
+        if not (config.AERODATABOX_KEY or config.AVIATIONSTACK_KEY):
+            raise FlightProviderUnavailable("Live flight data is not configured. Set AERODATABOX_KEY or AVIATIONSTACK_KEY.")
         try:
             result = await _live_flight(flight_iata, dep_date)
-        except Exception:  # noqa: BLE001 — сховище/провайдер не мають валити запит
+        except FlightProviderUnavailable:
+            raise
+        except Exception as exc:
             log.exception("live flight %s failed", flight_iata)
-            result = None
-
-    if result is None:
+            raise FlightProviderUnavailable("Live flight data is temporarily unavailable.") from exc
+        if result is None:
+            raise FlightNotFound("Flight not found in the live flight data.")
+    elif result is None:
         result = _mock_base(flight_iata, dep_date, origin, dest)
-
     override = _DEMO_OVERRIDES.get(flight_iata)
-    if override:
+    if override and (result.source == "test" or config.FLIGHT_MODE != "live"):
         result = _apply_override(result, override)
     result = _with_city_names(result)
 

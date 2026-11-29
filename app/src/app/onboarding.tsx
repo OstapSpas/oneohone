@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { Alert, ScrollView, Text, TextInput, View, type TextInputInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { findTicketByFlightNumber, isServerUnreachable, parseTicketFile } from "@/api";
+import { findTicketByFlightNumber, isFlightLookupUnavailable, isServerUnreachable, parseTicketFile } from "@/api";
 import colors from "@/colors";
 import { Button } from "@/components/Button";
 import { ConfirmFlightSheet } from "@/components/ConfirmFlightSheet";
@@ -79,6 +79,7 @@ export default function OnboardingScreen() {
   const [uploading, setUploading] = useState(false);
   const [searching, setSearching] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [flightError, setFlightError] = useState<string | null>(null);
   const flightInputRef = useRef<TextInputInstance>(null);
 
   async function handleUploadPdf() {
@@ -108,8 +109,9 @@ export default function OnboardingScreen() {
 
   async function handleFindFlight() {
     const flightNumber = normalizeFlightNumber(flightInput);
+    setFlightError(null);
     if (flightNumber.length < 3) {
-      Alert.alert(t("enterFlightNumber"), t("enterFlightNumberHint"));
+      setFlightError(`${t("enterFlightNumber")}. ${t("enterFlightNumberHint")}`);
       flightInputRef.current?.focus();
       return;
     }
@@ -119,10 +121,12 @@ export default function OnboardingScreen() {
       setDraftTicket(ticket);
     } catch (error) {
       if (isServerUnreachable(error)) {
-        showServerAlert(t);
-        return;
+        setFlightError(`${t("cantReachServer")}. ${t("checkConnection")}`);
+      } else if (isFlightLookupUnavailable(error)) {
+        setFlightError("Live flight data is unavailable right now.");
+      } else {
+        setFlightError(`${t("flightNotFound")}. ${t("flightNotFoundHint")}`);
       }
-      Alert.alert(t("flightNotFound"), t("flightNotFoundHint"));
     } finally {
       setSearching(false);
     }
@@ -202,7 +206,10 @@ export default function OnboardingScreen() {
                 <TextInput
                   ref={flightInputRef}
                   value={flightInput}
-                  onChangeText={setFlightInput}
+                  onChangeText={(value) => {
+                    setFlightInput(value);
+                    setFlightError(null);
+                  }}
                   onFocus={() => setInputFocused(true)}
                   onBlur={() => setInputFocused(false)}
                   placeholder={t("flightNumberPlaceholder")}
@@ -222,6 +229,12 @@ export default function OnboardingScreen() {
                   </Button>
                 </View>
               </View>
+              {flightError ? (
+                <View accessibilityRole="alert" className="flex-row items-center gap-2 rounded-btn border border-line bg-card px-3 py-2">
+                  <Icon name="warning" color="orange" size={15} />
+                  <Text className="flex-1 font-inter-medium text-[14px] text-text2">{flightError}</Text>
+                </View>
+              ) : null}
             </View>
           </FadeInUp>
 

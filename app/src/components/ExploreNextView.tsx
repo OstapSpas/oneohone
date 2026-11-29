@@ -17,14 +17,13 @@ import { PlaceSectionRow } from "@/components/PlaceSectionRow";
 import { PressScale } from "@/components/PressScale";
 import { SearchBar } from "@/components/SearchBar";
 import { ServerError } from "@/components/ServerError";
-import { loadExplorePlaceItems, type PlaceItem } from "@/places";
+import { loadPlaceItems, type PlaceItem } from "@/places";
 import { buildExploreSections, EXPLORE_FILTER_IDS, findPlaces, type CategoryChoice, type FilterId, type SectionId } from "@/placeSections";
 import { openMap } from "@/navigation";
 import { useStore, type ExploreAirport } from "@/store";
 import { useNow } from "@/useNow";
 import { useT } from "@/i18n/useT";
 
-const DEFAULT_START_NODE = "skycourt";
 
 function defaultFilters(needsStepFree: boolean): FilterId[] {
   if (needsStepFree) {
@@ -63,10 +62,9 @@ export function ExploreNextView({ airport }: ExploreNextViewProps) {
   const insets = useSafeAreaInsets();
   const now = useNow();
   const needs = useStore((state) => state.needs);
-  const locationNode = useStore((state) => state.locationNode);
+  const { position } = useStore((state) => state.navigation);
 
   const needsStepFree = needs.includes("wheelchair");
-  const startNode = locationNode ?? DEFAULT_START_NODE;
 
   const [placeItems, setPlaceItems] = useState<PlaceItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -78,18 +76,22 @@ export function ExploreNextView({ airport }: ExploreNextViewProps) {
   const [filters, setFilters] = useState<FilterId[]>(() => defaultFilters(needsStepFree));
 
   useEffect(() => {
+    let cancelled = false;
     setLoading(true);
-    loadExplorePlaceItems(airport.iata, startNode, needsStepFree)
+    loadPlaceItems(airport.iata, position, needsStepFree)
       .then((items) => {
+        if (cancelled) return;
         setPlaceItems(items);
         setServerDown(false);
       })
       .catch((error) => {
+        if (cancelled) return;
         setPlaceItems([]);
         setServerDown(isServerUnreachable(error));
       })
-      .finally(() => setLoading(false));
-  }, [airport.iata, startNode, needsStepFree, reloadCount]);
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [airport.iata, position, needsStepFree, reloadCount]);
 
   function toggleFilter(id: FilterId) {
     if (filters.includes(id)) {

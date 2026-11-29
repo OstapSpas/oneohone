@@ -49,14 +49,14 @@ async def lifespan(_: FastAPI):
         "BUD Buddy стартує | FLIGHT_MODE=%s | places=%d nodes=%d edges=%d",
         config.FLIGHT_MODE, len(data.places()), len(data.nodes()), len(data.edges()),
     )
-    if config.FLIGHT_MODE == "live" and not config.AERODATABOX_KEY:
-        log.warning("FLIGHT_MODE=live, але AERODATABOX_KEY порожній -> працюватиме мок")
     # DEMO_MODE: той самий годинник Будапешта, з яким записано демо-кеш (години роботи «зараз»)
     from app.ai import cache, demo_clock
     if cache.demo_mode():
         demo_clock.apply_for_demo()
-    # прогрів демо-рейсу, щоб перший запит на сцені був швидким
-    await flights.get_flight("W62269")
+    if config.FLIGHT_MODE != "live":
+        await flights.get_flight("W62269")
+    elif not (config.AERODATABOX_KEY or config.AVIATIONSTACK_KEY):
+        log.warning("Live flight data is unavailable: no flight provider credentials configured")
     yield
 
 
@@ -133,6 +133,16 @@ async def health() -> Health:
         ai_mode="llm" if llm.available() else "fallback",
         knowledge=rag.stats().get("documents", 0),
     )
+
+
+@app.exception_handler(flights.FlightNotFound)
+async def flight_not_found(_: Request, exc: flights.FlightNotFound) -> JSONResponse:
+    return JSONResponse(status_code=404, content={"detail": str(exc)})
+
+
+@app.exception_handler(flights.FlightProviderUnavailable)
+async def flight_provider_unavailable(_: Request, exc: flights.FlightProviderUnavailable) -> JSONResponse:
+    return JSONResponse(status_code=503, content={"detail": str(exc)})
 
 
 @app.exception_handler(Exception)

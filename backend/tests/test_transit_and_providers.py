@@ -73,8 +73,8 @@ def clear_flight_cache_and_demo():
     flights.clear_demo_overrides()
 
 
-def test_live_mode_falls_back_to_mock_without_keys(monkeypatch):
-    """Без ключів обидва провайдери повертають None -> mock. Ніякого 500."""
+def test_live_mode_without_keys_is_unavailable(monkeypatch):
+    """Live mode without provider keys: an honest 503, not an invented flight."""
     import asyncio
 
     from app import config
@@ -83,9 +83,8 @@ def test_live_mode_falls_back_to_mock_without_keys(monkeypatch):
     monkeypatch.setattr(config, "AERODATABOX_KEY", "")
     monkeypatch.setattr(config, "AVIATIONSTACK_KEY", "")
 
-    status = asyncio.run(flights.get_flight("W62269", "2026-06-22"))
-    assert status.source == "mock"
-    assert status.flight_iata == "W62269"
+    with pytest.raises(flights.FlightProviderUnavailable):
+        asyncio.run(flights.get_flight("W62269", "2026-06-22"))
 
 
 def test_aviationstack_used_when_aerodatabox_fails(monkeypatch):

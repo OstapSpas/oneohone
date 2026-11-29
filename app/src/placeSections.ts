@@ -106,7 +106,9 @@ export function findPlaces(places: PlaceItem[], search: PlaceSearch): SectionPla
 }
 
 function byWalk(a: SectionPlace, b: SectionPlace): number {
-  return a.place.walkMinutes - b.place.walkMinutes;
+  const aMinutes = a.place.walkMinutes || Number.MAX_SAFE_INTEGER;
+  const bMinutes = b.place.walkMinutes || Number.MAX_SAFE_INTEGER;
+  return aMinutes - bMinutes;
 }
 
 function byRecommendation(stepFreeFirst: boolean) {

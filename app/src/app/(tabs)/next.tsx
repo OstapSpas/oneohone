@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Animated, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { getRoute, isServerUnreachable } from "@/api";
+import { getAirportPlaces, getAirportRoute, isServerUnreachable } from "@/api";
 import { EASE_OUT } from "@/animation";
 import colors from "@/colors";
 import { CategoryPicker } from "@/components/CategoryPicker";
@@ -19,38 +19,38 @@ import { RouteRow } from "@/components/RouteRow";
 import { SearchBar } from "@/components/SearchBar";
 import { ServerError } from "@/components/ServerError";
 import { minutesUntil, shortDuration, timeOf } from "@/format";
-import { loadPlaceItems, type PlaceItem } from "@/places";
+import { isPositionFresh } from "@/position";
+import { isUsableMapRoute, loadPlaceItems, resolveMapPlace, type PlaceItem } from "@/places";
 import { buildSections, findPlaces, type CategoryChoice, type FilterId, type SectionId } from "@/placeSections";
 import { openMap } from "@/navigation";
 import { useStore } from "@/store";
 import { useNow } from "@/useNow";
 import { useT, type TFunction } from "@/i18n/useT";
 
-const DEFAULT_START_NODE = "skycourt";
 const BUFFER_MIN = 15;
 
 interface TimeBudget {
   title: string;
   eat: number;
-  walk: number;
+  walk: number | null;
 }
 
-function timeBudget(minutesToBoarding: number | null, walk: number, t: TFunction): TimeBudget {
+function timeBudget(minutesToBoarding: number | null, walk: number | null, t: TFunction): TimeBudget {
   if (minutesToBoarding === null) {
     return { title: t("boardingNotSet"), eat: 0, walk };
   }
   if (minutesToBoarding <= 0) {
     return { title: t("boardingNow"), eat: 0, walk };
   }
-  const free = minutesToBoarding - walk - BUFFER_MIN;
+  const free = walk === null ? 0 : minutesToBoarding - walk - BUFFER_MIN;
   return { title: t("youHave", { time: shortDuration(minutesToBoarding) }), eat: Math.max(free, 0), walk };
 }
 
 function defaultFilters(needsStepFree: boolean): FilterId[] {
   if (needsStepFree) {
-    return ["open", "fits", "step"];
+    return ["open", "step"];
   }
-  return ["open", "fits"];
+  return ["open"];
 }
 
 function BudgetBar({ budget }: { budget: TimeBudget }) {
@@ -65,14 +65,16 @@ function BudgetBar({ budget }: { budget: TimeBudget }) {
     <View className="mt-3">
       <Animated.View className="h-2.5 flex-row gap-[3px]" style={{ transformOrigin: "left", transform: [{ scaleX: grow }] }}>
         {budget.eat > 0 ? <View className="rounded-full bg-blue" style={{ flex: budget.eat }} /> : null}
-        <View className="rounded-full bg-gate" style={{ flex: Math.max(budget.walk, 1) }} />
+        {budget.walk !== null && budget.walk > 0 ? <View className="rounded-full bg-gate" style={{ flex: budget.walk }} /> : null}
         <View className="rounded-full bg-handle" style={{ flex: BUFFER_MIN }} />
       </Animated.View>
       <View className="mt-1.5 flex-row justify-between">
         {budget.eat > 0 ? (
           <MonoLabel colorClass="text-blue" sizeClass="text-[10px] tracking-[0.8px]">{t("eatRelax", { time: shortDuration(budget.eat) })}</MonoLabel>
         ) : null}
-        <MonoLabel colorClass="text-sand" sizeClass="text-[10px] tracking-[0.8px]">{t("walkTime", { time: shortDuration(budget.walk) })}</MonoLabel>
+        {budget.walk !== null ? (
+          <MonoLabel colorClass="text-sand" sizeClass="text-[10px] tracking-[0.8px]">{t("walkTime", { time: shortDuration(budget.walk) })}</MonoLabel>
+        ) : null}
         <MonoLabel sizeClass="text-[10px] tracking-[0.8px]">{t("bufferTime", { time: shortDuration(BUFFER_MIN) })}</MonoLabel>
       </View>
     </View>
@@ -86,10 +88,9 @@ function FlightNext() {
   const ticket = useStore((state) => state.ticket);
   const flight = useStore((state) => state.flight);
   const needs = useStore((state) => state.needs);
-  const locationNode = useStore((state) => state.locationNode);
+  const { airport, position } = useStore((state) => state.navigation);
 
   const needsStepFree = needs.includes("wheelchair");
-  const startNode = locationNode ?? DEFAULT_START_NODE;
   const gate = flight?.gate ?? null;
 
   const [placeItems, setPlaceItems] = useState<PlaceItem[]>([]);
@@ -103,28 +104,39 @@ function FlightNext() {
   const [filters, setFilters] = useState<FilterId[]>(() => defaultFilters(needsStepFree));
 
   useEffect(() => {
+    let cancelled = false;
     setLoading(true);
-    loadPlaceItems(startNode, needsStepFree, gate)
+    loadPlaceItems(airport, position, needsStepFree, gate)
       .then((items) => {
+        if (cancelled) return;
         setPlaceItems(items);
         setServerDown(false);
       })
       .catch((error) => {
+        if (cancelled) return;
         setPlaceItems([]);
         setServerDown(isServerUnreachable(error));
       })
-      .finally(() => setLoading(false));
-  }, [startNode, needsStepFree, gate, reloadCount]);
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [airport, position, needsStepFree, gate, reloadCount]);
 
   useEffect(() => {
-    if (!gate) {
-      setMinutesToGate(null);
-      return;
-    }
-    getRoute(startNode, `gate_${gate.toLowerCase()}`, needsStepFree)
-      .then((route) => setMinutesToGate(Math.round(route.minutes)))
-      .catch(() => setMinutesToGate(null));
-  }, [startNode, gate, needsStepFree]);
+    setMinutesToGate(null);
+    if (!gate || !position || !isPositionFresh(position)) return;
+    let cancelled = false;
+    getAirportPlaces(airport)
+      .then(async (places) => {
+        const target = resolveMapPlace(places, `gate_${gate.toLowerCase()}`) ?? resolveMapPlace(places, gate);
+        if (!target || cancelled) return;
+        const route = await getAirportRoute(position.nodeId, target.id, needsStepFree, airport, position);
+        if (!cancelled && isUsableMapRoute(route, position, target)) {
+          setMinutesToGate(route.distance_m > 0 ? Math.max(1, Math.round(route.minutes)) : 0);
+        }
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [airport, position, gate, needsStepFree]);
 
   function toggleFilter(id: FilterId) {
     if (filters.includes(id)) {
@@ -156,8 +168,8 @@ function FlightNext() {
   }
 
   const minutesToBoarding = minutesUntil(flight?.boarding_start, now);
-  const budget = timeBudget(minutesToBoarding, minutesToGate ?? 0, t);
-  const showBar = minutesToBoarding !== null && minutesToBoarding > 0;
+  const budget = timeBudget(minutesToBoarding, minutesToGate, t);
+  const showBar = minutesToBoarding !== null && minutesToBoarding > 0 && minutesToGate !== null;
   const subtitleParts = [t("boardingAt", { time: timeOf(flight?.boarding_start) })];
   if (gate) {
     subtitleParts.push(t("gateValue", { gate }));

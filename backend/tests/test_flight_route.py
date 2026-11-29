@@ -170,8 +170,11 @@ def test_saved_flights_survive_restart(live, monkeypatch) -> None:
 
 
 def test_flight_missing_that_day_is_saved_too(live) -> None:
-    assert _get("W62251", "2026-11-01").source == "mock"
-    assert _get("W62251", "2026-11-01").source == "mock"
+    """Live mode does not invent a flight: not in the API that day -> FlightNotFound (404),
+    and the miss is saved, so the API is not asked again."""
+    for _ in range(2):
+        with pytest.raises(flights.FlightNotFound):
+            _get("W62251", "2026-11-01")
     assert len(live) == 1
 
 
@@ -185,14 +188,16 @@ def test_failing_provider_is_not_retried_at_once(monkeypatch) -> None:
         return None                              # HTTP 403 / 429 / network error
 
     monkeypatch.setattr(config, "FLIGHT_MODE", "live")
+    monkeypatch.setattr(config, "AERODATABOX_KEY", "test-key")
     monkeypatch.setattr(flights, "_fetch_live", failing)
     monkeypatch.setattr(flights, "_fetch_aviationstack", failing)
-    assert _get("W62251", "2026-11-28").source == "mock"
-    assert _get("W62251", "2026-11-28").source == "mock"
+    for _ in range(2):
+        with pytest.raises(flights.FlightProviderUnavailable):   # 503, not an invented flight
+            _get("W62251", "2026-11-28")
     assert len(calls) == 2                       # each provider once, not on every request
 
 
-def test_broken_provider_falls_back_to_mock(monkeypatch) -> None:
+def test_broken_provider_is_unavailable_not_invented(monkeypatch) -> None:
     import asyncio
 
     from app import config
@@ -201,10 +206,12 @@ def test_broken_provider_falls_back_to_mock(monkeypatch) -> None:
         raise AttributeError("unexpected payload")
 
     monkeypatch.setattr(config, "FLIGHT_MODE", "live")
+    monkeypatch.setattr(config, "AERODATABOX_KEY", "test-key")
     monkeypatch.setattr(flights, "_fetch_live", broken)
     monkeypatch.setattr(flights, "_fetch_aviationstack", broken)
-    status = asyncio.run(flights.get_flight("W62269"))
-    assert status.source == "mock"
+    with pytest.raises(flights.FlightProviderUnavailable):
+        asyncio.run(flights.get_flight("W62269"))
+    assert asyncio.run(flights.get_flight("WR2345")).source == "test"      # test flights still work
 
 
 def test_aerodatabox_real_shape() -> None:
