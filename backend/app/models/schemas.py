@@ -95,6 +95,8 @@ class Place(BaseModel):
     on_route_to_gate: Optional[bool] = None
     # the same place on the OSM map package (tools/link_curated_places.py), if linked
     map_place_id: Optional[str] = None
+    # venue photo (bud.hu og:image link, pictures stay on bud.hu); None -> app shows the category tile
+    image_url: Optional[str] = None
 
 
 class PathPoint(BaseModel):

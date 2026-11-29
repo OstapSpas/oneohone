@@ -147,8 +147,11 @@ def _with_venue_info(iata: str, place: dict) -> dict:
         return place
     week = v.get("hours") or {}
     today = week.get(datetime.now(BUDAPEST).strftime("%A").lower())
+    from app.services.venue_images import image_for
+
     return {**place, "hours_week": week, "hours_today": today, "hours": place.get("hours") or today,
-            "url": v.get("url"), "info_source": "bud.hu", "budhu_name": v.get("budhu_name")}
+            "url": v.get("url"), "info_source": "bud.hu", "budhu_name": v.get("budhu_name"),
+            "image_url": image_for(v.get("url"))}
 
 
 @router.get("/nodes")

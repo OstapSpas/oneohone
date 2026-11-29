@@ -420,3 +420,16 @@ def test_places_with_walking_minutes_and_on_route_to_gate(client) -> None:
     assert by_id["gate_a3"]["on_route_to_gate"] is True
     assert by_id["gate_b4"]["on_route_to_gate"] is False                # other pier, past passport control
     assert any(p["on_route_to_gate"] for p in items if p["category"] in ("food", "cafe", "toilet"))
+
+
+def test_places_have_venue_photos_where_budhu_has_one(client) -> None:
+    """image_url = the venue's bud.hu og:image link (tools/fetch_venue_images.py); None -> category tile."""
+    by_id = {p["id"]: p for p in client.get("/api/places").json()}
+    assert by_id["cafe_starbucks_skycourt"]["image_url"].startswith("https://www.bud.hu/")
+    assert by_id["toilet_sky"]["image_url"] is None                       # no venue page -> app shows the tile
+    walking = client.get("/api/places", params={"from": "skycourt", "gate": "A3"}).json()
+    assert any(p["image_url"] for p in walking)                           # kept with walking minutes too
+    one = client.get("/api/places/food_leroy_skycourt").json()
+    assert one["image_url"]
+    on_map = client.get("/api/airport/BUD/places").json()["places"]
+    assert sum(1 for p in on_map if p.get("image_url")) >= 15
