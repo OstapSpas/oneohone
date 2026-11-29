@@ -76,6 +76,11 @@ When you have the information, reply with ONLY a JSON object, no other text:
   "show_route_place_id": null, "off_topic": false}}
 """
 
+LANDED_BLOCK = """
+The passenger has LANDED at {iata}: their flight {flight} from {origin} is over. Help with what comes after
+landing — baggage reclaim, the way out of the terminal, transport, connections, lost luggage, delay
+compensation. Do not talk about boarding, their departure gate or security unless they ask."""
+
 AIRPORT_WITH_DATA = """The passenger is at {name} ({iata}). The tools have this airport's places, terminal map, walking
 routes and official airport documents — use them."""
 
@@ -92,10 +97,17 @@ WHEELCHAIR_RULE = ("   - the passenger uses a wheelchair: routes must be accessi
                    "     mention free PRM assistance (call points, EU Regulation 1107/2006) when relevant\n")
 
 
-def passenger_airport(ticket: dict | None) -> str:
-    """The airport the passenger is at: the departure airport on the ticket, else the default."""
-    code = ((ticket or {}).get("from") or "").upper().strip()
+def passenger_airport(ticket: dict | None, current: str | None = None) -> str:
+    """The airport the passenger is at: detected by the app (geolocation), else the ticket's
+    departure airport, else the default."""
+    code = (current or "").upper().strip() or ((ticket or {}).get("from") or "").upper().strip()
     return code or DEFAULT_AIRPORT
+
+
+def has_landed(ticket: dict | None, airport: str) -> bool:
+    """At the ticket's destination: the flight is over (after landing)."""
+    t = ticket or {}
+    return bool(t.get("to")) and airport.upper() == str(t["to"]).upper() and airport.upper() != str(t.get("from", "")).upper()
 
 
 def has_airport_data(iata: str) -> bool:
@@ -134,6 +146,7 @@ def build_system_prompt(*, ticket: dict | None, flight: dict | None, location: s
                         airport: str | None = None, airport_name: str | None = None) -> str:
     iata = (airport or passenger_airport(ticket)).upper()
     name = airport_name or iata
+    landed = has_landed(ticket, iata)
     if has_airport_data(iata):
         airport_block = AIRPORT_WITH_DATA.format(name=name, iata=iata)
         low_advice = (f'recommend the information counter (place_id "{info_place_id}") — set '
@@ -142,7 +155,9 @@ def build_system_prompt(*, ticket: dict | None, flight: dict | None, location: s
         airport_block = AIRPORT_WITHOUT_DATA.format(name=name, iata=iata, covered=", ".join(sorted(DATA_AIRPORTS)))
         low_advice = "recommend the airport's information desk (show_route_place_id: null)"
     return SYSTEM_TEMPLATE.format(
-        now=_now_line(iata), lang=lang, airport_block=airport_block, low_advice=low_advice,
+        now=_now_line(iata), lang=lang, low_advice=low_advice,
+        airport_block=airport_block + (LANDED_BLOCK.format(iata=iata, flight=(ticket or {}).get("flight_iata"),
+                                                           origin=(ticket or {}).get("from")) if landed else ""),
         context=_context_lines(ticket, flight, location if has_airport_data(iata) else None, needs, lang),
         wheelchair_rule=WHEELCHAIR_RULE if wheelchair else "",
     )

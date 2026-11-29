@@ -36,11 +36,11 @@ SIGNS_FILE = Path(__file__).parent / "signs.json"
 HIGH, MEDIUM = 92, 82          # fuzzy score thresholds
 MIN_LEN = 4                    # ignore very short texts for fuzzy matching
 
-READ_PROMPT = """This photo was taken by a passenger inside or at Budapest Airport (BUD).
+READ_PROMPT = """This photo was taken by a passenger inside or at {airport}.
 Read ALL text you can see on signs, direction boards, gate screens, shopfronts and building lettering.
-Return ONLY JSON: {"texts": ["...", "..."]} with one item per separate line or sign.
-Copy text exactly as written (keep Hungarian words, gate codes like "A12", ranges like "A1-A19").
-Do not guess text you cannot read. If there is no readable text, return {"texts": []}."""
+Return ONLY JSON: {{"texts": ["...", "..."]}} with one item per separate line or sign.
+Copy text exactly as written (keep local-language words, gate codes like "A12", ranges like "A1-A19").
+Do not guess text you cannot read. If there is no readable text, return {{"texts": []}}."""
 
 _DASH = re.compile(r"\s*[‐‑‒–—―-]\s*")
 _RANGE = re.compile(r"\b([AB])\s?(\d{1,2})\s*-\s*([AB])?\s?(\d{1,2})\b")
@@ -103,8 +103,8 @@ def _gates() -> dict[str, Sign]:
 
 # ---------------------------------------------------------------- reading
 
-def read_texts(image: bytes, mime: str = "image/jpeg") -> list[str]:
-    raw = llm.generate_vision(READ_PROMPT, image, mime=mime, json_mode=True)
+def read_texts(image: bytes, mime: str = "image/jpeg", airport: str = "Budapest Airport (BUD)") -> list[str]:
+    raw = llm.generate_vision(READ_PROMPT.format(airport=airport), image, mime=mime, json_mode=True)
     try:
         data = json.loads(re.search(r"\{.*\}", raw, re.S).group(0))
         texts = data.get("texts", [])

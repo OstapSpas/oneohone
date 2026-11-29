@@ -198,6 +198,9 @@ class ChatRequest(BaseModel):
     location_node: Optional[str] = None
     needs: list[str] = []
     history: list[ChatMessage] = []
+    # IATA of the airport the passenger is at now (app: /api/airports/detect from geolocation);
+    # wins over the ticket's departure airport, e.g. "MAD" after landing in Madrid
+    airport: Optional[str] = None
 
 
 class ChatResponse(BaseModel):

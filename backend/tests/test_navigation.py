@@ -1,0 +1,178 @@
+"""Navigation without GPS indoors: airport detection, photo -> position on the OSM map,
+photo + destination -> route, nearest exit after landing, AI chat aware of the current airport."""
+from __future__ import annotations
+
+import io
+
+import pytest
+
+from app.ai import map_locate, vision
+from app.ai.prompts import build_system_prompt, has_landed, passenger_airport
+
+PHOTO = ("sign.jpg", io.BytesIO(b"\xff\xd8\xff fake jpeg"), "image/jpeg")
+
+
+@pytest.fixture
+def reads(monkeypatch):
+    """What the vision model 'reads' on the photo (no LLM call)."""
+    box: dict = {"texts": []}
+
+    def fake_read(image, mime="image/jpeg", airport="?"):
+        box["airport"] = airport
+        return list(box["texts"])
+
+    monkeypatch.setattr(vision, "read_texts", fake_read)
+    monkeypatch.setattr(map_locate.cache, "get", lambda key: None)
+    monkeypatch.setattr(map_locate.cache, "put", lambda *a, **kw: None)
+    return box
+
+
+# ---------------------------------------------------------------- which airport am I at?
+
+@pytest.mark.parametrize("lat,lon,iata,at_airport,has_map", [
+    (47.4330, 19.2610, "BUD", True, True),      # in the terminal
+    (47.5000, 19.0500, "BUD", False, True),     # Budapest city centre, 17 km away
+    (40.4719, -3.5626, "MAD", True, False),     # landed in Madrid (no map package yet)
+])
+def test_detect_airport_from_geolocation(client, lat, lon, iata, at_airport, has_map) -> None:
+    r = client.get("/api/airports/detect", params={"lat": lat, "lon": lon}).json()
+    assert r["airport"]["iata"] == iata
+    assert r["at_airport"] is at_airport
+    assert r["airport"]["has_map"] is has_map
+
+
+def test_airports_with_maps(client) -> None:
+    codes = [a["iata"] for a in client.get("/api/airports").json()["airports"]]
+    assert "BUD" in codes
+
+
+# ---------------------------------------------------------------- nearest exit after landing
+
+def test_exits_are_derived_from_the_graph(client) -> None:
+    exits = client.get("/api/airport/BUD/exits").json()
+    assert exits["count"] >= 1
+    assert all(e["lat"] and e["lon"] is not None for e in exits["exits"])
+
+
+def test_route_from_arrival_gate_to_nearest_exit(client) -> None:
+    r = client.get("/api/airport/BUD/exit-route", params={"src": "A18"}).json()
+    assert r["exit"]["node_id"] == r["to_node"]
+    assert r["steps"][-1] == "Exit the terminal here"
+    assert r["minutes"] > 0
+
+
+def test_exit_route_unknown_start_is_404(client) -> None:
+    assert client.get("/api/airport/BUD/exit-route", params={"src": "nowhere"}).status_code == 404
+
+
+# ---------------------------------------------------------------- photo -> position
+
+def test_gate_photo_gives_position(client, reads) -> None:
+    reads["texts"] = ["A18", "Budapest"]
+    r = client.post("/api/airport/BUD/locate", files={"file": PHOTO}).json()
+    assert r["confidence"] == "high"
+    assert r["position"]["name"] == "A18" and r["position"]["lat"]
+    assert "Budapest" in reads["airport"] and "(BUD)" in reads["airport"]
+
+
+def test_one_pier_direction_sign_is_not_a_position(client, reads) -> None:
+    reads["texts"] = ["To gates", "A12-A25"]
+    r = client.post("/api/airport/BUD/locate", files={"file": PHOTO}).json()
+    assert r["position"] is None and r["confidence"] == "low"
+
+
+def test_sign_to_both_piers_means_skycourt(client, reads) -> None:
+    reads["texts"] = ["A1-A19", "B1-B19"]
+    r = client.post("/api/airport/BUD/locate", files={"file": PHOTO}).json()
+    assert r["position"]["name"] == "SkyCourt" and r["confidence"] == "medium"
+
+
+def test_neighbouring_gate_screens(client, reads) -> None:
+    reads["texts"] = ["A3", "A4"]
+    r = client.post("/api/airport/BUD/locate", files={"file": PHOTO}).json()
+    assert r["position"]["name"] == "A3" and r["confidence"] == "medium"
+
+
+def test_airport_own_name_is_not_a_position(client, reads) -> None:
+    reads["texts"] = ["Üdvözli Önt a Budapest Airport"]
+    r = client.post("/api/airport/BUD/locate", files={"file": PHOTO}).json()
+    assert r["position"] is None
+
+
+def test_terminal_lettering_landmark(client, reads) -> None:
+    reads["texts"] = ["Budapest Ferihegy 2A"]
+    r = client.post("/api/airport/BUD/locate", files={"file": PHOTO}).json()
+    assert r["position"]["name"] == "Terminal 2A"
+
+
+def test_chain_shop_without_last_position_returns_candidates(client, reads) -> None:
+    reads["texts"] = ["WHSmith"]
+    r = client.post("/api/airport/BUD/locate", files={"file": PHOTO}).json()
+    assert r["position"] is None
+    assert len(r["candidates"]) >= 2 and all(c["name"] == "WHSmith" for c in r["candidates"])
+
+
+def test_chain_shop_with_last_position_picks_the_closest(client, reads) -> None:
+    reads["texts"] = ["WHSmith"]
+    cands = client.post("/api/airport/BUD/locate", files={"file": PHOTO}).json()["candidates"]
+    near = cands[-1]["node_id"]
+    r = client.post("/api/airport/BUD/locate", params={"near": near}, files={"file": PHOTO}).json()
+    assert r["position"]["node_id"] == near and r["confidence"] == "medium"
+
+
+def test_unreadable_photo_is_low_not_500(client, monkeypatch) -> None:
+    def broken(*a, **kw):
+        raise RuntimeError("vision down")
+    monkeypatch.setattr(vision, "read_texts", broken)
+    monkeypatch.setattr(map_locate.cache, "get", lambda key: None)
+    r = client.post("/api/airport/BUD/locate", files={"file": PHOTO})
+    assert r.status_code == 200 and r.json()["position"] is None
+
+
+# ---------------------------------------------------------------- photo + destination -> route
+
+def test_navigate_photo_to_gate(client, reads) -> None:
+    reads["texts"] = ["A18"]
+    r = client.post("/api/airport/BUD/navigate", params={"dest": "A2"}, files={"file": PHOTO}).json()
+    assert r["position"]["name"] == "A18"
+    assert r["route"]["minutes"] > 0 and r["route"]["path"]
+
+
+def test_navigate_photo_to_exit(client, reads) -> None:
+    reads["texts"] = ["A18"]
+    r = client.post("/api/airport/BUD/navigate", params={"dest": "exit"}, files={"file": PHOTO}).json()
+    assert r["route"]["exit"]
+
+
+def test_navigate_without_position_has_no_route(client, reads) -> None:
+    reads["texts"] = []
+    r = client.post("/api/airport/BUD/navigate", params={"dest": "A2"}, files={"file": PHOTO}).json()
+    assert r["position"] is None and r["route"] is None
+
+
+def test_navigate_unknown_destination_is_404(client, reads) -> None:
+    r = client.post("/api/airport/BUD/navigate", params={"dest": "Z99"}, files={"file": PHOTO})
+    assert r.status_code == 404
+
+
+def test_airport_without_map_package_is_404(client) -> None:
+    assert client.post("/api/airport/MAD/locate", files={"file": PHOTO}).status_code == 404
+
+
+# ---------------------------------------------------------------- AI knows the current airport
+
+TICKET = {"flight_iata": "WR2345", "from": "BUD", "to": "MAD", "date": "2026-12-20", "schengen": True}
+
+
+def test_detected_airport_wins_over_ticket() -> None:
+    assert passenger_airport(TICKET) == "BUD"
+    assert passenger_airport(TICKET, "mad") == "MAD"
+
+
+def test_landed_prompt_talks_about_the_way_out() -> None:
+    assert has_landed(TICKET, "MAD") and not has_landed(TICKET, "BUD")
+    p = build_system_prompt(ticket=TICKET, flight=None, location=None, needs=[], lang="en",
+                            wheelchair=False, airport="MAD", airport_name="Madrid Barajas")
+    assert "LANDED at MAD" in p and "baggage reclaim" in p
+    before = build_system_prompt(ticket=TICKET, flight=None, location=None, needs=[], lang="en", wheelchair=False)
+    assert "LANDED" not in before

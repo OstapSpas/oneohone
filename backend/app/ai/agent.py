@@ -166,7 +166,7 @@ def _answer(req: ChatRequest) -> tuple[ChatResponse, ToolContext]:
         ticket=_plain(req.ticket), flight=_plain(req.flight), location_node=req.location_node,
         needs=list(req.needs), lang=req.lang,
     )
-    airport = passenger_airport(ctx.ticket)
+    airport = passenger_airport(ctx.ticket, req.airport)
     system = build_system_prompt(
         ticket=ctx.ticket, flight=ctx.flight, location=back.node_name(req.location_node),
         needs=ctx.needs, lang=req.lang, wheelchair=ctx.wheelchair, info_place_id=back.info_place_id(),

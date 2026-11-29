@@ -119,6 +119,7 @@ def chat_key(req, live_flight: dict | None = None) -> str:
         "flight": {k: f.get(k) for k in ("flight_iata", "status", "gate", "delay_min")},
         "ticket": {k: t.get(k) for k in ("flight_iata", "from", "to", "date")},
         "loc": req.location_node,
+        "airport": (getattr(req, "airport", None) or "").upper(),
         "needs": sorted(n.lower() for n in req.needs),
         "history": [normalize_text(m.content)[:200] for m in req.history[-2:]],
     })

@@ -23,7 +23,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Query, Response
+from fastapi import APIRouter, File, HTTPException, Query, Response, UploadFile
 
 from app.config import AIRPORTS_DIR
 from app.services import airport_graph as ag
@@ -218,3 +218,85 @@ async def get_route(
         raise HTTPException(status_code=404, detail=detail)
 
     return _json(result)
+
+
+# --------------------------------------------------------------------------- #
+#  після прильоту: найближчий вихід
+# --------------------------------------------------------------------------- #
+@router.get("/exits")
+async def get_exits(iata: str) -> Response:
+    """Виходи з терміналу (явні з config.json або виведені з графа)."""
+    _pkg(iata)
+    code = iata.upper()
+    idx = ag.node_index(code)
+    items = [{"node_id": n, "lat": idx[n]["lat"], "lon": idx[n]["lon"], "floor": idx[n].get("floor", 1)}
+             for n in ag.exits(code)]
+    return _json({"airport": code, "count": len(items), "exits": items})
+
+
+@router.get("/exit-route")
+async def get_exit_route(
+    iata: str,
+    src: str = Query(..., description="node_id або place_id (напр. гейт прильоту)"),
+    accessible: bool = Query(False),
+) -> Response:
+    """Маршрут до найближчого виходу — кнопка «до гейта» після прильоту стає «до виходу»."""
+    _pkg(iata)
+    code = iata.upper()
+    if not ag.resolve(code, src):
+        raise HTTPException(status_code=404, detail=f"Unknown start point '{src}'")
+    if not ag.exits(code):
+        raise HTTPException(status_code=404, detail=f"No terminal exits known for {code}")
+    result = ag.route_to_exit(code, src, accessible=accessible)
+    if result is None:
+        raise HTTPException(status_code=404, detail="No route to an exit")
+    return _json(result)
+
+
+# --------------------------------------------------------------------------- #
+#  «де я?» за фото таблички — на карті цього аеропорту
+# --------------------------------------------------------------------------- #
+async def _photo(file: UploadFile) -> tuple[bytes, str]:
+    blob = await file.read()
+    if not blob:
+        raise HTTPException(status_code=400, detail="Empty photo")
+    return blob, file.content_type or "image/jpeg"
+
+
+@router.post("/locate")
+async def post_locate(
+    iata: str,
+    file: UploadFile = File(...),
+    near: str | None = Query(None, description="Остання відома позиція (node_id) — для неоднозначних вивісок"),
+) -> Response:
+    """Фото → позиція на карті: {position|null, confidence, read_text, reason, candidates[]}."""
+    from fastapi.concurrency import run_in_threadpool
+
+    from app.ai import map_locate
+
+    _pkg(iata)
+    blob, mime = await _photo(file)
+    result = await run_in_threadpool(map_locate.locate_on_map, blob, mime, iata, near)
+    return _json(result, cache="no-store")
+
+
+@router.post("/navigate")
+async def post_navigate(
+    iata: str,
+    file: UploadFile = File(...),
+    dest: str = Query(..., description="Куди: place_id / node_id / гейт (A12) / exit"),
+    near: str | None = Query(None),
+    accessible: bool = Query(False),
+) -> Response:
+    """Фото + ціль → позиція і маршрут від неї одним запитом (старт навігації, «я загубився»)."""
+    from fastapi.concurrency import run_in_threadpool
+
+    from app.ai import map_locate
+
+    _pkg(iata)
+    code = iata.upper()
+    if dest != "exit" and not ag.resolve(code, dest):
+        raise HTTPException(status_code=404, detail=f"Unknown destination '{dest}'")
+    blob, mime = await _photo(file)
+    result = await run_in_threadpool(map_locate.navigate, blob, mime, code, dest, near, accessible)
+    return _json(result, cache="no-store")
