@@ -63,6 +63,7 @@ export interface Place {
   lat?: number | null;
   lon?: number | null;
   map_place_id?: string | null;
+  aliases?: string[] | null;
 }
 
 export interface PathPoint {

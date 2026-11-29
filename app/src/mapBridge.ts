@@ -107,10 +107,21 @@ export function gateCode(ref: string): string | null {
   return match[1].toUpperCase();
 }
 
+function hasAlias(place: Place, ref: string): boolean {
+  if (!place.aliases) {
+    return false;
+  }
+  return place.aliases.includes(ref);
+}
+
 export function findMapPlace(places: Place[], ref: string): Place | null {
   const byId = places.find((place) => place.id === ref);
   if (byId) {
     return byId;
+  }
+  const byAlias = places.find((place) => hasAlias(place, ref));
+  if (byAlias) {
+    return byAlias;
   }
   const code = gateCode(ref);
   if (!code) {
