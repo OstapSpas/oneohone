@@ -722,7 +722,8 @@ async function init() {
         document.getElementById('status').textContent = '';
         const previous = navigation.current;
         const changed = !previous || previous.lat !== point.lat || previous.lon !== point.lon || previous.floor !== point.floor;
-        const animate = changed && options?.animate && !reducedMotion.matches;
+        const focus = options?.focus === true;
+        const animate = changed && (options?.animate || focus) && !reducedMotion.matches;
         if (changed) {
           cancelAnimationFrame(positionFrame);
           positionFrame = 0;
@@ -730,8 +731,15 @@ async function init() {
         }
         navigation.current = { ...point, confidence: pos.confidence };
         if (animate && previous?.floor === point.floor && navigation.currentMarker) movePositionMarker(point);
-        if (previous?.floor !== point.floor) changeFloor(point.floor, true);
-        if (changed && options?.animate) {
+        if (focus || previous?.floor !== point.floor) changeFloor(point.floor, true);
+        if (focus) {
+          map.easeTo({
+            center: [point.lon, point.lat],
+            zoom: Math.max(17.5, Math.min(18.5, map.getZoom())),
+            duration: reducedMotion.matches ? 0 : navigationMotionMs,
+            easing: easeNavigation,
+          });
+        } else if (changed && options?.animate) {
           const location = [point.lon, point.lat];
           const pixel = map.project(location);
           const container = map.getContainer();

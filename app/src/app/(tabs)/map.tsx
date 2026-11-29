@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -164,6 +164,12 @@ export default function MapScreen() {
   const [message, setMessage] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const mapTapRequest = useRef(0);
+  const cameraFocusPosition = useRef<NavPosition | null>(null);
+  const consumeCameraFocus = useCallback(() => {
+    if (!position || cameraFocusPosition.current !== position) return false;
+    cameraFocusPosition.current = null;
+    return true;
+  }, [position]);
   const clearedForDestination = useRef<NavDestination | null>(null);
 
   const target = destination && placesLoaded ? resolveTarget(destination, mapPlaces, legacyPlaces) : null;
@@ -254,7 +260,10 @@ export default function MapScreen() {
   }, [destination, placesLoaded, mapRef, legacyId, position, accessible, airport]);
 
   function acceptSpot(spot: MapSpot, source: PositionSource, spotRoute: Route | null) {
-    setNavPosition(spotToPosition(spot, source));
+    mapTapRequest.current += 1;
+    const localized = spotToPosition(spot, source);
+    cameraFocusPosition.current = localized;
+    setNavPosition(localized);
     setNavRoute(spotRoute);
     setLocateResult(null);
     setSheet("none");
@@ -414,6 +423,7 @@ export default function MapScreen() {
           places={mapPlaces}
           route={mapRouteResult}
           current={current}
+          consumeCameraFocus={consumeCameraFocus}
           highlightIds={highlightIds}
           focusPlace={focusPlace}
           onSelectPlace={handleSelectPlace}
