@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { Button } from "@/components/Button";
@@ -8,6 +8,7 @@ import { Overlay } from "@/components/Overlay";
 import { SheetPanel } from "@/components/SheetPanel";
 import type { TextKey } from "@/i18n/translate";
 import { useT } from "@/i18n/useT";
+import { askLocationAgain, isLocationAllowed } from "@/location";
 import { LANGUAGES, useStore, type Lang } from "@/store";
 import type { Need } from "@/types";
 
@@ -18,8 +19,7 @@ const NEED_OPTIONS: { value: Need; label: TextKey }[] = [
   { value: "luggage", label: "needLuggage" },
 ];
 
-const PILL_WIDTH = 64;
-export const TAB_PILL_HEIGHT = 34;
+const BUTTON_SIZE = 40;
 
 interface LanguageChipProps {
   lang: Lang;
@@ -56,17 +56,52 @@ function NeedChip({ label, checked, onPress }: NeedChipProps) {
   );
 }
 
-interface LanguagePillProps {
-  height?: number;
+interface LocationRowProps {
+  allowed: boolean;
+  onAllow: () => void;
 }
 
-export function LanguagePill({ height = 32 }: LanguagePillProps) {
+function LocationRow({ allowed, onAllow }: LocationRowProps) {
+  const t = useT();
+  const statusClass = allowed ? "text-green-dark" : "text-muted";
+  return (
+    <View className="h-14 flex-row items-center gap-3 rounded-2xl border border-line bg-card px-3">
+      <Icon name="pin" color={allowed ? "green-dark" : "faded"} size={18} />
+      <Text className={`flex-1 font-inter-semibold text-[14px] ${statusClass}`}>
+        {allowed ? t("locationOn") : t("locationOff")}
+      </Text>
+      {allowed ? null : (
+        <Pressable onPress={onAllow} accessibilityRole="button" className="h-9 items-center justify-center rounded-xl bg-blue px-4 active:bg-blue-dark">
+          <Text className="font-inter-bold text-[14px] text-white">{t("allowLocation")}</Text>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+export function SettingsButton() {
   const t = useT();
   const lang = useStore((state) => state.lang);
   const setLang = useStore((state) => state.setLang);
   const needs = useStore((state) => state.needs);
   const toggleNeed = useStore((state) => state.toggleNeed);
+  const detectAirport = useStore((state) => state.detectAirport);
   const [open, setOpen] = useState(false);
+  const [locationAllowed, setLocationAllowed] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      isLocationAllowed().then(setLocationAllowed);
+    }
+  }, [open]);
+
+  async function handleAllowLocation() {
+    const granted = await askLocationAgain();
+    setLocationAllowed(granted);
+    if (granted) {
+      detectAirport();
+    }
+  }
 
   const firstRow = NEED_OPTIONS.slice(0, 2);
   const secondRow = NEED_OPTIONS.slice(2, 4);
@@ -75,21 +110,25 @@ export function LanguagePill({ height = 32 }: LanguagePillProps) {
     <>
       <Button
         variant="white"
-        width={PILL_WIDTH}
-        height={height}
-        radius={height / 2}
+        width={BUTTON_SIZE}
+        height={BUTTON_SIZE}
+        radius={BUTTON_SIZE / 2}
         oneLayer
         onPress={() => setOpen(true)}
-        accessibilityLabel={t("languageAndNeeds")}
+        accessibilityLabel={t("settings")}
       >
         <View className="flex-1 items-center justify-center">
-          <Text className="font-mono text-[12px] tracking-[1px] text-ink">{`${lang.toUpperCase()} ▾`}</Text>
+          <Icon name="gear" color="ink" size={20} />
+          <View className="absolute -bottom-1 -right-1.5 rounded-md border border-line bg-card px-1">
+            <Text className="font-mono text-[8px] tracking-[0.5px] text-ink">{lang.toUpperCase()}</Text>
+          </View>
         </View>
       </Button>
 
       <Overlay visible={open} onClose={() => setOpen(false)}>
         <SheetPanel onSwipeDown={() => setOpen(false)}>
-          <MonoLabel className="mt-2">{t("languageLabel")}</MonoLabel>
+          <Text className="mt-1.5 font-inter-extrabold text-[22px] tracking-[-0.4px] text-ink">{t("settings")}</Text>
+          <MonoLabel className="mt-5">{t("languageLabel")}</MonoLabel>
           <View className="mt-3 flex-row gap-2">
             {LANGUAGES.map((item) => (
               <LanguageChip key={item} lang={item} selected={item === lang} onPress={() => setLang(item)} />
@@ -109,6 +148,10 @@ export function LanguagePill({ height = 32 }: LanguagePillProps) {
             </View>
           </View>
           <Text className="mt-3 font-inter text-[13px] text-muted">{t("needsHint")}</Text>
+          <MonoLabel className="mt-6">{t("locationLabel")}</MonoLabel>
+          <View className="mt-3">
+            <LocationRow allowed={locationAllowed} onAllow={handleAllowLocation} />
+          </View>
           <Pressable onPress={() => setOpen(false)} className="mt-4 h-11 items-center justify-center rounded-2xl active:bg-field">
             <Text className="font-inter-semibold text-[15px] text-ink">{t("done")}</Text>
           </Pressable>

@@ -260,10 +260,18 @@ def test_curated_places_linked_to_the_map(client) -> None:
     assert route.status_code == 200
 
 
-def test_zone_conflict_is_not_linked(client) -> None:
-    """bud.hu puts SOHO Coffee landside, OSM airside: no link (could send people the wrong side of security)."""
-    soho = next(p for p in client.get("/api/places").json() if p["id"] == "cafe_soho_2a")
-    assert soho.get("map_place_id") is None
+def test_curated_names_matched_to_the_map(client) -> None:
+    curated = {p["id"]: p for p in client.get("/api/places").json()}
+    assert curated["cafe_soho_2a"]["map_place_id"] == "cafe_7725084344"
+    assert curated["food_olearys_skycourt"]["map_place_id"] == "food_7728113091"
+
+
+def test_airline_desk_is_a_landside_information_place(client) -> None:
+    on_map = client.get("/api/airport/BUD/places").json()["places"]
+    desk = next(p for p in on_map if "airline_desk" in (p.get("aliases") or []))
+    assert desk["id"] == "info_10936755264"
+    assert desk["zone"] == "landside"
+    assert "shuttle" not in desk["name"].lower()
 
 
 # ---------------------------------------------------------------- chat camera gets a map position

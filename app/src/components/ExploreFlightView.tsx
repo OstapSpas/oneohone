@@ -9,7 +9,7 @@ import { DashedLine } from "@/components/DashedLine";
 import { ExploreAirportPill } from "@/components/ExploreAirportPill";
 import { FadeInUp } from "@/components/FadeInUp";
 import { Icon, type IconColor, type IconName } from "@/components/Icon";
-import { LanguagePill, TAB_PILL_HEIGHT } from "@/components/LanguagePill";
+import { SettingsButton } from "@/components/SettingsButton";
 import { MonoLabel } from "@/components/MonoLabel";
 import { PressScale } from "@/components/PressScale";
 import { useStore, type ExploreAirport } from "@/store";
@@ -101,7 +101,7 @@ export function ExploreFlightView({ airport }: ExploreFlightViewProps) {
       <FadeInUp index={0} className="flex-row items-center justify-between gap-2">
         <ExploreAirportPill label={`${airport.iata} · ${t("exploringShort")}`} />
         <View className="flex-row items-center gap-2">
-          <LanguagePill height={TAB_PILL_HEIGHT} />
+          <SettingsButton />
           <Pressable
             onPress={leaveExplore}
             accessibilityRole="button"

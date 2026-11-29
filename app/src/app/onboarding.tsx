@@ -12,7 +12,7 @@ import { ExploreOfferPopup } from "@/components/ExploreOfferPopup";
 import { ExplorePickerSheet } from "@/components/ExplorePickerSheet";
 import { FadeInUp } from "@/components/FadeInUp";
 import { Icon } from "@/components/Icon";
-import { LanguagePill } from "@/components/LanguagePill";
+import { SettingsButton } from "@/components/SettingsButton";
 import { LocationAskPopup } from "@/components/LocationAskPopup";
 import { LogoBadge } from "@/components/LogoBadge";
 import { MonoLabel } from "@/components/MonoLabel";
@@ -170,7 +170,7 @@ export default function OnboardingScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <FadeInUp index={0} className="flex-row items-center justify-end">
-          <LanguagePill />
+          <SettingsButton />
         </FadeInUp>
 
         <View className="flex-1 justify-center gap-6 py-6">
