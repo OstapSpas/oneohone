@@ -3,6 +3,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { PlaceCard } from "@/components/PlaceCard";
 import type { PlaceSection } from "@/placeSections";
+import { useT } from "@/i18n/useT";
 
 export function SectionSubtitle({ text }: { text: string }) {
   return (
@@ -20,6 +21,7 @@ interface PlaceSectionRowProps {
 }
 
 export function PlaceSectionRow({ section, onSeeAll, onOpenPlace }: PlaceSectionRowProps) {
+  const t = useT();
   return (
     <View>
       <View className="flex-row items-start justify-between">
@@ -30,10 +32,10 @@ export function PlaceSectionRow({ section, onSeeAll, onOpenPlace }: PlaceSection
         <Pressable
           onPress={onSeeAll}
           accessibilityRole="button"
-          accessibilityLabel={`See all: ${section.title}`}
+          accessibilityLabel={t("seeAllSection", { title: section.title })}
           className="flex-row items-center gap-0.5 pt-[3px] active:opacity-60"
         >
-          <Text className="font-inter-bold text-[14px] text-ink">See all</Text>
+          <Text className="font-inter-bold text-[14px] text-ink">{t("seeAll")}</Text>
           <Icon name="chevronRight" size={14} strokeWidth={2.6} />
         </Pressable>
       </View>

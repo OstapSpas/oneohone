@@ -7,6 +7,7 @@ import colors from "@/colors";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { useStore } from "@/store";
+import { useT } from "@/i18n/useT";
 
 interface ChatInputProps {
   onSend: (text: string) => void;
@@ -14,6 +15,7 @@ interface ChatInputProps {
 }
 
 export function ChatInput({ onSend, disabled = false }: ChatInputProps) {
+  const t = useT();
   const detectedAirport = useStore((state) => state.airport);
   const navigation = useStore((state) => state.navigation);
   const setNavPosition = useStore((state) => state.setNavPosition);
@@ -61,7 +63,7 @@ export function ChatInput({ onSend, disabled = false }: ChatInputProps) {
 
   async function locatePhoto(photo: UploadFile) {
     if (detectedAirport && !detectedAirport.hasMap) {
-      addAssistantNote(`There's no map for ${detectedAirport.city} yet, so I can't place you from a photo.`);
+      addAssistantNote(t("chatNoMap", { city: detectedAirport.city }));
       return;
     }
     setLocating(true);
@@ -71,12 +73,12 @@ export function ChatInput({ onSend, disabled = false }: ChatInputProps) {
       const spot = location.position;
       if (spot) {
         setNavPosition({ nodeId: spot.node_id, lat: spot.lat, lon: spot.lon, floor: spot.floor, source: "photo", at: Date.now() });
-        addAssistantNote(`Got it, you're at ${spot.name}. The Map tab can now show you the way.`);
+        addAssistantNote(t("chatPlaced", { name: spot.name }));
       } else {
-        addAssistantNote("I couldn't place you from that photo. Try a gate number or a shop name.");
+        addAssistantNote(t("chatNotPlaced"));
       }
     } catch {
-      addAssistantNote("Sorry, I couldn't reach the server. Please try again.");
+      addAssistantNote(t("chatServerError"));
     } finally {
       setLocating(false);
     }
@@ -88,7 +90,7 @@ export function ChatInput({ onSend, disabled = false }: ChatInputProps) {
     <View className="flex-row items-center gap-2 px-3.5 pb-1 pt-2.5">
       <Pressable
         onPress={takePhoto}
-        accessibilityLabel="Take a photo"
+        accessibilityLabel={t("takePhoto")}
         className="h-12 w-12 items-center justify-center rounded-full border border-line bg-card active:bg-bg"
       >
         {locating ? <ActivityIndicator color={colors.ink} /> : <Icon name="camera" size={21} />}
@@ -99,11 +101,11 @@ export function ChatInput({ onSend, disabled = false }: ChatInputProps) {
         onChangeText={setText}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        placeholder="Ask in any language…"
+        placeholder={t("askPlaceholder")}
         placeholderTextColor={colors.muted}
         returnKeyType="send"
         onSubmitEditing={send}
-        accessibilityLabel="Message"
+        accessibilityLabel={t("message")}
         className={`h-12 flex-1 rounded-full border bg-card px-[18px] font-inter text-[15px] text-ink ${inputBorder}`}
       />
       <View className="pt-1">

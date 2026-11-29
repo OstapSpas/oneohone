@@ -10,9 +10,9 @@ import walkMinutesMock from "@/mocks/walkMinutes.json";
 import { Platform } from "react-native";
 
 import {
-  airlineName,
   cityName,
   compensationForDistance,
+  flightAirline,
   flightNumber,
   localIsoDate,
   longDate,
@@ -21,6 +21,7 @@ import {
   shortDuration,
 } from "@/format";
 import type {
+  AirportNode,
   ChatRequest,
   ChatResponse,
   ComplaintRequest,
@@ -208,10 +209,11 @@ function disruptionSentence(flight: FlightStatus): string {
 
 function getMockComplaint(request: ComplaintRequest): ComplaintResponse {
   const { ticket, flight } = request;
-  const airline = airlineName(ticket.airline_iata);
+  const airline = flightAirline(ticket, flight);
   const number = flightNumber(ticket.flight_iata);
-  const date = longDate(ticket.date);
-  const amount = compensationForDistance(flight.distance_km) ?? 400;
+  const date = longDate(ticket.date, "en");
+  const amount = compensationForDistance(flight.distance_km);
+  const compensationText = amount ? `compensation of EUR ${amount}` : "compensation";
   const from = `${cityName(ticket.from)} (${ticket.from})`;
   const to = `${cityName(ticket.to)} (${ticket.to})`;
   const body = [
@@ -219,7 +221,7 @@ function getMockComplaint(request: ComplaintRequest): ComplaintResponse {
     "",
     `My flight ${number} from ${from} to ${to} on ${date}, booking [PNR], ${disruptionSentence(flight)}.`,
     "",
-    `Under Regulation (EC) No 261/2004, Articles 5 and 7, I request compensation of EUR ${amount}, and reimbursement of my meal and hotel costs under Article 9 (receipts attached).`,
+    `Under Regulation (EC) No 261/2004, Articles 5 and 7, I request ${compensationText}, and reimbursement of my meal and hotel costs under Article 9 (receipts attached).`,
     "",
     "Please reply within 14 days.",
     "",
@@ -227,7 +229,7 @@ function getMockComplaint(request: ComplaintRequest): ComplaintResponse {
     "[Full name]",
   ].join("\n");
   return {
-    subject: `Compensation claim under EC 261/2004 — flight ${number}, ${shortDate(ticket.date)} ${ticket.date.slice(0, 4)}`,
+    subject: `Compensation claim under EC 261/2004 — flight ${number}, ${shortDate(ticket.date, "en")} ${ticket.date.slice(0, 4)}`,
     body,
     to_email: null,
   };
@@ -393,7 +395,7 @@ export function setDemoFlightStatus(flightIata: string, state: "on_time" | "dela
 
 export function findTicketByFlightNumber(flightIata: string): Promise<Ticket> {
   if (USE_MOCKS) {
-    const ticket: Ticket = { ...(ticketMock as Ticket), flight_iata: flightIata, airline_iata: flightIata.slice(0, 2) };
+    const ticket: Ticket = { ...(ticketMock as Ticket), passenger_name: "", flight_iata: flightIata, airline_iata: flightIata.slice(0, 2) };
     return waitAndReturn(ticket);
   }
   return getFlight(flightIata).then((flight) => {
@@ -433,6 +435,10 @@ export function getAirportRoute(from: string, to: string, accessible = false, ai
 
 export function getNearestNode(lat: number, lon: number, floor: number, airport = AIRPORT): Promise<MapNode> {
   return getJson(`/api/airport/${airport}/nearest`, { lat, lon, floor });
+}
+
+export function getAirportNode(nodeId: string, airport = AIRPORT): Promise<AirportNode> {
+  return getJson(`/api/airport/${airport}/node/${encodeURIComponent(nodeId)}`);
 }
 
 export function detectAirportAt(lat: number, lon: number): Promise<DetectResponse> {

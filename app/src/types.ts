@@ -34,6 +34,9 @@ export interface FlightStatus {
   origin?: string | null;
   destination?: string | null;
   schengen?: boolean | null;
+  origin_city?: string | null;
+  destination_city?: string | null;
+  airline_name?: string | null;
 }
 
 export type PlaceCategory =
@@ -172,6 +175,14 @@ export interface MapNode {
   lat: number;
   lon: number;
   floor: number;
+}
+
+export interface AirportNode {
+  id: string;
+  lat: number;
+  lon: number;
+  floor: number;
+  zone?: Zone | null;
 }
 
 export interface DetectedAirport {

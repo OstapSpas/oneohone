@@ -17,6 +17,7 @@ import { getFlightState, type FlightState, type TripPhase } from "@/flightState"
 import { useStore } from "@/store";
 import type { FlightStatus, Ticket } from "@/types";
 import { useTripPhase } from "@/useTripPhase";
+import { useT } from "@/i18n/useT";
 
 type OverlayKind = "none" | "remove" | "problem";
 
@@ -46,6 +47,7 @@ function FlightContent({ ticket, flight, boarded, phase, onClose }: FlightConten
 }
 
 export default function FlightScreen() {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const ticket = useStore((state) => state.ticket);
   const flight = useStore((state) => state.flight);
@@ -73,7 +75,7 @@ export default function FlightScreen() {
     reportFlightStatus(state);
   }
 
-  const flightText = `${flightNumber(ticket.flight_iata)} to ${cityName(ticket.to)}`;
+  const flightText = t("flightToCity", { flight: flightNumber(ticket.flight_iata), city: cityName(ticket.to) });
   const routeText = `${flightNumber(ticket.flight_iata)} · ${ticket.from} → ${ticket.to}`;
 
   return (

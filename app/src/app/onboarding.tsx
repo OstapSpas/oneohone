@@ -16,12 +16,14 @@ import { MonoLabel } from "@/components/MonoLabel";
 import { askLocationPermission } from "@/location";
 import { useStore } from "@/store";
 import type { FlightStatus } from "@/types";
+import { useT, type TFunction } from "@/i18n/useT";
 
 function OrDivider() {
+  const t = useT();
   return (
     <View className="mt-1 flex-row items-center gap-3">
       <View className="h-px flex-1 bg-line" />
-      <MonoLabel>Or</MonoLabel>
+      <MonoLabel>{t("or")}</MonoLabel>
       <View className="h-px flex-1 bg-line" />
     </View>
   );
@@ -33,24 +35,25 @@ interface LocationCardProps {
 }
 
 function LocationCard({ onAllow, onNotNow }: LocationCardProps) {
+  const t = useT();
   return (
     <View className="gap-3 rounded-[22px] border border-line bg-card px-[18px] py-4">
       <View className="flex-row items-center gap-2.5">
         <Icon name="pin" color="blue" size={18} />
         <Text className="flex-1 font-inter text-[14px] leading-5 text-text2">
-          Share your location and I'll know when you're at the airport.
+          {t("shareLocation")}
         </Text>
       </View>
       <View className="flex-row gap-2.5">
-        <Button variant="blue" title="Allow location" width="flex" height={44} radius={14} fontSize={15} oneLayer onPress={onAllow} />
-        <Button variant="white" title="Not now" width="flex" height={44} radius={14} fontSize={15} oneLayer onPress={onNotNow} />
+        <Button variant="blue" title={t("allowLocation")} width="flex" height={44} radius={14} fontSize={15} oneLayer onPress={onAllow} />
+        <Button variant="white" title={t("notNow")} width="flex" height={44} radius={14} fontSize={15} oneLayer onPress={onNotNow} />
       </View>
     </View>
   );
 }
 
-function showServerAlert() {
-  Alert.alert("Can't reach the server", "Check your connection and try again.");
+function showServerAlert(t: TFunction) {
+  Alert.alert(t("cantReachServer"), t("checkConnection"));
 }
 
 function normalizeFlightNumber(text: string): string {
@@ -58,6 +61,7 @@ function normalizeFlightNumber(text: string): string {
 }
 
 export default function OnboardingScreen() {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const draftTicket = useStore((state) => state.draftTicket);
   const setDraftTicket = useStore((state) => state.setDraftTicket);
@@ -65,6 +69,7 @@ export default function OnboardingScreen() {
   const locationAsked = useStore((state) => state.locationAsked);
   const setLocationAsked = useStore((state) => state.setLocationAsked);
   const detectAirport = useStore((state) => state.detectAirport);
+  const airport = useStore((state) => state.airport);
 
   const [flightInput, setFlightInput] = useState("");
   const [inputFocused, setInputFocused] = useState(false);
@@ -88,10 +93,10 @@ export default function OnboardingScreen() {
       setDraftTicket(ticket);
     } catch (error) {
       if (isServerUnreachable(error)) {
-        showServerAlert();
+        showServerAlert(t);
         return;
       }
-      Alert.alert("Could not read the ticket", "Try scanning it or type your flight number.");
+      Alert.alert(t("couldNotReadTicket"), t("couldNotReadTicketHint"));
     } finally {
       setUploading(false);
     }
@@ -100,7 +105,7 @@ export default function OnboardingScreen() {
   async function handleFindFlight() {
     const flightNumber = normalizeFlightNumber(flightInput);
     if (flightNumber.length < 3) {
-      Alert.alert("Enter your flight number", "For example W6 2269.");
+      Alert.alert(t("enterFlightNumber"), t("enterFlightNumberHint"));
       flightInputRef.current?.focus();
       return;
     }
@@ -110,10 +115,10 @@ export default function OnboardingScreen() {
       setDraftTicket(ticket);
     } catch (error) {
       if (isServerUnreachable(error)) {
-        showServerAlert();
+        showServerAlert(t);
         return;
       }
-      Alert.alert("Flight not found", "Check the flight number and try again.");
+      Alert.alert(t("flightNotFound"), t("flightNotFoundHint"));
     } finally {
       setSearching(false);
     }
@@ -147,8 +152,8 @@ export default function OnboardingScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <FadeInUp index={0} className="flex-row items-center justify-between">
-          <MonoLabel>BUD · Terminal 2</MonoLabel>
-          <LanguagePill showArrow />
+          {airport ? <MonoLabel>{`${airport.iata} · ${airport.city}`}</MonoLabel> : <View />}
+          <LanguagePill />
         </FadeInUp>
 
         <View className="flex-1 justify-center gap-[30px] py-6">
@@ -157,21 +162,21 @@ export default function OnboardingScreen() {
               <LogoBadge size={96} radius={30} depth={8} iconSize={46} />
             </FadeInUp>
             <FadeInUp index={2} className="items-center">
-              <Text className="font-inter-extrabold text-[34px] leading-[38px] tracking-[-0.8px] text-ink">BUD Buddy</Text>
+              <Text className="font-inter-extrabold text-[34px] leading-[38px] tracking-[-0.8px] text-ink">Air Buddy</Text>
               <Text className="mt-2 text-center font-inter text-[17px] leading-6 text-text2">
-                Your friendly guide through{"\n"}Budapest Airport
+                {t("onboardingSubtitle")}
               </Text>
             </FadeInUp>
           </View>
 
           <FadeInUp index={3}>
             <View className="gap-4 rounded-[26px] border border-line bg-card px-[18px] pb-[22px] pt-5">
-              <MonoLabel className="text-center">Add your flight</MonoLabel>
+              <MonoLabel className="text-center">{t("addYourFlight")}</MonoLabel>
 
-              <Button variant="blue" title="Scan boarding pass" icon="scan" width="full" height={58} fontSize={17} shine onPress={() => router.push("/scan")} />
+              <Button variant="blue" title={t("scanBoardingPass")} icon="scan" width="full" height={58} fontSize={17} shine onPress={() => router.push("/scan")} />
 
               <View className="mt-0.5">
-                <Button variant="white" title="Upload PDF" icon="file" width="full" height={52} loading={uploading} onPress={handleUploadPdf} />
+                <Button variant="white" title={t("uploadPdf")} icon="file" width="full" height={52} loading={uploading} onPress={handleUploadPdf} />
               </View>
 
               <OrDivider />
@@ -183,17 +188,17 @@ export default function OnboardingScreen() {
                   onChangeText={setFlightInput}
                   onFocus={() => setInputFocused(true)}
                   onBlur={() => setInputFocused(false)}
-                  placeholder="Flight number · W6 2269"
+                  placeholder={t("flightNumberPlaceholder")}
                   placeholderTextColor={colors.muted}
                   autoCapitalize="characters"
                   autoCorrect={false}
                   returnKeyType="go"
                   onSubmitEditing={handleFindFlight}
-                  accessibilityLabel="Flight number"
+                  accessibilityLabel={t("flightNumber")}
                   className={`h-[52px] min-w-0 flex-1 rounded-btn border bg-field px-4 font-inter text-[16px] text-ink ${inputBorder}`}
                 />
                 <View className="shrink-0">
-                  <Button variant="ink" width={52} height={52} oneLayer loading={searching} onPress={handleFindFlight} accessibilityLabel="Find flight">
+                  <Button variant="ink" width={52} height={52} oneLayer loading={searching} onPress={handleFindFlight} accessibilityLabel={t("findFlight")}>
                     <View className="flex-1 items-center justify-center">
                       <Icon name="arrowRight" color="white" size={22} strokeWidth={2.2} />
                     </View>
@@ -212,7 +217,7 @@ export default function OnboardingScreen() {
 
         <FadeInUp index={5} className="flex-row items-center justify-center gap-2">
           <Icon name="lock" color="muted" size={13} strokeWidth={2.2} />
-          <MonoLabel sizeClass="text-[10.5px] tracking-[1.2px]">Your ticket stays on this phone</MonoLabel>
+          <MonoLabel sizeClass="text-[10.5px] tracking-[1.2px]">{t("ticketStaysOnPhone")}</MonoLabel>
         </FadeInUp>
       </ScrollView>
 

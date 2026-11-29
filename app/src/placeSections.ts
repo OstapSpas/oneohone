@@ -1,6 +1,8 @@
 import { CATEGORY_LOOKS } from "@/components/CategoryIcon";
 import { getPlaceFit, type Fit, type PlaceFit } from "@/placeFit";
 import { isOpenNow, type PlaceItem, type PlaceKind } from "@/places";
+import { translate, type TextKey } from "@/i18n/translate";
+import type { TFunction } from "@/i18n/useT";
 
 export type FilterId = "open" | "fits" | "step" | "budget";
 export type CategoryChoice = PlaceKind | "all";
@@ -9,11 +11,11 @@ export type SectionId = "near" | "route" | "recommended";
 export const FILTER_IDS: FilterId[] = ["open", "fits", "step", "budget"];
 export const SECTION_IDS: SectionId[] = ["near", "route", "recommended"];
 
-export const FILTER_LABELS: Record<FilterId, string> = {
-  open: "Open now",
-  fits: "Fits my time",
-  step: "Step-free",
-  budget: "€ Budget",
+export const FILTER_LABELS: Record<FilterId, TextKey> = {
+  open: "filterOpen",
+  fits: "filterFits",
+  step: "filterStepFree",
+  budget: "filterBudget",
 };
 
 const MAX_RECOMMENDED = 5;
@@ -49,7 +51,7 @@ function matchesQuery(place: PlaceItem, query: string): boolean {
   if (!cleanQuery) {
     return true;
   }
-  const label = CATEGORY_LOOKS[place.kind].label;
+  const label = translate("en", CATEGORY_LOOKS[place.kind].label);
   const searchText = `${place.name} ${label} ${place.kind}`.toLowerCase();
   return searchText.includes(cleanQuery);
 }
@@ -114,20 +116,26 @@ function byRecommendation(stepFreeFirst: boolean) {
   };
 }
 
-function routeTitle(gate: string | null): string {
+function routeTitle(gate: string | null, t: TFunction): string {
   if (gate) {
-    return `On your way to ${gate}`;
+    return t("sectionRouteGate", { gate });
   }
-  return "On your way to your gate";
+  return t("sectionRoute");
 }
 
-export function buildSection(id: SectionId, items: SectionPlace[], gate: string | null, needsStepFree: boolean): PlaceSection {
+export function buildSection(
+  id: SectionId,
+  items: SectionPlace[],
+  gate: string | null,
+  needsStepFree: boolean,
+  t: TFunction,
+): PlaceSection {
   if (id === "route") {
     const onRoute = items.filter((item) => item.place.onRouteToGate);
     return {
       id,
-      title: routeTitle(gate),
-      subtitle: "No detour — you pass these anyway",
+      title: routeTitle(gate, t),
+      subtitle: t("sectionRouteHint"),
       items: [...onRoute].sort(byWalk),
     };
   }
@@ -135,19 +143,19 @@ export function buildSection(id: SectionId, items: SectionPlace[], gate: string 
     const sorted = [...items].sort(byRecommendation(needsStepFree));
     return {
       id,
-      title: "Recommended for you",
-      subtitle: "Based on your flight, time and step-free needs",
+      title: t("sectionRecommended"),
+      subtitle: t("sectionRecommendedHint"),
       items: sorted.slice(0, MAX_RECOMMENDED),
     };
   }
   return {
     id,
-    title: "Near you",
+    title: t("sectionNear"),
     subtitle: null,
     items: [...items].sort(byWalk),
   };
 }
 
-export function buildSections(items: SectionPlace[], gate: string | null, needsStepFree: boolean): PlaceSection[] {
-  return SECTION_IDS.map((id) => buildSection(id, items, gate, needsStepFree));
+export function buildSections(items: SectionPlace[], gate: string | null, needsStepFree: boolean, t: TFunction): PlaceSection[] {
+  return SECTION_IDS.map((id) => buildSection(id, items, gate, needsStepFree, t));
 }

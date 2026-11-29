@@ -8,6 +8,7 @@ import { Ping } from "@/components/Ping";
 import type { BoardingPhase } from "@/flightState";
 import { shortDuration, timeOf } from "@/format";
 import type { FlightStatus } from "@/types";
+import { useT, type TFunction } from "@/i18n/useT";
 
 const SECURITY_WAIT_MIN = 10;
 const STEP_COUNT = 4;
@@ -76,6 +77,7 @@ interface StepColumnProps {
 }
 
 function StepColumn({ step, state, onPress }: StepColumnProps) {
+  const t = useT();
   const labelClass = state === "current" ? "font-inter-bold text-blue" : "font-inter-semibold text-ink";
   const detailClass = state === "current" ? "text-blue" : "text-muted";
   const detail = state === "done" ? "Done" : step.detail;
@@ -91,7 +93,7 @@ function StepColumn({ step, state, onPress }: StepColumnProps) {
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`Route to ${step.label}`}
+        accessibilityLabel={t("routeToPlace", { name: step.label })}
         className="-my-1 flex-1 items-center gap-1.5 rounded-[14px] py-1 active:bg-bg"
       >
         {content}
@@ -101,17 +103,17 @@ function StepColumn({ step, state, onPress }: StepColumnProps) {
   return <View className="flex-1 items-center gap-1.5">{content}</View>;
 }
 
-function boardingText(phase: BoardingPhase, minutes: number | null): string {
+function boardingText(phase: BoardingPhase, minutes: number | null, t: TFunction): string {
   if (phase === "boarded") {
-    return "On board";
+    return t("onBoard");
   }
   if (minutes === null) {
-    return "Boarding time not set";
+    return t("boardingNotSet");
   }
   if (minutes <= 0) {
-    return "Boarding now";
+    return t("boardingNow");
   }
-  return `${shortDuration(minutes)} to boarding`;
+  return t("toBoarding", { time: shortDuration(minutes) });
 }
 
 interface WayToPlaneProps {
@@ -126,6 +128,7 @@ interface WayToPlaneProps {
 const GATE_STEP_INDEX = 2;
 
 export function WayToPlane({ flight, phase, minutesToBoarding, minutesToGate, onGatePress, onBoardingLabelPress }: WayToPlaneProps) {
+  const t = useT();
   const fill = useRef(new Animated.Value(0)).current;
   const gate = flight?.gate ?? null;
   const currentIndex = CURRENT_STEP[phase];
@@ -142,10 +145,10 @@ export function WayToPlane({ flight, phase, minutesToBoarding, minutesToGate, on
   }, [fill, filledSteps]);
 
   const steps: Step[] = [
-    { label: "Check-in", detail: "Done", icon: "check" },
-    { label: "Security", detail: `~${SECURITY_WAIT_MIN} min`, icon: "shield" },
-    { label: gate ? `Gate ${gate}` : "Gate", detail: minutesToGate === null ? "—" : `~${minutesToGate} min`, icon: "gate" },
-    { label: "Boarding", detail: timeOf(flight?.boarding_start), icon: "plane" },
+    { label: t("stepCheckIn"), detail: t("stepDone"), icon: "check" },
+    { label: t("stepSecurity"), detail: `~${SECURITY_WAIT_MIN} min`, icon: "shield" },
+    { label: gate ? t("gateValue", { gate }) : t("gate"), detail: minutesToGate === null ? "—" : `~${minutesToGate} min`, icon: "gate" },
+    { label: t("boarding"), detail: timeOf(flight?.boarding_start), icon: "plane" },
   ];
 
   const fillWidth = fill.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] });
@@ -153,10 +156,10 @@ export function WayToPlane({ flight, phase, minutesToBoarding, minutesToGate, on
   return (
     <View className="rounded-[22px] border border-line bg-card px-4 py-3.5">
       <View className="flex-row justify-between">
-        <MonoLabel sizeClass="text-[10.5px] tracking-[1.2px]">Your way to the plane</MonoLabel>
+        <MonoLabel sizeClass="text-[10.5px] tracking-[1.2px]">{t("wayToPlane")}</MonoLabel>
         <Pressable onPress={onBoardingLabelPress} disabled={!onBoardingLabelPress} hitSlop={8}>
           <MonoLabel sizeClass="text-[10.5px] tracking-[1.2px]" colorClass={LABEL_COLORS[phase]}>
-            {boardingText(phase, minutesToBoarding)}
+            {boardingText(phase, minutesToBoarding, t)}
           </MonoLabel>
         </Pressable>
       </View>

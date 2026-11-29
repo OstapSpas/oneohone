@@ -56,7 +56,7 @@
     }
   ],
   "fallback": {
-    "answer": "I'm your BUD Buddy. Ask me about your gate, food, toilets, or what to do if your flight is delayed.",
+    "answer": "I'm your Air Buddy. Ask me about your gate, food, toilets, or what to do if your flight is delayed.",
     "sources": [],
     "confidence": "low",
     "actions": []

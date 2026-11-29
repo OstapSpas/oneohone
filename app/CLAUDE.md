@@ -7,7 +7,7 @@ React Native + Expo (Expo Go), TypeScript, Expo Router (screens in `src/app/`), 
 - No code comments.
 - Simple, junior-readable code: clear names, small components, no clever one-liners.
 - Function components only.
-- All UI text in English.
+- All UI text goes through `useT()` from `src/i18n/useT.ts` (English default, Ukrainian, Hungarian, German). Add new keys to `src/i18n/en.ts` and the other dictionaries.
 - Style only with NativeWind classes and colour tokens from `src/colors.js` via `tailwind.config.js` (`bg`, `card`, `ink`, `line`, `blue`, `red-soft`, etc.). No hardcoded hex values in components.
 
 ## Structure

@@ -4,6 +4,7 @@ import { Icon, type IconColor, type IconName } from "@/components/Icon";
 import { MonoLabel } from "@/components/MonoLabel";
 import { SheetPanel } from "@/components/SheetPanel";
 import type { FlightState } from "@/flightState";
+import { useT } from "@/i18n/useT";
 
 interface ProblemOptionProps {
   title: string;
@@ -37,17 +38,18 @@ interface FlightProblemSheetProps {
 }
 
 export function FlightProblemSheet({ routeText, onChoose }: FlightProblemSheetProps) {
+  const t = useT();
   return (
     <SheetPanel>
       <View className="gap-2.5">
         <MonoLabel className="mt-1.5">{routeText}</MonoLabel>
-        <Text className="font-inter-extrabold text-[22px] tracking-[-0.4px] text-ink">What happened?</Text>
+        <Text className="font-inter-extrabold text-[22px] tracking-[-0.4px] text-ink">{t("whatHappened")}</Text>
         <Text className="mb-1 font-inter text-[14px] leading-5 text-text2">
-          We check AeroDataBox every minute, but the screen at the gate is sometimes faster.
+          {t("whatHappenedHint")}
         </Text>
         <ProblemOption
-          title="It's cancelled"
-          subtitle="Rebooking, refund and €400"
+          title={t("problemCancelled")}
+          subtitle={t("problemCancelledHint")}
           icon="close"
           iconColor="red"
           boxClass="border-red-light"
@@ -56,8 +58,8 @@ export function FlightProblemSheet({ routeText, onChoose }: FlightProblemSheetPr
           onPress={() => onChoose("cancelled")}
         />
         <ProblemOption
-          title="It's delayed or moved"
-          subtitle="New time, free meals, what to do"
+          title={t("problemDelayed")}
+          subtitle={t("problemDelayedHint")}
           icon="clock"
           iconColor="orange-dark"
           boxClass="border-orange-light"
@@ -66,8 +68,8 @@ export function FlightProblemSheet({ routeText, onChoose }: FlightProblemSheetPr
           onPress={() => onChoose("delayed")}
         />
         <ProblemOption
-          title="I missed it"
-          subtitle="The plane already left"
+          title={t("problemMissed")}
+          subtitle={t("problemMissedHint")}
           icon="planeDeparture"
           iconColor="text2"
           boxClass="border-line"
@@ -76,7 +78,7 @@ export function FlightProblemSheet({ routeText, onChoose }: FlightProblemSheetPr
           onPress={() => onChoose("missed")}
         />
         <Pressable onPress={() => onChoose("on_time")} className="mt-1 h-11 items-center justify-center rounded-2xl active:bg-field">
-          <Text className="font-inter-semibold text-[15px] text-muted">Everything is fine</Text>
+          <Text className="font-inter-semibold text-[15px] text-muted">{t("everythingFine")}</Text>
         </Pressable>
       </View>
     </SheetPanel>

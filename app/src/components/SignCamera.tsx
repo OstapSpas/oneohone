@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { UploadFile } from "@/api";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
+import { useT } from "@/i18n/useT";
 
 const PHOTO_QUALITY = 0.6;
 
@@ -16,6 +17,7 @@ interface CameraContentProps {
 }
 
 function CameraContent({ onPhoto, onClose }: CameraContentProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const [permission, requestPermission] = useCameraPermissions();
   const cameraRef = useRef<CameraView>(null);
@@ -50,14 +52,14 @@ function CameraContent({ onPhoto, onClose }: CameraContentProps) {
   if (!permission.granted) {
     return (
       <View className="flex-1 justify-center gap-4 bg-bg px-5">
-        <Text className="font-inter-extrabold text-[26px] text-ink">Camera access</Text>
+        <Text className="font-inter-extrabold text-[26px] text-ink">{t("cameraAccess")}</Text>
         <Text className="font-inter text-[15px] text-text2">
-          BUD Buddy needs the camera to read a sign near you and show where you are.
+          {t("cameraSignHint")}
         </Text>
-        <Button variant="blue" title="Allow camera" width="full" onPress={requestPermission} />
-        <Button variant="white" title="Choose a photo" width="full" onPress={choosePhoto} />
+        <Button variant="blue" title={t("allowCamera")} width="full" onPress={requestPermission} />
+        <Button variant="white" title={t("choosePhoto")} width="full" onPress={choosePhoto} />
         <Pressable onPress={onClose} className="py-3">
-          <Text className="text-center font-inter-semibold text-[15px] text-muted">Cancel</Text>
+          <Text className="text-center font-inter-semibold text-[15px] text-muted">{t("cancel")}</Text>
         </Pressable>
       </View>
     );
@@ -70,7 +72,7 @@ function CameraContent({ onPhoto, onClose }: CameraContentProps) {
       <View className="absolute left-0 right-0 flex-row items-center justify-between px-5" style={{ top: insets.top + 12 }}>
         <Pressable
           onPress={onClose}
-          accessibilityLabel="Close camera"
+          accessibilityLabel={t("closeCamera")}
           className="h-11 w-11 items-center justify-center rounded-full bg-ink/60"
         >
           <Icon name="close" color="white" />
@@ -79,18 +81,18 @@ function CameraContent({ onPhoto, onClose }: CameraContentProps) {
 
       <View className="absolute left-0 right-0 items-center gap-4 px-5" style={{ bottom: insets.bottom + 28 }}>
         <View className="rounded-card bg-ink/70 px-5 py-3">
-          <Text className="text-center font-inter text-[15px] text-white">Point at a gate number, shop name or direction sign</Text>
+          <Text className="text-center font-inter text-[15px] text-white">{t("pointAtSign")}</Text>
         </View>
         <Pressable
           onPress={takePhoto}
           disabled={taking}
-          accessibilityLabel="Take photo"
+          accessibilityLabel={t("takePhoto")}
           className="h-[76px] w-[76px] items-center justify-center rounded-full border-4 border-white"
         >
           {taking ? <ActivityIndicator color="white" /> : <View className="h-[58px] w-[58px] rounded-full bg-white" />}
         </Pressable>
         <Pressable onPress={choosePhoto} hitSlop={8}>
-          <Text className="font-inter-semibold text-[14px] text-white">Choose a photo instead</Text>
+          <Text className="font-inter-semibold text-[14px] text-white">{t("choosePhotoInstead")}</Text>
         </Pressable>
       </View>
     </View>

@@ -4,6 +4,7 @@ import { Animated, Pressable, Text, View } from "react-native";
 import { EASE_BOUNCE, USE_NATIVE_DRIVER } from "@/animation";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
+import { useT } from "@/i18n/useT";
 
 interface RemoveFlightPopupProps {
   flightText: string;
@@ -13,6 +14,7 @@ interface RemoveFlightPopupProps {
 }
 
 export function RemoveFlightPopup({ flightText, onRemove, onKeep, onReportProblem }: RemoveFlightPopupProps) {
+  const t = useT();
   const progress = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -32,18 +34,18 @@ export function RemoveFlightPopup({ flightText, onRemove, onKeep, onReportProble
         <View className="h-14 w-14 items-center justify-center rounded-[18px] bg-red-soft">
           <Icon name="logout" color="red" size={26} strokeWidth={2.2} />
         </View>
-        <Text className="mt-3.5 font-inter-extrabold text-[20px] tracking-[-0.4px] text-ink">Remove this flight?</Text>
+        <Text className="mt-3.5 font-inter-extrabold text-[20px] tracking-[-0.4px] text-ink">{t("removeFlightTitle")}</Text>
         <Text className="mt-1.5 text-center font-inter text-[14px] leading-5 text-text2">
-          {flightText} will be deleted from this phone. You can add it again anytime.
+          {t("removeFlightText", { flight: flightText })}
         </Text>
         <View className="mt-5 w-full">
-          <Button variant="red" title="Remove flight & exit" width="full" height={52} radius={16} fontSize={15} onPress={onRemove} />
+          <Button variant="red" title={t("removeFlightExit")} width="full" height={52} radius={16} fontSize={15} onPress={onRemove} />
         </View>
         <Pressable onPress={onKeep} className="mt-1.5 h-11 w-full items-center justify-center rounded-2xl active:bg-field">
-          <Text className="font-inter-semibold text-[15px] text-ink">Keep my flight</Text>
+          <Text className="font-inter-semibold text-[15px] text-ink">{t("keepFlight")}</Text>
         </Pressable>
         <Pressable onPress={onReportProblem} className="h-8 items-center justify-center px-2">
-          <Text className="font-mono text-[10.5px] tracking-[1px] text-muted">FLIGHT CANCELLED OR DELAYED? ›</Text>
+          <Text className="font-mono text-[10.5px] tracking-[1px] text-muted">{t("flightProblemLink")}</Text>
         </Pressable>
       </Animated.View>
     </View>

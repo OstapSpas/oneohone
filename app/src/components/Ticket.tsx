@@ -5,6 +5,7 @@ import { DashedLine } from "@/components/DashedLine";
 import { Icon } from "@/components/Icon";
 import { MonoLabel } from "@/components/MonoLabel";
 import { Ping } from "@/components/Ping";
+import { useT } from "@/i18n/useT";
 
 function TicketDivider() {
   return (
@@ -82,6 +83,7 @@ interface GateBoxProps {
 }
 
 export function GateBox({ gate, large = false, pulse = false, onPress }: GateBoxProps) {
+  const t = useT();
   const boxClass = large ? "mt-1 h-[42px] px-3.5" : "mt-1 py-0.5 px-2.5";
   const textClass = large ? "text-[26px]" : "text-[22px]";
   if (onPress) {
@@ -90,7 +92,7 @@ export function GateBox({ gate, large = false, pulse = false, onPress }: GateBox
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`Route to gate ${gate}`}
+        accessibilityLabel={t("routeToGate", { gate })}
         className={`flex-row items-center gap-1.5 self-start rounded-[10px] bg-gate active:opacity-80 ${pressableBoxClass}`}
       >
         {pulse ? <GateRing /> : null}

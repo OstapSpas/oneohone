@@ -3,14 +3,14 @@ import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Animated, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { getPlaces, getRoute, isServerUnreachable } from "@/api";
+import { getRoute, isServerUnreachable } from "@/api";
 import { EASE_OUT } from "@/animation";
 import colors from "@/colors";
 import { CategoryPicker } from "@/components/CategoryPicker";
 import { FadeInUp } from "@/components/FadeInUp";
 import { FilterChips } from "@/components/FilterChips";
-import { Icon } from "@/components/Icon";
 import { LanguagePill } from "@/components/LanguagePill";
+import { LocationPill } from "@/components/LocationPill";
 import { MonoLabel } from "@/components/MonoLabel";
 import { PlaceSectionRow } from "@/components/PlaceSectionRow";
 import { RouteRow } from "@/components/RouteRow";
@@ -21,11 +21,10 @@ import { loadPlaceItems, type PlaceItem } from "@/places";
 import { buildSections, findPlaces, type CategoryChoice, type FilterId, type SectionId } from "@/placeSections";
 import { openMap } from "@/navigation";
 import { useStore } from "@/store";
-import type { Place } from "@/types";
 import { useNow } from "@/useNow";
+import { useT, type TFunction } from "@/i18n/useT";
 
 const DEFAULT_START_NODE = "skycourt";
-const DEFAULT_START_NAME = "SkyCourt";
 const BUFFER_MIN = 15;
 
 interface TimeBudget {
@@ -34,15 +33,15 @@ interface TimeBudget {
   walk: number;
 }
 
-function timeBudget(minutesToBoarding: number | null, walk: number): TimeBudget {
+function timeBudget(minutesToBoarding: number | null, walk: number, t: TFunction): TimeBudget {
   if (minutesToBoarding === null) {
-    return { title: "Boarding time not set", eat: 0, walk };
+    return { title: t("boardingNotSet"), eat: 0, walk };
   }
   if (minutesToBoarding <= 0) {
-    return { title: "Boarding now", eat: 0, walk };
+    return { title: t("boardingNow"), eat: 0, walk };
   }
   const free = minutesToBoarding - walk - BUFFER_MIN;
-  return { title: `You have ${shortDuration(minutesToBoarding)}`, eat: Math.max(free, 0), walk };
+  return { title: t("youHave", { time: shortDuration(minutesToBoarding) }), eat: Math.max(free, 0), walk };
 }
 
 function defaultFilters(needsStepFree: boolean): FilterId[] {
@@ -52,18 +51,8 @@ function defaultFilters(needsStepFree: boolean): FilterId[] {
   return ["open", "fits"];
 }
 
-function locationText(places: Place[], node: string): string {
-  if (node === DEFAULT_START_NODE) {
-    return `${DEFAULT_START_NAME} · Level 1`;
-  }
-  const placeAtNode = places.find((place) => place.node_id === node);
-  if (!placeAtNode) {
-    return `${DEFAULT_START_NAME} · Level 1`;
-  }
-  return `${placeAtNode.name} · Level ${placeAtNode.floor}`;
-}
-
 function BudgetBar({ budget }: { budget: TimeBudget }) {
+  const t = useT();
   const grow = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -79,27 +68,29 @@ function BudgetBar({ budget }: { budget: TimeBudget }) {
       </Animated.View>
       <View className="mt-1.5 flex-row justify-between">
         {budget.eat > 0 ? (
-          <MonoLabel colorClass="text-blue" sizeClass="text-[10px] tracking-[0.8px]">{`Eat & relax ${shortDuration(budget.eat)}`}</MonoLabel>
+          <MonoLabel colorClass="text-blue" sizeClass="text-[10px] tracking-[0.8px]">{t("eatRelax", { time: shortDuration(budget.eat) })}</MonoLabel>
         ) : null}
-        <MonoLabel colorClass="text-sand" sizeClass="text-[10px] tracking-[0.8px]">{`Walk ${shortDuration(budget.walk)}`}</MonoLabel>
-        <MonoLabel sizeClass="text-[10px] tracking-[0.8px]">{`Buffer ${shortDuration(BUFFER_MIN)}`}</MonoLabel>
+        <MonoLabel colorClass="text-sand" sizeClass="text-[10px] tracking-[0.8px]">{t("walkTime", { time: shortDuration(budget.walk) })}</MonoLabel>
+        <MonoLabel sizeClass="text-[10px] tracking-[0.8px]">{t("bufferTime", { time: shortDuration(BUFFER_MIN) })}</MonoLabel>
       </View>
     </View>
   );
 }
 
 function EmptyPlaces({ onClear }: { onClear: () => void }) {
+  const t = useT();
   return (
     <View className="mt-[22px] items-center gap-1.5 py-6">
-      <Text className="font-inter-bold text-[16px] text-ink">Nothing fits right now</Text>
+      <Text className="font-inter-bold text-[16px] text-ink">{t("nothingFits")}</Text>
       <Pressable onPress={onClear} accessibilityRole="button" className="px-3 py-1.5 active:opacity-60">
-        <Text className="font-inter-bold text-[14px] text-blue">Clear filters</Text>
+        <Text className="font-inter-bold text-[14px] text-blue">{t("clearFilters")}</Text>
       </Pressable>
     </View>
   );
 }
 
 export default function NextScreen() {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const now = useNow();
   const ticket = useStore((state) => state.ticket);
@@ -111,7 +102,6 @@ export default function NextScreen() {
   const startNode = locationNode ?? DEFAULT_START_NODE;
   const gate = flight?.gate ?? null;
 
-  const [rawPlaces, setRawPlaces] = useState<Place[]>([]);
   const [placeItems, setPlaceItems] = useState<PlaceItem[]>([]);
   const [minutesToGate, setMinutesToGate] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -121,12 +111,6 @@ export default function NextScreen() {
   const [category, setCategory] = useState<CategoryChoice>("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [filters, setFilters] = useState<FilterId[]>(() => defaultFilters(needsStepFree));
-
-  useEffect(() => {
-    getPlaces()
-      .then(setRawPlaces)
-      .catch(() => setRawPlaces([]));
-  }, []);
 
   useEffect(() => {
     setLoading(true);
@@ -182,15 +166,15 @@ export default function NextScreen() {
   }
 
   const minutesToBoarding = minutesUntil(flight?.boarding_start, now);
-  const budget = timeBudget(minutesToBoarding, minutesToGate ?? 0);
+  const budget = timeBudget(minutesToBoarding, minutesToGate ?? 0, t);
   const showBar = minutesToBoarding !== null && minutesToBoarding > 0;
-  const subtitleParts = [`Boarding ${timeOf(flight?.boarding_start)}`];
+  const subtitleParts = [t("boardingAt", { time: timeOf(flight?.boarding_start) })];
   if (gate) {
-    subtitleParts.push(`Gate ${gate}`);
+    subtitleParts.push(t("gateValue", { gate }));
   }
 
   const found = findPlaces(placeItems, { query, category, filters, freeMinutes: budget.eat, now });
-  const sections = buildSections(found, gate, needsStepFree).filter((section) => section.items.length > 0);
+  const sections = buildSections(found, gate, needsStepFree, t).filter((section) => section.items.length > 0);
 
   return (
     <ScrollView
@@ -201,13 +185,7 @@ export default function NextScreen() {
       keyboardDismissMode="on-drag"
     >
       <FadeInUp index={0} className="flex-row items-center justify-between">
-        <View className="h-9 flex-row items-center gap-[7px] rounded-full border border-line bg-card pl-2.5 pr-3">
-          <Icon name="pin" color="blue" size={16} />
-          <MonoLabel colorClass="text-ink" sizeClass="text-[11px] tracking-[1px]">
-            {locationText(rawPlaces, startNode)}
-          </MonoLabel>
-          <Icon name="chevronDown" color="muted" size={12} strokeWidth={2.5} />
-        </View>
+        <LocationPill />
         <LanguagePill />
       </FadeInUp>
 

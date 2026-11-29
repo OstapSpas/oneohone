@@ -1,4 +1,4 @@
-# BUD Buddy — Frontend Guide (for the backend developer)
+# Air Buddy — Frontend Guide (for the backend developer)
 
 This file explains how the mobile app works right now: how to run it, how the code is organised, how each screen works, what the app expects from the backend, and how to keep working on it. It is written so that you can paste it into your AI chat as context.
 
@@ -10,7 +10,7 @@ This file explains how the mobile app works right now: how to run it, how the co
 
 ## 1. What the app is
 
-**BUD Buddy** is a passenger assistant for **Budapest Airport (BUD), Terminal 2**. It was built for Hackathon 2026, challenge #6 "Ask the Airport".
+**Air Buddy** is a passenger assistant for **Budapest Airport (BUD), Terminal 2**. It was built for Hackathon 2026, challenge #6 "Ask the Airport".
 
 The passenger adds a flight by scanning a boarding pass, uploading a PDF or typing a flight number. The app then:
 

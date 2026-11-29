@@ -3,6 +3,7 @@ import { Pressable, Text, View } from "react-native";
 import { CATEGORY_LOOKS, CategoryIcon } from "@/components/CategoryIcon";
 import { PlaceInfo } from "@/components/PlaceInfo";
 import type { PlaceItem } from "@/places";
+import { useT } from "@/i18n/useT";
 
 interface PlaceRowProps {
   place: PlaceItem;
@@ -10,6 +11,7 @@ interface PlaceRowProps {
 }
 
 export function PlaceRow({ place, onPress }: PlaceRowProps) {
+  const t = useT();
   const look = CATEGORY_LOOKS[place.kind];
   return (
     <Pressable
@@ -29,7 +31,7 @@ export function PlaceRow({ place, onPress }: PlaceRowProps) {
       </View>
       <View className="items-center">
         <Text className="font-inter-extrabold text-[17px] text-ink">{place.walkMinutes}</Text>
-        <Text className="font-mono text-[9px] text-muted">MIN</Text>
+        <Text className="font-mono text-[9px] text-muted">{t("minShort")}</Text>
       </View>
     </Pressable>
   );
