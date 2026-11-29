@@ -1,11 +1,12 @@
 import { Text, View } from "react-native";
 
+import { Icon } from "@/components/Icon";
 import { CATEGORY_LOOKS, CategoryIcon } from "@/components/CategoryIcon";
 import { PlaceInfo } from "@/components/PlaceInfo";
 import { PlacePhoto } from "@/components/PlacePhoto";
 import { PressScale } from "@/components/PressScale";
 import type { PlaceFit } from "@/placeFit";
-import type { PlaceItem } from "@/places";
+import type { PlaceItem, PlaceKind } from "@/places";
 import { useT } from "@/i18n/useT";
 
 const BADGE_TEXT_CLASS = "font-mono text-[9.5px] uppercase tracking-[0.8px]";
@@ -26,22 +27,33 @@ function FitBadge({ placeFit }: { placeFit: PlaceFit }) {
 }
 
 interface PlaceCardProps {
-  place: PlaceItem;
+  place: Omit<PlaceItem, "kind"> & { kind: PlaceKind | null };
+  compactWidth?: number;
+  grid?: boolean;
+  locationLabel?: string;
   placeFit: PlaceFit | null;
   onPress: () => void;
 }
 
-export function PlaceCard({ place, placeFit, onPress }: PlaceCardProps) {
-  const look = CATEGORY_LOOKS[place.kind];
+export function PlaceCard({ place, placeFit, onPress, compactWidth, grid = false, locationLabel }: PlaceCardProps) {
+  const kind = place.kind;
+  const background = kind ? CATEGORY_LOOKS[kind].bgClass : "bg-field";
+  const imageSize = grid ? "aspect-[7/4]" : compactWidth === undefined ? "h-[112px]" : "h-[76px]";
   const knowsWalk = place.walkMinutes > 0;
-  const label = knowsWalk ? `${place.name}, ${place.walkMinutes} min` : place.name;
+  const label = [place.name, locationLabel, knowsWalk ? `${place.walkMinutes} min` : null].filter(Boolean).join(", ");
   return (
-    <PressScale scale={0.98} onPress={onPress} className="w-[196px]" accessibilityLabel={label}>
-      <View className={`h-[112px] items-center justify-center overflow-hidden rounded-[20px] ${look.bgClass}`}>
-        <View className="absolute -bottom-5 -right-4 opacity-15">
-          <CategoryIcon kind={place.kind} size={100} />
-        </View>
-        <CategoryIcon kind={place.kind} size={40} />
+    <PressScale scale={0.98} onPress={onPress} className={grid ? "w-full" : compactWidth === undefined ? "w-[196px]" : ""} style={compactWidth === undefined ? undefined : { width: compactWidth }} accessibilityLabel={label}>
+      <View
+        className={`items-center justify-center overflow-hidden rounded-[20px] ${background} ${imageSize}`}
+      >
+        {kind ? (
+          <>
+            <View className="absolute -bottom-5 -right-4 opacity-15">
+              <CategoryIcon kind={kind} size={100} />
+            </View>
+            <CategoryIcon kind={kind} size={compactWidth === undefined ? 40 : 32} />
+          </>
+        ) : <Icon name="map" color="muted" size={32} />}
         <PlacePhoto uri={place.imageUrl} credit={place.imageCredit} />
         {placeFit ? <FitBadge placeFit={placeFit} /> : null}
         {knowsWalk ? (
@@ -50,10 +62,13 @@ export function PlaceCard({ place, placeFit, onPress }: PlaceCardProps) {
           </View>
         ) : null}
       </View>
-      <Text className="mt-2 font-inter-bold text-[15px] text-ink" numberOfLines={1}>
+      <Text className="mt-2 font-inter-bold text-[15px] text-ink" numberOfLines={grid ? 2 : 1}>
         {place.name}
       </Text>
-      <PlaceInfo place={place} />
+      <PlaceInfo place={place} wrap={grid} />
+      {locationLabel ? (
+        <Text className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.6px] text-muted">{locationLabel}</Text>
+      ) : null}
     </PressScale>
   );
 }

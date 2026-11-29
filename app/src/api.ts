@@ -92,6 +92,16 @@ export function isServerUnreachable(error: unknown): boolean {
   return error instanceof Error && error.message === SERVER_UNREACHABLE;
 }
 
+class HttpRequestError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
+export function isFlightLookupUnavailable(error: unknown): boolean {
+  return error instanceof HttpRequestError && error.status === 503;
+}
+
 async function request(url: string, init?: RequestInit): Promise<Response> {
   try {
     return await fetch(url, init);
@@ -103,7 +113,7 @@ async function request(url: string, init?: RequestInit): Promise<Response> {
 async function getJson<T>(path: string, params?: QueryParams): Promise<T> {
   const response = await request(buildUrl(path, params));
   if (!response.ok) {
-    throw new Error(`GET ${path} failed: ${response.status}`);
+    throw new HttpRequestError(`GET ${path} failed: ${response.status}`, response.status);
   }
   return response.json();
 }
@@ -409,13 +419,16 @@ export function findTicketByFlightNumber(flightIata: string): Promise<Ticket> {
     return waitAndReturn(ticket);
   }
   return getFlight(flightIata).then((flight) => {
+    if (!flight.origin || !flight.destination) {
+      throw new Error("Flight route is missing from the provider response.");
+    }
     const ticket: Ticket = {
       passenger_name: "",
       pnr: "",
       flight_iata: flight.flight_iata,
       airline_iata: flight.flight_iata.slice(0, 2),
-      from: flight.origin ?? "BUD",
-      to: flight.destination ?? "",
+      from: flight.origin,
+      to: flight.destination,
       date: flight.scheduled_dep.slice(0, 10),
       seat: null,
       schengen: flight.schengen ?? true,

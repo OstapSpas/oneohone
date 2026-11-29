@@ -5,13 +5,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { isServerUnreachable } from "@/api";
 import colors from "@/colors";
+import { CategoryPicker } from "@/components/CategoryPicker";
 import { CATEGORY_LOOKS } from "@/components/CategoryIcon";
 import { FadeInUp } from "@/components/FadeInUp";
 import { Icon } from "@/components/Icon";
 import { SectionSubtitle } from "@/components/PlaceSectionRow";
-import { PlaceRow } from "@/components/PlaceRow";
+import { PlaceCard } from "@/components/PlaceCard";
 import { ServerError } from "@/components/ServerError";
-import { loadExplorePlaceItems, loadPlaceItems, type PlaceItem, type PlaceKind } from "@/places";
+import { loadPlaceItems, normalizedName, type PlaceItem, type PlaceKind } from "@/places";
 import {
   buildSection,
   FILTER_IDS,
@@ -26,7 +27,6 @@ import { useStore } from "@/store";
 import { useNow } from "@/useNow";
 import { useT } from "@/i18n/useT";
 
-const DEFAULT_START_NODE = "skycourt";
 
 type PlacesParams = {
   section?: string;
@@ -34,6 +34,7 @@ type PlacesParams = {
   category?: string;
   filters?: string;
   free?: string;
+  facility?: string;
 };
 
 function readSection(value: string | undefined): SectionId {
@@ -63,6 +64,35 @@ function readMinutes(value: string | undefined): number {
   return minutes;
 }
 
+function isGroupedFacility(kind: PlaceKind): boolean {
+  return kind === "wc" || kind === "assist";
+}
+
+function byRouteDistance(a: PlaceItem, b: PlaceItem): number {
+  return (a.routeDistance ?? Number.MAX_VALUE) - (b.routeDistance ?? Number.MAX_VALUE);
+}
+
+function uniquePlaces(places: PlaceItem[]): PlaceItem[] {
+  const ids = new Set<string>();
+  const mapIds = new Set<string>();
+  const locations = new Set<string>();
+  return places.filter((place) => {
+    const location = place.location;
+    const id = location?.map_place_id ?? place.id;
+    const point = location?.lat != null && location.lon != null
+      ? [location.lat, location.lon]
+      : [location?.x, location?.y];
+    const locationKey = location && point.every(Number.isFinite)
+      ? JSON.stringify([place.kind, normalizedName(place.name), location.floor, ...point])
+      : null;
+    if (ids.has(place.id) || mapIds.has(id) || (locationKey && locations.has(locationKey))) return false;
+    ids.add(place.id);
+    mapIds.add(id);
+    if (locationKey) locations.add(locationKey);
+    return true;
+  });
+}
+
 export default function PlacesScreen() {
   const t = useT();
   const insets = useSafeAreaInsets();
@@ -70,34 +100,38 @@ export default function PlacesScreen() {
   const params = useLocalSearchParams<PlacesParams>();
   const flight = useStore((state) => state.flight);
   const needs = useStore((state) => state.needs);
-  const locationNode = useStore((state) => state.locationNode);
+  const { airport, position } = useStore((state) => state.navigation);
   const exploreAirport = useStore((state) => state.exploreAirport);
   const ticket = useStore((state) => state.ticket);
 
   const needsStepFree = needs.includes("wheelchair");
-  const startNode = locationNode ?? DEFAULT_START_NODE;
   const gate = flight?.gate ?? null;
   const exploreIata = !ticket && exploreAirport ? exploreAirport.iata : null;
 
+  const targetAirport = exploreIata ?? airport;
+  const recommendationGate = exploreIata ? null : gate;
   const [placeItems, setPlaceItems] = useState<PlaceItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [serverDown, setServerDown] = useState(false);
   const [reloadCount, setReloadCount] = useState(0);
 
   useEffect(() => {
+    let cancelled = false;
     setLoading(true);
-    const request = exploreIata ? loadExplorePlaceItems(exploreIata, startNode, needsStepFree) : loadPlaceItems(startNode, needsStepFree, gate);
-    request
+    loadPlaceItems(targetAirport, position, needsStepFree, recommendationGate)
       .then((items) => {
+        if (cancelled) return;
         setPlaceItems(items);
         setServerDown(false);
       })
       .catch((error) => {
+        if (cancelled) return;
         setPlaceItems([]);
         setServerDown(isServerUnreachable(error));
       })
-      .finally(() => setLoading(false));
-  }, [startNode, needsStepFree, gate, exploreIata, reloadCount]);
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [targetAirport, position, needsStepFree, recommendationGate, reloadCount]);
 
   function goBack() {
     if (router.canGoBack()) {
@@ -111,14 +145,72 @@ export default function PlacesScreen() {
     openMap({ type: "place", id: placeId });
   }
 
-  const found = findPlaces(placeItems, {
+  const distinctPlaces = uniquePlaces(placeItems);
+  const placesByName = new Map<string, PlaceItem[]>();
+  for (const place of distinctPlaces) {
+    const name = normalizedName(place.name);
+    const matches = placesByName.get(name);
+    if (matches) matches.push(place);
+    else placesByName.set(name, [place]);
+  }
+  const category = readCategory(params.category);
+  const found = findPlaces(distinctPlaces, {
     query: params.query ?? "",
-    category: readCategory(params.category),
+    category,
     filters: readFilters(params.filters),
     freeMinutes: readMinutes(params.free),
     now,
   });
   const section = buildSection(readSection(params.section), found, gate, needsStepFree, t, exploreIata ?? "");
+
+  const groups = new Map<PlaceKind, PlaceItem[]>();
+  for (const { place } of section.items) {
+    const items = groups.get(place.kind);
+    if (items) items.push(place);
+    else groups.set(place.kind, [place]);
+  }
+  const sectionId = readSection(params.section);
+  for (const kind of groups.keys()) {
+    if (!isGroupedFacility(kind)) continue;
+    const members = sectionId === "route" ? section.items : found;
+    groups.set(kind, members.map(({ place }) => place).filter((place) => place.kind === kind).sort(byRouteDistance));
+  }
+  const facilityKind = readCategory(params.facility);
+  const facility = facilityKind !== "all" && isGroupedFacility(facilityKind) ? groups.get(facilityKind) : undefined;
+  const facilityLabel = facility && facilityKind !== "all" ? t(CATEGORY_LOOKS[facilityKind].label) : null;
+
+  function openFacility(kind: PlaceKind) {
+    router.push({ pathname: "/places", params: { ...params, facility: kind } });
+  }
+
+  function locationLabel(place: PlaceItem): string | undefined {
+    const group = placesByName.get(normalizedName(place.name));
+    if (!place.location || !group || group.length < 2) return;
+    const { floor, zone, nearbyGate, lat, lon } = place.location;
+    const area = t(zone === "landside" ? "zoneLandside" : zone === "airside_schengen" ? "zoneSchengen" : "zoneNonSchengen");
+    const level = Number.isFinite(floor) ? t("levelValue", { floor }) : null;
+    const peers = group.filter((other) => other !== place && other.location?.floor === floor && other.location.zone === zone);
+    let detail = area;
+    if (peers.length && nearbyGate && peers.every((other) => other.location?.nearbyGate !== nearbyGate)) {
+      detail = t("placeNearGate", { gate: nearbyGate });
+    } else if (peers.length && lat != null && lon != null) {
+      const latitudes = [lat, ...peers.flatMap((other) => other.location?.lat ?? [])];
+      const longitudes = [lon, ...peers.flatMap((other) => other.location?.lon ?? [])];
+      const south = Math.min(...latitudes);
+      const west = Math.min(...longitudes);
+      const latitudeSpan = Math.max(...latitudes) - south;
+      const longitudeSpan = Math.max(...longitudes) - west;
+      const northSouth = latitudeSpan >= longitudeSpan * Math.cos(lat * Math.PI / 180);
+      const span = northSouth ? latitudeSpan : longitudeSpan;
+      if (span > 0) {
+        const part = northSouth ? (lat - south) / span : (lon - west) / span;
+        const direction = part < 1 / 3 ? (northSouth ? "placeSouth" : "placeWest")
+          : part > 2 / 3 ? (northSouth ? "placeNorth" : "placeEast") : "placeCentral";
+        detail = `${area} · ${t(direction)}`;
+      }
+    }
+    return [detail, level].filter(Boolean).join(" · ");
+  }
 
   return (
     <ScrollView
@@ -137,9 +229,10 @@ export default function PlacesScreen() {
         </Pressable>
         <View className="flex-1">
           <Text className="font-inter-extrabold text-[22px] tracking-[-0.5px] text-ink" numberOfLines={1}>
-            {section.title}
+            {facilityLabel ?? section.title}
           </Text>
-          {section.subtitle ? <SectionSubtitle text={section.subtitle} /> : null}
+          {facilityLabel ? <SectionSubtitle text={t("placeChooseFacilityLocation")} />
+            : section.subtitle ? <SectionSubtitle text={section.subtitle} /> : null}
         </View>
       </FadeInUp>
 
@@ -147,9 +240,39 @@ export default function PlacesScreen() {
         <ActivityIndicator className="my-8" color={colors.blue} />
       ) : (
         <FadeInUp index={1} className="mt-4 gap-2">
-          {section.items.map((item) => (
-            <PlaceRow key={item.place.id} place={item.place} onPress={() => openPlace(item.place.id)} />
-          ))}
+          {!facility ? <CategoryPicker selected={category} onSelect={(choice) => router.setParams({ category: choice })} /> : null}
+          <View className="w-full max-w-[600px] self-center gap-6">
+            {(facility && facilityKind !== "all" ? [[facilityKind, facility] as const] : [...groups]).map(([kind, items]) => {
+              const title = t(CATEGORY_LOOKS[kind].label);
+              const grouped = !facility && isGroupedFacility(kind) && items.length > 1;
+              const photo = items.find((place) => place.imageUrl) ?? items[0];
+              const cards = grouped
+                ? [{ ...photo, name: title, note: null, hours: null, stepFree: false, walkMinutes: 0 }]
+                : items;
+              return (
+                <View key={kind} className="gap-4">
+                  {!facility ? <Text accessibilityRole="header" className="font-inter-bold text-[17px] text-ink">{title}</Text> : null}
+                  {cards.filter((_, index) => index % 2 === 0).map((first, row) => (
+                    <View key={first.id} className="flex-row gap-3">
+                      {[first, cards[row * 2 + 1]].map((item, column) => (
+                        <View key={item?.id ?? column} className="min-w-0 flex-1">
+                          {item ? (
+                            <PlaceCard
+                              grid
+                              place={item}
+                              locationLabel={grouped ? undefined : locationLabel(item)}
+                              placeFit={null}
+                              onPress={() => grouped ? openFacility(kind) : openPlace(item.id)}
+                            />
+                          ) : null}
+                        </View>
+                      ))}
+                    </View>
+                  ))}
+                </View>
+              );
+            })}
+          </View>
           {serverDown ? (
             <View className="my-6">
               <ServerError onRetry={() => setReloadCount(reloadCount + 1)} />

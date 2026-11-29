@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from "react";
-import { Animated, Pressable } from "react-native";
+import { Animated, Pressable, type ViewStyle } from "react-native";
 
 import { USE_NATIVE_DRIVER } from "@/animation";
 
@@ -12,9 +12,10 @@ interface PressScaleProps {
   className?: string;
   accessibilityLabel?: string;
   selected?: boolean;
+  style?: ViewStyle;
 }
 
-export function PressScale({ scale, onPress, children, className = "", accessibilityLabel, selected }: PressScaleProps) {
+export function PressScale({ scale, onPress, children, className = "", accessibilityLabel, selected, style }: PressScaleProps) {
   const pressed = useRef(new Animated.Value(0)).current;
 
   function animatePress(toValue: number) {
@@ -32,7 +33,7 @@ export function PressScale({ scale, onPress, children, className = "", accessibi
       accessibilityLabel={accessibilityLabel}
       accessibilityState={selected === undefined ? undefined : { selected }}
     >
-      <Animated.View className={className} style={{ transform: [{ scale: currentScale }] }}>
+      <Animated.View className={className} style={[style, { transform: [{ scale: currentScale }] }]}>
         {children}
       </Animated.View>
     </Pressable>

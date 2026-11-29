@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+import { ActivityIndicator, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
@@ -9,7 +9,6 @@ import {
   getExitRoute,
   getNearestNode,
   getPlaces,
-  getRoute,
   isServerUnreachable,
   locateOnMap,
   type UploadFile,
@@ -20,18 +19,18 @@ import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { Icon } from "@/components/Icon";
 import { CandidatesSheet, NearSheet, NoSignSheet, WhereAreYouSheet } from "@/components/LocateSheets";
+import { PlaceCard } from "@/components/PlaceCard";
 import { MonoLabel } from "@/components/MonoLabel";
 import { ServerError } from "@/components/ServerError";
 import { SignCamera } from "@/components/SignCamera";
 import { Toast } from "@/components/Toast";
 import { findMapPlace, gateCode, type MapPoint } from "@/mapBridge";
-import { AIRLINE_DESK_PLACE } from "@/navigation";
+import { isNavigablePlace, isUsableMapRoute, placeKind, resolveMapPlace, toPlaceItem } from "@/places";
 import { isPositionFresh, minutesSince } from "@/position";
 import { DEFAULT_AIRPORT, useStore } from "@/store";
-import type { MapLocateResponse, MapSpot, NavDestination, NavPosition, Place, PositionSource, Route } from "@/types";
+import type { MapLocateResponse, MapSpot, NavDestination, NavPosition, Place, PlaceCategory, PositionSource, Route, RouteLocation } from "@/types";
 import { useT, type TFunction } from "@/i18n/useT";
 
-const DEFAULT_START_NODE = "skycourt";
 const TOAST_MS = 2500;
 
 type SheetKind = "none" | "where" | "near" | "candidates" | "noSign";
@@ -39,7 +38,8 @@ type SheetKind = "none" | "where" | "near" | "candidates" | "noSign";
 interface Target {
   name: string;
   mapRef: string | null;
-  legacyId: string | null;
+  place: (Place & RouteLocation) | null;
+  category: PlaceCategory | null;
 }
 
 function splitIds(value: string | undefined): string[] {
@@ -49,31 +49,39 @@ function splitIds(value: string | undefined): string[] {
   return value.split(",").filter((id) => id !== "");
 }
 
-function deskFallback(mapPlaces: Place[], id: string): Place | null {
-  if (id !== AIRLINE_DESK_PLACE) {
-    return null;
-  }
-  return mapPlaces.find((place) => place.category === "info") ?? null;
-}
-
 function resolveTarget(destination: NavDestination, mapPlaces: Place[], legacyPlaces: Place[], t: TFunction): Target {
   if (destination.type === "exit") {
-    return { name: t("nearestExitName"), mapRef: "exit", legacyId: null };
+    return { name: t("nearestExitName"), mapRef: "exit", place: null, category: null };
   }
   const id = destination.id ?? "";
   if (destination.type === "gate") {
     const code = gateCode(id) ?? id.toUpperCase();
-    const gate = findMapPlace(mapPlaces, code);
-    return { name: t("gateValue", { gate: code }), mapRef: gate ? gate.id : null, legacyId: `gate_${code.toLowerCase()}` };
+    const gate = resolveMapPlace(mapPlaces, code);
+    return { name: t("gateValue", { gate: code }), mapRef: gate?.id ?? null, place: gate, category: "gate" };
   }
-  const legacy = legacyPlaces.find((place) => place.id === id) ?? null;
-  const linkedId = legacy?.map_place_id ?? id;
-  const onMap = findMapPlace(mapPlaces, id) ?? findMapPlace(mapPlaces, linkedId) ?? deskFallback(mapPlaces, id);
+  const legacy = findMapPlace(legacyPlaces, id) ?? legacyPlaces.find((place) => place.name === id);
+  const place = resolveMapPlace(mapPlaces, id, legacy);
   return {
-    name: onMap?.name ?? legacy?.name ?? id,
-    mapRef: onMap ? onMap.id : null,
-    legacyId: legacy ? legacy.id : null,
+    name: place?.name ?? legacy?.name ?? findMapPlace(mapPlaces, id)?.name ?? id,
+    mapRef: place?.id ?? null,
+    place,
+    category: place?.category ?? legacy?.category ?? findMapPlace(mapPlaces, id)?.category ?? null,
   };
+}
+
+interface Alternative {
+  place: Place;
+  walkMinutes: number;
+}
+
+function distinctAlternatives(places: Alternative[]): Alternative[] {
+  const names = new Set<string>();
+  return places.filter(({ place }) => {
+    const name = place.name.trim().toLowerCase();
+    if (names.has(name)) return false;
+    names.add(name);
+    return true;
+  }).slice(0, 3);
 }
 
 function spotToPosition(spot: MapSpot, source: PositionSource): NavPosition {
@@ -83,12 +91,14 @@ function spotToPosition(spot: MapSpot, source: PositionSource): NavPosition {
 interface RoutePanelProps {
   name: string;
   route: Route;
-  onMap: boolean;
   onClose: () => void;
 }
 
-function RoutePanel({ name, route, onMap, onClose }: RoutePanelProps) {
+function RoutePanel({ name, route, onClose }: RoutePanelProps) {
   const t = useT();
+  const steps = route.distance_m === 0
+    ? route.steps
+    : route.steps.filter((step) => step !== "You have arrived" && step !== "You are already there");
   return (
     <Card className="gap-2">
       <View className="flex-row items-center gap-2">
@@ -102,16 +112,15 @@ function RoutePanel({ name, route, onMap, onClose }: RoutePanelProps) {
         </Pressable>
       </View>
       <Text className="font-inter-semibold text-[15px] text-blue">
-        {t("minutesMeters", { minutes: Math.max(1, Math.round(route.minutes)), meters: Math.round(route.distance_m) })}
+        {t("minutesMeters", { minutes: route.distance_m === 0 ? 0 : Math.max(1, Math.round(route.minutes)), meters: route.distance_m === 0 ? 0 : Math.max(1, Math.round(route.distance_m)) })}
       </Text>
       <ScrollView className="max-h-28">
-        {route.steps.map((step, index) => (
+        {steps.map((step, index) => (
           <Text key={`${index}-${step}`} className="font-inter text-[14px] text-text2">
             {index + 1}. {step}
           </Text>
         ))}
       </ScrollView>
-      {onMap ? null : <Text className="font-inter text-[12.5px] text-muted">{t("notOnMap")}</Text>}
     </Card>
   );
 }
@@ -153,7 +162,6 @@ export default function MapScreen() {
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ places?: string }>();
   const needs = useStore((state) => state.needs);
-  const locationNode = useStore((state) => state.locationNode);
   const navigation = useStore((state) => state.navigation);
   const setDestination = useStore((state) => state.setDestination);
   const setNavPosition = useStore((state) => state.setNavPosition);
@@ -168,7 +176,9 @@ export default function MapScreen() {
   const [placesLoaded, setPlacesLoaded] = useState(false);
   const [serverDown, setServerDown] = useState(false);
   const [reloadCount, setReloadCount] = useState(0);
-  const [offMapRoute, setOffMapRoute] = useState<Route | null>(null);
+  const [alternatives, setAlternatives] = useState<Alternative[]>([]);
+  const [carouselWidth, setCarouselWidth] = useState(0);
+  const carousel = useRef<ComponentRef<typeof ScrollView>>(null);
   const [sheet, setSheet] = useState<SheetKind>("none");
   const [locateResult, setLocateResult] = useState<MapLocateResponse | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -186,7 +196,8 @@ export default function MapScreen() {
 
   const target = destination && placesLoaded ? resolveTarget(destination, mapPlaces, legacyPlaces, t) : null;
   const mapRef = target ? target.mapRef : null;
-  const legacyId = target && airport === DEFAULT_AIRPORT ? target.legacyId : null;
+  const targetPlace = target?.place ?? null;
+  const unavailableCategory = target && !mapRef ? target.category : null;
 
   useEffect(() => {
     setPlacesLoaded(false);
@@ -215,8 +226,7 @@ export default function MapScreen() {
   }, [toast]);
 
   useEffect(() => {
-    setOffMapRoute(null);
-    if (!destination || !placesLoaded) {
+    if (!destination || !placesLoaded || !mapRef) {
       setMessage(null);
       return;
     }
@@ -227,42 +237,110 @@ export default function MapScreen() {
       const latest = useStore.getState().navigation;
       return !cancelled && latest.position === position && latest.destination === destination;
     };
-    if (mapRef) {
-      if (!position || !isPositionFresh(position)) {
-        setMessage(null);
-        setSheet("where");
-        return;
-      }
-      const request = mapRef === "exit"
-        ? getExitRoute(position.nodeId, accessible, airport, position)
-        : getAirportRoute(position.nodeId, mapRef, accessible, airport, position);
-      request
-        .then((mapRoute) => {
-          if (!stillCurrent()) return;
+    if (!position || !isPositionFresh(position)) {
+      setMessage(null);
+      setSheet("where");
+      return;
+    }
+    const request = mapRef === "exit"
+      ? getExitRoute(position.nodeId, accessible, airport, position)
+      : getAirportRoute(position.nodeId, mapRef, accessible, airport, position);
+    request
+      .then((mapRoute) => {
+        if (!stillCurrent()) return;
+        if (isUsableMapRoute(mapRoute, position, targetPlace)) {
           setNavRoute(mapRoute);
           setMessage(null);
-        })
-        .catch(() => {
-          if (!stillCurrent()) return;
+        } else {
           setNavRoute(null);
-          setMessage(accessible ? t("noStepFreeRoute") : t("noRoute"));
-        });
-      return () => { cancelled = true; };
+          setMessage(t("placeNavigationUnavailable"));
+        }
+      })
+      .catch(() => {
+        if (!stillCurrent()) return;
+        setNavRoute(null);
+        setMessage(accessible ? t("noStepFreeRoute") : t("noRoute"));
+      });
+    return () => { cancelled = true; };
+  }, [destination, placesLoaded, mapRef, targetPlace, position, accessible, airport]);
+
+  const showAlternatives = Boolean(target && !mapRef && !serverDown && alternatives.length);
+  useEffect(() => {
+    if (Platform.OS !== "web" || !showAlternatives) return;
+    const node = carousel.current?.getScrollableNode() as unknown as HTMLElement | undefined;
+    if (!node) return;
+
+    let drag: { id: number; x: number; scroll: number } | null = null;
+    let moved = false;
+    const start = (event: PointerEvent) => {
+      if (!event.isPrimary || event.button !== 0) return;
+      moved = false;
+      if (event.pointerType !== "mouse") return;
+      if (node.scrollWidth > node.clientWidth) {
+        drag = { id: event.pointerId, x: event.clientX, scroll: node.scrollLeft };
+      }
+    };
+    const move = (event: PointerEvent) => {
+      if (!drag || event.pointerId !== drag.id) return;
+      const delta = event.clientX - drag.x;
+      if (!moved && Math.abs(delta) < 6) return;
+      if (!moved) node.setPointerCapture(event.pointerId);
+      moved = true;
+      node.scrollLeft = drag.scroll - delta;
+      event.preventDefault();
+    };
+    const end = (event: PointerEvent) => {
+      if (event.pointerId === drag?.id) drag = null;
+    };
+    const click = (event: MouseEvent) => {
+      if (!moved || event.detail === 0) return;
+      event.stopPropagation();
+      event.preventDefault();
+    };
+    const preventNativeDrag = (event: DragEvent) => event.preventDefault();
+
+    node.addEventListener("pointerdown", start);
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+    node.addEventListener("click", click, true);
+    node.addEventListener("dragstart", preventNativeDrag);
+    return () => {
+      node.removeEventListener("pointerdown", start);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+      node.removeEventListener("click", click, true);
+      node.removeEventListener("dragstart", preventNativeDrag);
+    };
+  }, [showAlternatives]);
+
+  useEffect(() => {
+    setAlternatives([]);
+    if (!unavailableCategory || serverDown) return;
+    const candidates = mapPlaces.filter(isNavigablePlace).filter((place) =>
+      place.category === unavailableCategory && (!accessible || place.accessible !== false));
+    if (!position || !isPositionFresh(position)) {
+      setAlternatives(distinctAlternatives(candidates.map((place) => ({ place, walkMinutes: 0 }))));
+      return;
     }
-    if (legacyId) {
-      getRoute(locationNode ?? DEFAULT_START_NODE, legacyId, accessible)
-        .then((legacyRoute) => {
-          if (!stillCurrent()) return;
-          setOffMapRoute(legacyRoute);
-          setMessage(null);
-        })
-        .catch(() => {
-          if (stillCurrent()) setMessage(t("notOnMap"));
-        });
-      return () => { cancelled = true; };
-    }
-    setMessage(t("notOnMap"));
-  }, [destination, placesLoaded, mapRef, legacyId, position, accessible, airport]);
+    let cancelled = false;
+    Promise.all(candidates.map(async (place) => {
+      const route = await getAirportRoute(position.nodeId, place.id, accessible, airport, position).catch(() => null);
+      if (!route || !isUsableMapRoute(route, position, place)) return null;
+      return {
+        place,
+        distance: route.distance_m,
+        walkMinutes: route.distance_m > 0 ? Math.max(1, Math.round(route.minutes)) : 0,
+      };
+    })).then((routes) => {
+      if (cancelled) return;
+      const nearest = routes.flatMap((entry) => entry ? [entry] : [])
+        .sort((a, b) => a.distance - b.distance);
+      setAlternatives(distinctAlternatives(nearest));
+    });
+    return () => { cancelled = true; };
+  }, [unavailableCategory, mapPlaces, position, accessible, airport, serverDown]);
 
   function acceptSpot(spot: MapSpot, source: PositionSource) {
     mapTapRequest.current += 1;
@@ -354,14 +432,12 @@ export default function MapScreen() {
     mapTapRequest.current += 1;
     clearedForDestination.current = destination;
     setNavPosition(null);
-    setOffMapRoute(null);
     setSheet("none");
     setMessage(null);
   }
 
   function closeRoute() {
     setDestination(null);
-    setOffMapRoute(null);
     setSheet("none");
   }
 
@@ -401,7 +477,7 @@ export default function MapScreen() {
 
   const mapRouteResult = destination && mapRef && position ? route : null;
   const mapRoute = mapRouteResult?.path.length ? mapRouteResult : null;
-  const panelRoute = mapRoute ?? (destination ? offMapRoute : null);
+  const panelRoute = mapRoute && position && isUsableMapRoute(mapRoute, position, targetPlace) ? mapRoute : null;
   const requestedIds = splitIds(params.places);
   const requestedPlaces = [...legacyPlaces, ...mapPlaces].filter((place) => requestedIds.includes(place.id));
   const positionFresh = isPositionFresh(position);
@@ -448,7 +524,43 @@ export default function MapScreen() {
       </View>
 
       <View className="mb-4 mt-3 gap-3">
-        {panelRoute && target ? <RoutePanel name={target.name} route={panelRoute} onMap={mapRoute !== null} onClose={closeRoute} /> : null}
+        {panelRoute && target ? <RoutePanel name={target.name} route={panelRoute} onClose={closeRoute} /> : null}
+
+        {target && !mapRef && !serverDown ? (
+          <Card className="gap-2">
+            <View className="flex-row items-center gap-2">
+              <Text className="flex-1 font-inter-bold text-[17px] text-ink">{target.name}</Text>
+              <Pressable onPress={closeRoute} accessibilityRole="button" accessibilityLabel={t("closeRoute")} hitSlop={12}>
+                <Icon name="close" color="muted" size={18} />
+              </Pressable>
+            </View>
+            <Text className="font-inter text-[14px] text-text2">{t("placeNavigationUnavailable")}</Text>
+            {showAlternatives ? (
+              <>
+                <MonoLabel>{t("mappedAlternatives")}</MonoLabel>
+                <ScrollView
+                  ref={carousel}
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  onLayout={(event) => setCarouselWidth(event.nativeEvent.layout.width)}
+                  className="grow-0 select-none"
+                  style={{ maxWidth: alternatives.length === 2 ? 280 : 396 }}
+                  contentContainerClassName="gap-3 pb-1"
+                >
+                  {alternatives.map(({ place, walkMinutes }) => (
+                    <PlaceCard
+                      key={place.id}
+                      place={toPlaceItem(place, placeKind(place.category), walkMinutes)}
+                      placeFit={null}
+                      compactWidth={Math.min(156, carouselWidth ? Math.floor(carouselWidth * 0.68) : 156)}
+                      onPress={() => setDestination({ type: "place", id: place.id })}
+                    />
+                  ))}
+                </ScrollView>
+              </>
+            ) : null}
+          </Card>
+        ) : null}
 
         {mapRoute
           ? <Button variant="blue" title={t("imLost")} icon="camera" width="full" height={52} onPress={openCamera} />

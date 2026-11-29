@@ -23,6 +23,7 @@ export const VISIT_MINUTES: Record<PlaceKind, number> = {
 const TIGHT_EXTRA_MINUTES = 10;
 
 export function getPlaceFit(place: PlaceItem, freeMinutes: number): PlaceFit {
+  if (place.walkMinutes <= 0) return { fit: "no", totalMinutes: 0 };
   const totalMinutes = place.walkMinutes * 2 + VISIT_MINUTES[place.kind];
   if (totalMinutes <= freeMinutes) {
     return { fit: "fits", totalMinutes };
