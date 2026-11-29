@@ -6,7 +6,17 @@ import { detectAirportAt, getFlight, sendChat, setDemoBoardingIn, setDemoFlightS
 import { getFlightState, hasDeparted, hasLanded, type FlightState } from "@/flightState";
 import { addMinutes, cityName, localIsoDate, minutesBetween } from "@/format";
 import { readCoordinates } from "@/location";
-import type { DetectResponse, FlightStatus, Need, Ticket, UiChatMessage } from "@/types";
+import type {
+  DetectResponse,
+  FlightStatus,
+  NavDestination,
+  NavigationState,
+  NavPosition,
+  Need,
+  Route,
+  Ticket,
+  UiChatMessage,
+} from "@/types";
 
 export type Lang = "en" | "uk" | "hu" | "sk";
 export type Mode = "home" | "airport" | "delayed" | "disruption";
@@ -21,6 +31,15 @@ export interface CurrentAirport {
   hasMap: boolean;
   mapBuilding: boolean;
 }
+
+export const DEFAULT_AIRPORT = "BUD";
+
+const EMPTY_NAVIGATION: NavigationState = {
+  airport: DEFAULT_AIRPORT,
+  destination: null,
+  position: null,
+  route: null,
+};
 
 const MAP_BUILD_STATUSES = ["queued", "running"];
 
@@ -125,6 +144,7 @@ interface AppState {
   lang: Lang;
   mode: Mode;
   chat: UiChatMessage[];
+  navigation: NavigationState;
   flightLoading: boolean;
   chatLoading: boolean;
 
@@ -142,6 +162,10 @@ interface AppState {
   toggleMockBoarding: () => Promise<void>;
   askBuddy: (text: string) => Promise<void>;
   clearChat: () => void;
+  setNavAirport: (airport: string) => void;
+  setDestination: (destination: NavDestination | null) => void;
+  setNavPosition: (position: NavPosition | null) => void;
+  setNavRoute: (route: Route | null) => void;
   reset: () => void;
 }
 
@@ -162,6 +186,7 @@ export const useStore = create<AppState>()(
       lang: "en",
       mode: "home",
       chat: [],
+      navigation: EMPTY_NAVIGATION,
       flightLoading: false,
       chatLoading: false,
 
@@ -303,6 +328,19 @@ export const useStore = create<AppState>()(
 
       clearChat: () => set({ chat: [] }),
 
+      setNavAirport: (airport) => {
+        if (get().navigation.airport === airport) {
+          return;
+        }
+        set({ navigation: { ...EMPTY_NAVIGATION, airport } });
+      },
+
+      setDestination: (destination) => set({ navigation: { ...get().navigation, destination, route: null } }),
+
+      setNavPosition: (position) => set({ navigation: { ...get().navigation, position } }),
+
+      setNavRoute: (route) => set({ navigation: { ...get().navigation, route } }),
+
       reset: () =>
         set({
           ticket: null,
@@ -316,6 +354,7 @@ export const useStore = create<AppState>()(
           needs: [],
           mode: "home",
           chat: [],
+          navigation: { ...get().navigation, destination: null, route: null },
         }),
     }),
     {
@@ -331,6 +370,7 @@ export const useStore = create<AppState>()(
         needs: state.needs,
         lang: state.lang,
         chat: state.chat,
+        navigation: state.navigation,
         mode: state.mode,
       }),
     },

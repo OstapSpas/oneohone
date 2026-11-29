@@ -72,7 +72,16 @@ export interface PathPoint {
   floor: number;
 }
 
+export interface RouteExit {
+  node_id: string;
+  lat: number;
+  lon: number;
+  floor: number;
+}
+
 export interface Route {
+  airport?: string;
+  exit?: RouteExit | null;
   from_node: string;
   to_node: string;
   path: PathPoint[];
@@ -192,3 +201,28 @@ export interface UiChatMessage extends ChatMessage {
 }
 
 export type Need = "wheelchair" | "kids" | "pet" | "luggage";
+
+export type DestinationType = "place" | "gate" | "exit";
+
+export interface NavDestination {
+  type: DestinationType;
+  id?: string;
+}
+
+export type PositionSource = "photo" | "tap" | "candidate";
+
+export interface NavPosition {
+  nodeId: string;
+  lat: number;
+  lon: number;
+  floor: number;
+  source: PositionSource;
+  at: number;
+}
+
+export interface NavigationState {
+  airport: string;
+  destination: NavDestination | null;
+  position: NavPosition | null;
+  route: Route | null;
+}
