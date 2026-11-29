@@ -15,7 +15,7 @@ import { flightAirline, cityName, dayLabel, flightNumber, timeOf } from "@/forma
 import { openAirlineDesk } from "@/navigation";
 import { useStore } from "@/store";
 import type { FlightStatus, Ticket as TicketData } from "@/types";
-import { useT } from "@/i18n/useT";
+import { useLang, useT } from "@/i18n/useT";
 
 const PLANE_SIZE = 20;
 
@@ -69,6 +69,7 @@ interface MissedViewProps {
 
 export function MissedView({ ticket, flight, onClose }: MissedViewProps) {
   const t = useT();
+  const lang = useLang();
   const reset = useStore((state) => state.reset);
 
   const airline = flightAirline(ticket.airline_iata, flight);
@@ -122,7 +123,7 @@ export function MissedView({ ticket, flight, onClose }: MissedViewProps) {
         onPress={openAirlineDesk}
       />
       <FadeInUp index={2} className="mt-[22px]">
-        <FlightHeader label={t("myFlightLabel", { day: dayLabel(ticket.date) })} title={t("toCity", { city: cityName(ticket.to) })} status="missed" onClose={onClose} />
+        <FlightHeader label={t("myFlightLabel", { day: dayLabel(ticket.date, lang) })} title={t("toCity", { city: cityName(ticket.to) })} status="missed" onClose={onClose} />
       </FadeInUp>
       <FadeInUp index={3} className="mt-4">
         <Ticket top={top} bottom={bottom} />

@@ -20,7 +20,7 @@ import { openAirlineDesk, openMap } from "@/navigation";
 import { useStore } from "@/store";
 import type { FlightStatus, Hotel, RightsResponse, Ticket } from "@/types";
 import type { TextKey } from "@/i18n/translate";
-import { useT, type TFunction } from "@/i18n/useT";
+import { useLang, useT, type TFunction } from "@/i18n/useT";
 
 const ASSISTANCE_DESK_PLACE = "prm_sky";
 
@@ -257,6 +257,7 @@ function HotelRow({ hotel, showHint, isLast }: { hotel: Hotel; showHint: boolean
 
 export default function DisruptionScreen() {
   const t = useT();
+  const lang = useLang();
   const insets = useSafeAreaInsets();
   const ticket = useStore((state) => state.ticket);
   const flight = useStore((state) => state.flight);
@@ -330,7 +331,7 @@ export default function DisruptionScreen() {
           <Icon name="back" size={18} strokeWidth={2.4} />
         </Pressable>
         <MonoLabel sizeClass="text-[11px] tracking-[1.2px]">
-          {`${flightNumber(ticket.flight_iata)} · ${ticket.from} → ${ticket.to} · ${shortDate(ticket.date)}`}
+          {`${flightNumber(ticket.flight_iata)} · ${ticket.from} → ${ticket.to} · ${shortDate(ticket.date, lang)}`}
         </MonoLabel>
       </FadeInUp>
 

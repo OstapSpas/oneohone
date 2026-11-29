@@ -18,7 +18,7 @@ import { openMap } from "@/navigation";
 import { useStore } from "@/store";
 import type { FlightStatus, Ticket as TicketData } from "@/types";
 import { useNow } from "@/useNow";
-import { useT } from "@/i18n/useT";
+import { useLang, useT } from "@/i18n/useT";
 
 const DEFAULT_START_NODE = "skycourt";
 
@@ -133,6 +133,7 @@ interface OnTimeViewProps {
 
 export function OnTimeView({ ticket, flight, onClose }: OnTimeViewProps) {
   const t = useT();
+  const lang = useLang();
   const atAirport = useStore((state) => state.atAirport);
   const setAtAirport = useStore((state) => state.setAtAirport);
   const boarded = useStore((state) => state.boarded);
@@ -190,7 +191,7 @@ export function OnTimeView({ ticket, flight, onClose }: OnTimeViewProps) {
   return (
     <View>
       <FadeInUp index={0}>
-        <FlightHeader label={t("myFlightLabel", { day: dayLabel(ticket.date) })} title={t("toCity", { city: cityName(ticket.to) })} status="on_time" onClose={onClose} />
+        <FlightHeader label={t("myFlightLabel", { day: dayLabel(ticket.date, lang) })} title={t("toCity", { city: cityName(ticket.to) })} status="on_time" onClose={onClose} />
       </FadeInUp>
       <FadeInUp index={1} className="mt-4">
         <Ticket top={top} bottom={bottom} />

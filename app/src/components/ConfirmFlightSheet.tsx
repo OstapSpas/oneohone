@@ -13,7 +13,7 @@ import { AirportCode, Ticket as TicketShell, TicketFieldLabel, TicketHeaderRow }
 import { getFlightState } from "@/flightState";
 import { flightAirline, cityName, flightNumber, passengerShortName, shortDate, timeOf } from "@/format";
 import type { FlightStatus, Ticket } from "@/types";
-import { useT } from "@/i18n/useT";
+import { useLang, useT } from "@/i18n/useT";
 
 function GlidingPlane() {
   const progress = useRef(new Animated.Value(0)).current;
@@ -88,6 +88,7 @@ interface SheetContentProps {
 
 function SheetContent({ ticket, onConfirm, onClose }: SheetContentProps) {
   const t = useT();
+  const lang = useLang();
   const [flight, setFlight] = useState<FlightStatus | null>(null);
   const ticketStyle = useDropIn(450);
   const buttonsStyle = useFadeUp(900);
@@ -104,7 +105,7 @@ function SheetContent({ ticket, onConfirm, onClose }: SheetContentProps) {
 
   const top = (
     <>
-      <TicketHeaderRow left={`${flightNumber(ticket.flight_iata)} · ${flightAirline(ticket.airline_iata, flight)}`} right={shortDate(ticket.date)} />
+      <TicketHeaderRow left={`${flightNumber(ticket.flight_iata)} · ${flightAirline(ticket.airline_iata, flight)}`} right={shortDate(ticket.date, lang)} />
       <View className="mt-4 flex-row items-center gap-3.5">
         <AirportCode code={ticket.from} size={44} />
         <GlidingPlane />

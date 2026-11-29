@@ -13,7 +13,7 @@ import { SourceLine } from "@/components/SourceLine";
 import { AirportCode, GateBox, Ticket, TicketFieldLabel, TicketHeaderRow } from "@/components/Ticket";
 import { flightAirline, cityName, dayLabel, flightNumber, minutesBetween, shortDuration, timeOf } from "@/format";
 import type { FlightStatus, Ticket as TicketData } from "@/types";
-import { useT } from "@/i18n/useT";
+import { useLang, useT } from "@/i18n/useT";
 
 const LONG_DELAY_MIN = 120;
 const ARC_PATH = "M4 44 Q60 -8 116 44";
@@ -53,6 +53,7 @@ interface DelayedViewProps {
 
 export function DelayedView({ ticket, flight, onClose }: DelayedViewProps) {
   const t = useT();
+  const lang = useLang();
   const delay = flight.delay_min ?? 0;
   const delayText = shortDuration(delay);
   const duration = minutesBetween(flight.scheduled_dep, flight.scheduled_arr);
@@ -117,7 +118,7 @@ export function DelayedView({ ticket, flight, onClose }: DelayedViewProps) {
     <View>
       <DisruptionBanner kind="delayed" title={t("delayedBy", { delay: delayText })} subtitle={t("delayedBannerHint", { time: timeOf(flight.estimated_dep) })} />
       <FadeInUp index={2} className="mt-[14px]">
-        <FlightHeader label={t("myFlightLabel", { day: dayLabel(ticket.date) })} title={t("toCity", { city: cityName(ticket.to) })} status="delayed" onClose={onClose} />
+        <FlightHeader label={t("myFlightLabel", { day: dayLabel(ticket.date, lang) })} title={t("toCity", { city: cityName(ticket.to) })} status="delayed" onClose={onClose} />
       </FadeInUp>
       <FadeInUp index={3} className="mt-4">
         <Ticket top={top} bottom={bottom} />

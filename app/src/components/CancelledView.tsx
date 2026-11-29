@@ -10,7 +10,7 @@ import { SourceLine } from "@/components/SourceLine";
 import { AirportCode, Ticket, TicketHeaderRow } from "@/components/Ticket";
 import { flightAirline, cityName, dayLabel, flightNumber, timeOf } from "@/format";
 import type { FlightStatus, Ticket as TicketData } from "@/types";
-import { useT } from "@/i18n/useT";
+import { useLang, useT } from "@/i18n/useT";
 
 function CancelledRoute() {
   return (
@@ -46,6 +46,7 @@ interface CancelledViewProps {
 
 export function CancelledView({ ticket, flight, onClose }: CancelledViewProps) {
   const t = useT();
+  const lang = useLang();
   const airline = flightAirline(ticket.airline_iata, flight);
 
   const top = (
@@ -74,7 +75,7 @@ export function CancelledView({ ticket, flight, onClose }: CancelledViewProps) {
     <View>
       <DisruptionBanner kind="cancelled" title={t("cancelledTitle")} subtitle={t("cancelledBannerHint")} />
       <FadeInUp index={2} className="mt-[14px]">
-        <FlightHeader label={t("myFlightLabel", { day: dayLabel(ticket.date) })} title={t("toCity", { city: cityName(ticket.to) })} status="cancelled" onClose={onClose} />
+        <FlightHeader label={t("myFlightLabel", { day: dayLabel(ticket.date, lang) })} title={t("toCity", { city: cityName(ticket.to) })} status="cancelled" onClose={onClose} />
       </FadeInUp>
       <FadeInUp index={3} className="mt-4">
         <Ticket top={top} bottom={bottom} />

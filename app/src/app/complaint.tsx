@@ -180,7 +180,7 @@ export default function ComplaintScreen() {
 
         <FadeInUp index={1} className="flex-row flex-wrap gap-1.5">
           {compensation ? <Chip text={`€${compensation} · EU261 Art. 7`} highlighted /> : null}
-          <Chip text={`${flightNumber(ticket.flight_iata)} · ${shortDate(ticket.date)}`} />
+          <Chip text={`${flightNumber(ticket.flight_iata)} · ${shortDate(ticket.date, lang)}`} />
           <Chip text={t("mealsHotelChip")} />
         </FadeInUp>
 

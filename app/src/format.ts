@@ -1,3 +1,4 @@
+import { LOCALES, type Lang } from "@/i18n/translate";
 import type { TFunction } from "@/i18n/useT";
 
 const AIRLINE_NAMES: Record<string, string> = {
@@ -17,13 +18,6 @@ const CITY_NAMES: Record<string, string> = {
   CDG: "Paris",
   VIE: "Vienna",
 };
-
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const LONG_MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export function airlineName(airlineIata: string): string {
   return AIRLINE_NAMES[airlineIata] ?? airlineIata;
@@ -81,23 +75,22 @@ export function timeOf(isoDate: string | null | undefined): string {
   return isoDate.slice(11, 16);
 }
 
-export function shortDate(isoDate: string): string {
-  const day = Number(isoDate.slice(8, 10));
-  const month = MONTHS[Number(isoDate.slice(5, 7)) - 1];
-  return `${day} ${month}`;
-}
-
-export function longDate(isoDate: string): string {
-  const day = Number(isoDate.slice(8, 10));
-  const month = LONG_MONTHS[Number(isoDate.slice(5, 7)) - 1];
-  const year = isoDate.slice(0, 4);
-  return `${day} ${month} ${year}`;
-}
-
-export function dayLabel(isoDate: string): string {
+function formatDate(isoDate: string, lang: Lang, options: Intl.DateTimeFormatOptions): string {
   const date = new Date(`${isoDate.slice(0, 10)}T12:00:00Z`);
-  const weekday = WEEKDAYS[date.getUTCDay()];
-  return `${weekday} ${shortDate(isoDate)}`;
+  const formatter = new Intl.DateTimeFormat(LOCALES[lang] ?? LOCALES.en, { ...options, timeZone: "UTC" });
+  return formatter.format(date);
+}
+
+export function shortDate(isoDate: string, lang: Lang): string {
+  return formatDate(isoDate, lang, { day: "numeric", month: "short" });
+}
+
+export function longDate(isoDate: string, lang: Lang): string {
+  return formatDate(isoDate, lang, { day: "numeric", month: "long", year: "numeric" });
+}
+
+export function dayLabel(isoDate: string, lang: Lang): string {
+  return formatDate(isoDate, lang, { weekday: "short", day: "numeric", month: "short" });
 }
 
 export function addMinutes(isoDate: string | null | undefined, minutes: number): string | null {

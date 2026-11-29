@@ -211,7 +211,7 @@ function getMockComplaint(request: ComplaintRequest): ComplaintResponse {
   const { ticket, flight } = request;
   const airline = flightAirline(ticket.airline_iata, flight);
   const number = flightNumber(ticket.flight_iata);
-  const date = longDate(ticket.date);
+  const date = longDate(ticket.date, "en");
   const amount = compensationForDistance(flight.distance_km) ?? 400;
   const from = `${cityName(ticket.from)} (${ticket.from})`;
   const to = `${cityName(ticket.to)} (${ticket.to})`;
@@ -228,7 +228,7 @@ function getMockComplaint(request: ComplaintRequest): ComplaintResponse {
     "[Full name]",
   ].join("\n");
   return {
-    subject: `Compensation claim under EC 261/2004 — flight ${number}, ${shortDate(ticket.date)} ${ticket.date.slice(0, 4)}`,
+    subject: `Compensation claim under EC 261/2004 — flight ${number}, ${shortDate(ticket.date, "en")} ${ticket.date.slice(0, 4)}`,
     body,
     to_email: null,
   };
