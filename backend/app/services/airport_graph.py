@@ -274,6 +274,20 @@ def _walk_steps(iata: str, g: nx.Graph, path: list[str], lang: str = route_text.
     steps: list[str] = []
     seen: set[str] = set()
     last_floor = g.nodes[path[0]].get("floor")
+    start_zone, end_zone = g.nodes[path[0]].get("zone"), g.nodes[path[-1]].get("zone")
+
+    def control_needed(control: str) -> bool:
+        """A control step only when the two ends of the trip need it: passport control between
+        non-Schengen and anything else, security between landside and airside. Intermediate
+        nodes can carry a wrong OSM zone (BUD: nodes right after security marked non-Schengen),
+        which must not turn into "go through passport control" on the way to a Schengen gate."""
+        if not start_zone or not end_zone:
+            return True
+        if control == "passport":
+            return (start_zone == "airside_non_schengen") != (end_zone == "airside_non_schengen")
+        if control == "security":
+            return (start_zone == "landside") != (end_zone == "landside")
+        return True
 
     def add(text: str) -> None:
         if text not in seen:
@@ -289,7 +303,7 @@ def _walk_steps(iata: str, g: nx.Graph, path: list[str], lang: str = route_text.
 
         leaving_airside = etype == "security" and target.get("zone") == "landside"
         if etype in CONTROL_TYPES:
-            if not leaving_airside:
+            if not leaving_airside and control_needed(etype):
                 add(route_text.step(lang, etype))
             if floor != last_floor:
                 add(route_text.step(lang, "go_to_level", floor=floor))

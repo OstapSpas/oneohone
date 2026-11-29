@@ -401,3 +401,17 @@ def test_no_build_for_unsupported_airport(client, monkeypatch) -> None:
     monkeypatch.setattr(ab, "request", lambda *a, **kw: called.append(a) or {"status": "queued"})
     client.get("/api/airports/detect", params={"lat": 38.7742, "lon": -9.1342})   # Lisbon, not supported
     assert called == []
+
+
+def test_control_steps_follow_the_trip_ends(client) -> None:
+    """Landside -> Schengen gate: security only. Some BUD nodes right after security carry a wrong
+    OSM zone (non-Schengen); that must not become 'go through passport control'."""
+    from app.services import airport_graph as ag
+    land = ag.nearest_node("BUD", 47.4329, 19.2605, 0)
+    to_schengen = ag.route("BUD", land, "A3")["steps"]
+    assert "Go through security" in to_schengen and "Go through passport control" not in to_schengen
+    non_schengen_gate = next(p["id"] for p in ag.places("BUD") if p["category"] == "gate" and p.get("zone") == "airside_non_schengen")
+    to_non_schengen = ag.route("BUD", land, non_schengen_gate)["steps"]
+    assert "Go through security" in to_non_schengen and "Go through passport control" in to_non_schengen
+    between_piers = ag.route("BUD", ag.resolve("BUD", "A3"), non_schengen_gate)["steps"]
+    assert "Go through passport control" in between_piers and "Go through security" not in between_piers
