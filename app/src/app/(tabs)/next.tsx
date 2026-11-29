@@ -3,14 +3,14 @@ import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Animated, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { getPlaces, getRoute, isServerUnreachable } from "@/api";
+import { getRoute, isServerUnreachable } from "@/api";
 import { EASE_OUT } from "@/animation";
 import colors from "@/colors";
 import { CategoryPicker } from "@/components/CategoryPicker";
 import { FadeInUp } from "@/components/FadeInUp";
 import { FilterChips } from "@/components/FilterChips";
-import { Icon } from "@/components/Icon";
 import { LanguagePill } from "@/components/LanguagePill";
+import { LocationPill } from "@/components/LocationPill";
 import { MonoLabel } from "@/components/MonoLabel";
 import { PlaceSectionRow } from "@/components/PlaceSectionRow";
 import { RouteRow } from "@/components/RouteRow";
@@ -21,11 +21,9 @@ import { loadPlaceItems, type PlaceItem } from "@/places";
 import { buildSections, findPlaces, type CategoryChoice, type FilterId, type SectionId } from "@/placeSections";
 import { openMap } from "@/navigation";
 import { useStore } from "@/store";
-import type { Place } from "@/types";
 import { useNow } from "@/useNow";
 
 const DEFAULT_START_NODE = "skycourt";
-const DEFAULT_START_NAME = "SkyCourt";
 const BUFFER_MIN = 15;
 
 interface TimeBudget {
@@ -50,17 +48,6 @@ function defaultFilters(needsStepFree: boolean): FilterId[] {
     return ["open", "fits", "step"];
   }
   return ["open", "fits"];
-}
-
-function locationText(places: Place[], node: string): string {
-  if (node === DEFAULT_START_NODE) {
-    return `${DEFAULT_START_NAME} · Level 1`;
-  }
-  const placeAtNode = places.find((place) => place.node_id === node);
-  if (!placeAtNode) {
-    return `${DEFAULT_START_NAME} · Level 1`;
-  }
-  return `${placeAtNode.name} · Level ${placeAtNode.floor}`;
 }
 
 function BudgetBar({ budget }: { budget: TimeBudget }) {
@@ -111,7 +98,6 @@ export default function NextScreen() {
   const startNode = locationNode ?? DEFAULT_START_NODE;
   const gate = flight?.gate ?? null;
 
-  const [rawPlaces, setRawPlaces] = useState<Place[]>([]);
   const [placeItems, setPlaceItems] = useState<PlaceItem[]>([]);
   const [minutesToGate, setMinutesToGate] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -121,12 +107,6 @@ export default function NextScreen() {
   const [category, setCategory] = useState<CategoryChoice>("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [filters, setFilters] = useState<FilterId[]>(() => defaultFilters(needsStepFree));
-
-  useEffect(() => {
-    getPlaces()
-      .then(setRawPlaces)
-      .catch(() => setRawPlaces([]));
-  }, []);
 
   useEffect(() => {
     setLoading(true);
@@ -201,13 +181,7 @@ export default function NextScreen() {
       keyboardDismissMode="on-drag"
     >
       <FadeInUp index={0} className="flex-row items-center justify-between">
-        <View className="h-9 flex-row items-center gap-[7px] rounded-full border border-line bg-card pl-2.5 pr-3">
-          <Icon name="pin" color="blue" size={16} />
-          <MonoLabel colorClass="text-ink" sizeClass="text-[11px] tracking-[1px]">
-            {locationText(rawPlaces, startNode)}
-          </MonoLabel>
-          <Icon name="chevronDown" color="muted" size={12} strokeWidth={2.5} />
-        </View>
+        <LocationPill />
         <LanguagePill />
       </FadeInUp>
 

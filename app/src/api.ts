@@ -21,6 +21,7 @@ import {
   shortDuration,
 } from "@/format";
 import type {
+  AirportNode,
   ChatRequest,
   ChatResponse,
   ComplaintRequest,
@@ -433,6 +434,10 @@ export function getAirportRoute(from: string, to: string, accessible = false, ai
 
 export function getNearestNode(lat: number, lon: number, floor: number, airport = AIRPORT): Promise<MapNode> {
   return getJson(`/api/airport/${airport}/nearest`, { lat, lon, floor });
+}
+
+export function getAirportNode(nodeId: string, airport = AIRPORT): Promise<AirportNode> {
+  return getJson(`/api/airport/${airport}/node/${encodeURIComponent(nodeId)}`);
 }
 
 export function detectAirportAt(lat: number, lon: number): Promise<DetectResponse> {

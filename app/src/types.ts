@@ -177,6 +177,14 @@ export interface MapNode {
   floor: number;
 }
 
+export interface AirportNode {
+  id: string;
+  lat: number;
+  lon: number;
+  floor: number;
+  zone?: Zone | null;
+}
+
 export interface DetectedAirport {
   iata: string;
   name: string;

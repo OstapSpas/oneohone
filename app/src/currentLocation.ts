@@ -1,0 +1,56 @@
+import { useEffect, useState } from "react";
+
+import { getAirportNode } from "@/api";
+import { useStore } from "@/store";
+import type { Zone } from "@/types";
+
+export const ZONE_LABELS: Record<Zone, string> = {
+  landside: "Landside",
+  airside_schengen: "Schengen",
+  airside_non_schengen: "Non-Schengen",
+};
+
+export interface CurrentLocation {
+  airport: string;
+  zone: Zone | null;
+  floor: number | null;
+}
+
+export function useCurrentLocation(): CurrentLocation {
+  const detectedAirport = useStore((state) => state.airport);
+  const navigation = useStore((state) => state.navigation);
+  const [zone, setZone] = useState<Zone | null>(null);
+
+  const position = navigation.position;
+  const nodeId = position ? position.nodeId : null;
+  const airport = detectedAirport ? detectedAirport.iata : navigation.airport;
+
+  useEffect(() => {
+    setZone(null);
+    if (!nodeId) {
+      return;
+    }
+    getAirportNode(nodeId, navigation.airport)
+      .then((node) => setZone(node.zone ?? null))
+      .catch(() => setZone(null));
+  }, [nodeId, navigation.airport]);
+
+  return { airport, zone, floor: position ? position.floor : null };
+}
+
+export function levelText(floor: number): string {
+  return `Level ${floor}`;
+}
+
+export function locationText(location: CurrentLocation): string {
+  const parts: string[] = [];
+  if (location.zone) {
+    parts.push(ZONE_LABELS[location.zone]);
+  } else {
+    parts.push(location.airport);
+  }
+  if (location.floor !== null) {
+    parts.push(levelText(location.floor));
+  }
+  return parts.join(" · ");
+}
