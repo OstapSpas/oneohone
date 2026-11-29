@@ -426,10 +426,23 @@ def test_places_have_venue_photos_where_budhu_has_one(client) -> None:
     """image_url = the venue's bud.hu og:image link (tools/fetch_venue_images.py); None -> category tile."""
     by_id = {p["id"]: p for p in client.get("/api/places").json()}
     assert by_id["cafe_starbucks_skycourt"]["image_url"].startswith("https://www.bud.hu/")
-    assert by_id["toilet_sky"]["image_url"] is None                       # no venue page -> app shows the tile
+    assert by_id["toilet_sky"]["image_url"]                               # no venue page -> generic toilet photo
     walking = client.get("/api/places", params={"from": "skycourt", "gate": "A3"}).json()
     assert any(p["image_url"] for p in walking)                           # kept with walking minutes too
     one = client.get("/api/places/food_leroy_skycourt").json()
     assert one["image_url"]
     on_map = client.get("/api/airport/BUD/places").json()["places"]
     assert sum(1 for p in on_map if p.get("image_url")) >= 15
+
+
+
+def test_generic_photos_for_places_every_airport_has(client) -> None:
+    """Toilets, ATMs, exchange, lounge… get a free-licence photo; CC BY/BY-SA ones carry the credit;
+    cafés/restaurants/shops never get a generic photo (it would show another brand)."""
+    by_id = {p["id"]: p for p in client.get("/api/places").json()}
+    assert by_id["toilet_sky"]["image_credit"] is None                    # public domain
+    assert "CC BY-SA" in by_id["exchange_land"]["image_credit"]           # exchange, not a generic shop
+    assert "Wikimedia Commons" in by_id["atm_sky"]["image_credit"]
+    mad = client.get("/api/airport/MAD/places").json()["places"]
+    assert any(p.get("image_url") for p in mad if p["category"] == "toilet")
+    assert not any(p.get("image_url") for p in mad if p["category"] in ("cafe", "food", "shop"))

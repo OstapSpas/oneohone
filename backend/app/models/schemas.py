@@ -97,6 +97,7 @@ class Place(BaseModel):
     map_place_id: Optional[str] = None
     # venue photo (bud.hu og:image link, pictures stay on bud.hu); None -> app shows the category tile
     image_url: Optional[str] = None
+    image_credit: Optional[str] = None   # author + licence, to show with a Wikimedia Commons photo
 
 
 class PathPoint(BaseModel):

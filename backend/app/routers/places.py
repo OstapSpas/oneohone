@@ -42,10 +42,15 @@ async def list_places(
             ranked.sort(key=lambda t: t[0])
             items = [p for _, p in ranked]
 
-    items = [{**p, "image_url": venue_images.image_for(p.get("url"))} for p in _with_map_links(items)]
+    items = [_with_photo(p) for p in _with_map_links(items)]
     if from_:
         return _with_walking(items, from_, gate, accessible)
     return [Place(**p) for p in items]
+
+
+def _with_photo(place: dict) -> dict:
+    url, credit = venue_images.photo_for(place)
+    return {**place, "image_url": url, "image_credit": credit}
 
 
 def _with_map_links(items: list[dict]) -> list[dict]:
@@ -103,4 +108,4 @@ async def get_place(place_id: str) -> Place:
     place = data.place_index().get(place_id)
     if not place:
         raise HTTPException(status_code=404, detail=f"Місце '{place_id}' не знайдено")
-    return Place(**{**place, "image_url": venue_images.image_for(place.get("url"))})
+    return Place(**_with_photo(place))
