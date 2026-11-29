@@ -9,6 +9,7 @@ import { Icon } from "@/components/Icon";
 import { LogoBadge } from "@/components/LogoBadge";
 import { MonoLabel } from "@/components/MonoLabel";
 import { QuickQuestions } from "@/components/QuickQuestions";
+import { useCurrentLocation, ZONE_LABELS } from "@/currentLocation";
 import { flightNumber, passengerFirstName } from "@/format";
 import { useStore } from "@/store";
 import type { Need, UiChatMessage } from "@/types";
@@ -27,17 +28,21 @@ function useContextChips(): string[] {
   const ticket = useStore((state) => state.ticket);
   const needs = useStore((state) => state.needs);
   const airport = useStore((state) => state.airport);
+  const location = useCurrentLocation();
   const chips: string[] = [];
-  if (ticket) {
+  if (ticket && ticket.flight_iata) {
     chips.push(flightNumber(ticket.flight_iata));
   }
-  if (airport) {
+  if (airport && airport.city) {
     chips.push(airport.city);
+  }
+  if (location.zone) {
+    chips.push(t(ZONE_LABELS[location.zone]));
   }
   for (const need of needs) {
     chips.push(t(NEED_LABELS[need]));
   }
-  return chips;
+  return chips.filter((chip) => chip.trim() !== "");
 }
 
 interface WelcomeProps {
@@ -61,15 +66,17 @@ function Welcome({ firstName, chips, onAsk }: WelcomeProps) {
             {t("welcomeText")}
           </Text>
         </FadeInUp>
-        <FadeInUp index={2} className="mt-3 flex-row flex-wrap justify-center gap-1.5">
-          {chips.map((chip) => (
-            <View key={chip} className="rounded-[9px] border border-line bg-card px-[9px] py-[5px]">
-              <MonoLabel colorClass="text-text2" sizeClass="text-[10.5px] tracking-[1px]">
-                {chip}
-              </MonoLabel>
-            </View>
-          ))}
-        </FadeInUp>
+        {chips.length > 0 ? (
+          <FadeInUp index={2} className="mt-3 flex-row flex-wrap justify-center gap-1.5">
+            {chips.map((chip) => (
+              <View key={chip} className="rounded-[9px] border border-line bg-card px-[9px] py-[5px]">
+                <MonoLabel colorClass="text-text2" sizeClass="text-[10.5px] tracking-[1px]">
+                  {chip}
+                </MonoLabel>
+              </View>
+            ))}
+          </FadeInUp>
+        ) : null}
       </View>
       <QuickQuestions onAsk={onAsk} />
     </ScrollView>
@@ -93,9 +100,11 @@ function ChatHeader({ chips, onNewChat }: ChatHeaderProps) {
       </View>
       <View className="flex-1">
         <Text className="font-inter-extrabold text-[17px] text-ink">Air Buddy</Text>
-        <MonoLabel sizeClass="text-[10px] tracking-[0.8px]" className="mt-0.5">
-          {[t("knows"), ...chips].join(" · ")}
-        </MonoLabel>
+        {chips.length > 0 ? (
+          <MonoLabel sizeClass="text-[10px] tracking-[0.8px]" className="mt-0.5">
+            {[t("knows"), ...chips].join(" · ")}
+          </MonoLabel>
+        ) : null}
       </View>
       <Pressable
         onPress={onNewChat}

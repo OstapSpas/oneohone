@@ -177,6 +177,7 @@ interface AppState {
   reportFlightStatus: (state: FlightState) => Promise<void>;
   toggleMockBoarding: () => Promise<void>;
   askBuddy: (text: string) => Promise<void>;
+  startChat: (text: string) => Promise<void>;
   addAssistantNote: (text: string) => void;
   clearChat: () => void;
   setNavAirport: (airport: string) => void;
@@ -346,6 +347,11 @@ export const useStore = create<AppState>()(
           };
         }
         set({ chat: [...get().chat, reply], chatLoading: false });
+      },
+
+      startChat: async (text) => {
+        set({ chat: [] });
+        await get().askBuddy(text);
       },
 
       addAssistantNote: (text) => {

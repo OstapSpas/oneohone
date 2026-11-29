@@ -94,10 +94,16 @@ export function passengerShortName(fullName: string): string {
   return `${firstName} ${lastName.charAt(0)}.`;
 }
 
+const NAME_TITLES = ["MR", "MRS", "MS", "MISS", "MSTR", "DR"];
+
 export function passengerFirstName(fullName: string): string {
   const parts = fullName.split("/");
-  const firstName = parts.length < 2 ? parts[0] : parts[1];
-  return capitalize(firstName.trim());
+  const givenNames = parts.length < 2 ? parts[0] : parts[1];
+  const words = givenNames.trim().split(/\s+/).filter((word) => !NAME_TITLES.includes(word.toUpperCase()));
+  if (words.length === 0) {
+    return "";
+  }
+  return capitalize(words[0]);
 }
 
 function capitalize(word: string): string {

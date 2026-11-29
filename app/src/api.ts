@@ -395,7 +395,7 @@ export function setDemoFlightStatus(flightIata: string, state: "on_time" | "dela
 
 export function findTicketByFlightNumber(flightIata: string): Promise<Ticket> {
   if (USE_MOCKS) {
-    const ticket: Ticket = { ...(ticketMock as Ticket), flight_iata: flightIata, airline_iata: flightIata.slice(0, 2) };
+    const ticket: Ticket = { ...(ticketMock as Ticket), passenger_name: "", flight_iata: flightIata, airline_iata: flightIata.slice(0, 2) };
     return waitAndReturn(ticket);
   }
   return getFlight(flightIata).then((flight) => {

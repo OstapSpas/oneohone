@@ -19,6 +19,7 @@ import { getDelayRights, type DelayRights } from "@/delayRights";
 import { getFlightState } from "@/flightState";
 import { openAirlineDesk, openMap } from "@/navigation";
 import { useStore } from "@/store";
+import { useAskAboutRights } from "@/useAskAboutRights";
 import type { FlightStatus, Hotel, RightsResponse, Ticket } from "@/types";
 import type { TextKey } from "@/i18n/translate";
 import { useLang, useT, type TFunction } from "@/i18n/useT";
@@ -303,6 +304,7 @@ export default function DisruptionScreen() {
   const flight = useStore((state) => state.flight);
   const needs = useStore((state) => state.needs);
   const refreshFlight = useStore((state) => state.refreshFlight);
+  const askAboutRights = useAskAboutRights();
 
   const [rights, setRights] = useState<RightsResponse | null>(null);
   const [rightsLoading, setRightsLoading] = useState(true);
@@ -443,7 +445,7 @@ export default function DisruptionScreen() {
         </FadeInUp>
       ) : null}
 
-      <Text onPress={() => router.navigate("/assistant")} className="py-1 text-center font-inter-bold text-[14px] text-blue">
+      <Text onPress={askAboutRights} className="py-1 text-center font-inter-bold text-[14px] text-blue">
         {t("askAboutRights")}
       </Text>
 

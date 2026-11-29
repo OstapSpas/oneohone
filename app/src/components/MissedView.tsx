@@ -14,6 +14,7 @@ import { AirportCode, Ticket, TicketHeaderRow } from "@/components/Ticket";
 import { flightAirline, cityName, dayLabel, flightNumber, timeOf } from "@/format";
 import { openAirlineDesk } from "@/navigation";
 import { useStore } from "@/store";
+import { useAskAboutRights } from "@/useAskAboutRights";
 import type { FlightStatus, Ticket as TicketData } from "@/types";
 import { useLang, useT } from "@/i18n/useT";
 
@@ -71,6 +72,7 @@ export function MissedView({ ticket, flight, onClose }: MissedViewProps) {
   const t = useT();
   const lang = useLang();
   const reset = useStore((state) => state.reset);
+  const askAboutRights = useAskAboutRights();
 
   const airline = flightAirline(ticket, flight);
   const departedTime = timeOf(flight.actual_dep ?? flight.estimated_dep ?? flight.scheduled_dep);
@@ -106,7 +108,7 @@ export function MissedView({ ticket, flight, onClose }: MissedViewProps) {
         <Icon name="info" color="text2" size={17} strokeWidth={2.2} />
         <Text className="flex-1 font-inter text-[13px] leading-[18px] text-text2">
           {t("missedInfoStart")} <Text className="font-inter-bold">{t("missedInfoBold")}</Text> {t("missedInfoEnd")}{" "}
-          <Text className="font-inter-bold text-blue" onPress={() => router.navigate("/assistant")}>
+          <Text className="font-inter-bold text-blue" onPress={askAboutRights}>
             {t("missedInfoLink")}
           </Text>
         </Text>
