@@ -11,7 +11,7 @@ import { EmptyPlaces } from "@/components/EmptyPlaces";
 import { ExploreNextView } from "@/components/ExploreNextView";
 import { FadeInUp } from "@/components/FadeInUp";
 import { FilterChips } from "@/components/FilterChips";
-import { LanguagePill } from "@/components/LanguagePill";
+import { LanguagePill, TAB_PILL_HEIGHT } from "@/components/LanguagePill";
 import { LocationPill } from "@/components/LocationPill";
 import { MonoLabel } from "@/components/MonoLabel";
 import { PlaceSectionRow } from "@/components/PlaceSectionRow";
@@ -176,7 +176,7 @@ function FlightNext() {
     >
       <FadeInUp index={0} className="flex-row items-center justify-between">
         <LocationPill />
-        <LanguagePill />
+        <LanguagePill height={TAB_PILL_HEIGHT} />
       </FadeInUp>
 
       <FadeInUp index={1} className="mt-4">
