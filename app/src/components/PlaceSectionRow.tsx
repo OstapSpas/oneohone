@@ -18,9 +18,10 @@ interface PlaceSectionRowProps {
   section: PlaceSection;
   onSeeAll: () => void;
   onOpenPlace: (placeId: string) => void;
+  showFit?: boolean;
 }
 
-export function PlaceSectionRow({ section, onSeeAll, onOpenPlace }: PlaceSectionRowProps) {
+export function PlaceSectionRow({ section, onSeeAll, onOpenPlace, showFit = true }: PlaceSectionRowProps) {
   const t = useT();
   return (
     <View>
@@ -41,7 +42,7 @@ export function PlaceSectionRow({ section, onSeeAll, onOpenPlace }: PlaceSection
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-5 mt-3" contentContainerClassName="gap-3 px-5 pb-1">
         {section.items.map((item) => (
-          <PlaceCard key={item.place.id} place={item.place} placeFit={item.placeFit} onPress={() => onOpenPlace(item.place.id)} />
+          <PlaceCard key={item.place.id} place={item.place} placeFit={showFit ? item.placeFit : null} onPress={() => onOpenPlace(item.place.id)} />
         ))}
       </ScrollView>
     </View>

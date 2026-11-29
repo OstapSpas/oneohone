@@ -178,6 +178,7 @@ export default function MapScreen() {
   const setNavPosition = useStore((state) => state.setNavPosition);
   const setNavRoute = useStore((state) => state.setNavRoute);
   const detectedAirport = useStore((state) => state.airport);
+  const exploreAirport = useStore((state) => state.exploreAirport);
   const accessible = needs.includes("wheelchair");
   const { airport, destination, position, route } = navigation;
 
@@ -387,7 +388,7 @@ export default function MapScreen() {
   const positionFresh = isPositionFresh(position);
   const statusText = positionFresh ? t("positionSet") : t("positionNotSet");
 
-  if (detectedAirport && !detectedAirport.hasMap) {
+  if (detectedAirport && !detectedAirport.hasMap && !exploreAirport) {
     return (
       <View className="flex-1 bg-bg px-5" style={{ paddingTop: insets.top + 16 }}>
         <View className="flex-row items-end justify-between">

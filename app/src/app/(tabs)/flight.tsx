@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrivedView } from "@/components/ArrivedView";
 import { CancelledView } from "@/components/CancelledView";
 import { DelayedView } from "@/components/DelayedView";
+import { ExploreFlightView } from "@/components/ExploreFlightView";
 import { FlightProblemSheet } from "@/components/FlightProblemSheet";
 import { MissedView } from "@/components/MissedView";
 import { OnTimeView } from "@/components/OnTimeView";
@@ -46,7 +47,7 @@ function FlightContent({ ticket, flight, boarded, phase, onClose }: FlightConten
   return <OnTimeView ticket={ticket} flight={flight} onClose={onClose} />;
 }
 
-export default function FlightScreen() {
+function TicketFlight() {
   const t = useT();
   const insets = useSafeAreaInsets();
   const ticket = useStore((state) => state.ticket);
@@ -107,4 +108,15 @@ export default function FlightScreen() {
       </Overlay>
     </>
   );
+}
+
+export default function FlightScreen() {
+  const ticket = useStore((state) => state.ticket);
+  const exploreAirport = useStore((state) => state.exploreAirport);
+
+  if (!ticket && exploreAirport) {
+    return <ExploreFlightView airport={exploreAirport} />;
+  }
+
+  return <TicketFlight />;
 }

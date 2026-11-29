@@ -6,10 +6,13 @@ import type { TFunction } from "@/i18n/useT";
 
 export type FilterId = "open" | "fits" | "step" | "budget";
 export type CategoryChoice = PlaceKind | "all";
-export type SectionId = "near" | "route" | "recommended";
+export type SectionId = "near" | "route" | "recommended" | "popular" | "quiet";
 
 export const FILTER_IDS: FilterId[] = ["open", "fits", "step", "budget"];
-export const SECTION_IDS: SectionId[] = ["near", "route", "recommended"];
+export const SECTION_IDS: SectionId[] = ["near", "route", "recommended", "popular", "quiet"];
+export const FLIGHT_SECTION_IDS: SectionId[] = ["near", "route", "recommended"];
+export const EXPLORE_SECTION_IDS: SectionId[] = ["near", "popular", "quiet"];
+export const EXPLORE_FILTER_IDS: FilterId[] = ["open", "step", "budget"];
 
 export const FILTER_LABELS: Record<FilterId, TextKey> = {
   open: "filterOpen",
@@ -19,6 +22,9 @@ export const FILTER_LABELS: Record<FilterId, TextKey> = {
 };
 
 const MAX_RECOMMENDED = 5;
+const MAX_EXPLORE_SECTION = 8;
+const POPULAR_KINDS: PlaceKind[] = ["food", "coffee", "bakery", "shop"];
+const QUIET_KINDS: PlaceKind[] = ["lounge", "charge"];
 
 const FIT_RANK: Record<Fit, number> = {
   fits: 0,
@@ -116,6 +122,14 @@ function byRecommendation(stepFreeFirst: boolean) {
   };
 }
 
+function byQuietKind(a: SectionPlace, b: SectionPlace): number {
+  const kindDifference = QUIET_KINDS.indexOf(a.place.kind) - QUIET_KINDS.indexOf(b.place.kind);
+  if (kindDifference !== 0) {
+    return kindDifference;
+  }
+  return byWalk(a, b);
+}
+
 function routeTitle(gate: string | null, t: TFunction): string {
   if (gate) {
     return t("sectionRouteGate", { gate });
@@ -129,7 +143,26 @@ export function buildSection(
   gate: string | null,
   needsStepFree: boolean,
   t: TFunction,
+  airport = "",
 ): PlaceSection {
+  if (id === "popular") {
+    const popular = items.filter((item) => POPULAR_KINDS.includes(item.place.kind));
+    return {
+      id,
+      title: t("sectionPopular", { airport }),
+      subtitle: t("sectionPopularHint"),
+      items: [...popular].sort(byWalk).slice(0, MAX_EXPLORE_SECTION),
+    };
+  }
+  if (id === "quiet") {
+    const quiet = items.filter((item) => QUIET_KINDS.includes(item.place.kind));
+    return {
+      id,
+      title: t("sectionQuiet"),
+      subtitle: t("sectionQuietHint"),
+      items: [...quiet].sort(byQuietKind).slice(0, MAX_EXPLORE_SECTION),
+    };
+  }
   if (id === "route") {
     const onRoute = items.filter((item) => item.place.onRouteToGate);
     return {
@@ -157,5 +190,9 @@ export function buildSection(
 }
 
 export function buildSections(items: SectionPlace[], gate: string | null, needsStepFree: boolean, t: TFunction): PlaceSection[] {
-  return SECTION_IDS.map((id) => buildSection(id, items, gate, needsStepFree, t));
+  return FLIGHT_SECTION_IDS.map((id) => buildSection(id, items, gate, needsStepFree, t));
+}
+
+export function buildExploreSections(items: SectionPlace[], airport: string, needsStepFree: boolean, t: TFunction): PlaceSection[] {
+  return EXPLORE_SECTION_IDS.map((id) => buildSection(id, items, null, needsStepFree, t, airport));
 }

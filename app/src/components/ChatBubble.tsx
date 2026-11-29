@@ -9,6 +9,7 @@ import { Icon, type IconName } from "@/components/Icon";
 import { SourceChip } from "@/components/SourceChip";
 import { gateCode } from "@/mapBridge";
 import { openMap } from "@/navigation";
+import { useStore } from "@/store";
 import type { Action, NavDestination, UiChatMessage } from "@/types";
 import { useT, type TFunction } from "@/i18n/useT";
 
@@ -47,7 +48,7 @@ function runAction(action: Action) {
     router.navigate("/map");
     return;
   }
-  if (action.screen === "disruption") {
+  if (action.screen === "disruption" && useStore.getState().ticket) {
     router.push("/disruption");
     return;
   }

@@ -1,6 +1,6 @@
 import * as Clipboard from "expo-clipboard";
 import * as ImagePicker from "expo-image-picker";
-import { router } from "expo-router";
+import { Redirect, router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Animated, KeyboardAvoidingView, Linking, Platform, Pressable, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -155,7 +155,7 @@ export default function ComplaintScreen() {
   }
 
   if (!ticket) {
-    return null;
+    return <Redirect href="/" />;
   }
 
   const airline = flightAirline(ticket, flight);

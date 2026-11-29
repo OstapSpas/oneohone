@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { Redirect, router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Animated, Pressable, ScrollView, Text, View } from "react-native";
@@ -347,7 +347,7 @@ export default function DisruptionScreen() {
   }, [flightIata, ticket]);
 
   if (!ticket) {
-    return null;
+    return <Redirect href="/" />;
   }
 
   function toggleStep(id: string) {

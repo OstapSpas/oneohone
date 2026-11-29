@@ -33,6 +33,11 @@ export interface CurrentAirport {
   mapBuilding: boolean;
 }
 
+export interface ExploreAirport {
+  iata: string;
+  city: string;
+}
+
 export interface NearestAirport {
   iata: string;
   km: number;
@@ -139,11 +144,24 @@ function applyReport(flight: FlightStatus, reported: ReportedStatus | null): Fli
   return flight;
 }
 
-function chatAirport(airport: CurrentAirport | null, navigation: NavigationState): string {
+function chatAirport(explore: ExploreAirport | null, airport: CurrentAirport | null, navigation: NavigationState): string {
+  if (explore) {
+    return explore.iata;
+  }
   if (airport) {
     return airport.iata;
   }
   return navigation.airport || DEFAULT_AIRPORT;
+}
+
+function navAirportFor(explore: ExploreAirport | null, airport: CurrentAirport | null): string {
+  if (explore) {
+    return explore.iata;
+  }
+  if (airport) {
+    return airport.iata;
+  }
+  return DEFAULT_AIRPORT;
 }
 
 function chatLocationNode(navigation: NavigationState, legacyNode: string | null): string | null {
@@ -166,6 +184,8 @@ interface AppState {
   atAirport: boolean;
   atAirportManual: boolean;
   locationAsked: boolean;
+  exploreAirport: ExploreAirport | null;
+  exploreOffered: boolean;
   flight: FlightStatus | null;
   reportedStatus: ReportedStatus | null;
   boarded: boolean | null;
@@ -184,6 +204,9 @@ interface AppState {
   answerBoarding: (boarded: boolean) => void;
   setAtAirport: (atAirport: boolean) => void;
   setLocationAsked: () => void;
+  startExplore: (airport: ExploreAirport) => void;
+  stopExplore: () => void;
+  setExploreOffered: () => void;
   detectAirport: () => Promise<void>;
   setLocationNode: (node: string | null) => void;
   toggleNeed: (need: Need) => void;
@@ -213,6 +236,8 @@ export const useStore = create<AppState>()(
       atAirport: false,
       atAirportManual: false,
       locationAsked: false,
+      exploreAirport: null,
+      exploreOffered: false,
       flight: null,
       reportedStatus: null,
       boarded: null,
@@ -238,6 +263,7 @@ export const useStore = create<AppState>()(
         set({
           ticket: draft,
           draftTicket: null,
+          exploreAirport: null,
           flight,
           reportedStatus: null,
           boarded,
@@ -253,6 +279,18 @@ export const useStore = create<AppState>()(
         set({ atAirport, atAirportManual: atAirport, mode: pickMode(atAirport, get().flight, get().boarded) }),
 
       setLocationAsked: () => set({ locationAsked: true }),
+
+      startExplore: (airport) => {
+        set({ exploreAirport: airport, exploreOffered: true, chat: [] });
+        get().setNavAirport(airport.iata);
+      },
+
+      stopExplore: () => {
+        set({ exploreAirport: null, chat: [] });
+        get().setNavAirport(navAirportFor(null, get().airport));
+      },
+
+      setExploreOffered: () => set({ exploreOffered: true }),
 
       detectAirport: async () => {
         const coordinates = await readCoordinates();
@@ -276,7 +314,7 @@ export const useStore = create<AppState>()(
           atAirport,
           mode: pickMode(atAirport, get().flight, get().boarded),
         });
-        get().setNavAirport(airport ? airport.iata : DEFAULT_AIRPORT);
+        get().setNavAirport(navAirportFor(get().exploreAirport, airport));
       },
 
       setLocationNode: (node) => set({ locationNode: node }),
@@ -353,7 +391,7 @@ export const useStore = create<AppState>()(
             location_node: chatLocationNode(state.navigation, state.locationNode),
             needs: state.needs,
             history,
-            airport: chatAirport(state.airport, state.navigation),
+            airport: chatAirport(state.exploreAirport, state.airport, state.navigation),
           });
           reply = {
             id: makeId(),
@@ -403,6 +441,7 @@ export const useStore = create<AppState>()(
         set({
           ticket: null,
           draftTicket: null,
+          exploreAirport: null,
           atAirport: get().airport !== null,
           atAirportManual: false,
           flight: null,
@@ -428,6 +467,8 @@ export const useStore = create<AppState>()(
         atAirport: state.atAirport,
         atAirportManual: state.atAirportManual,
         locationAsked: state.locationAsked,
+        exploreAirport: state.exploreAirport,
+        exploreOffered: state.exploreOffered,
         boarded: state.boarded,
         locationNode: state.locationNode,
         needs: state.needs,

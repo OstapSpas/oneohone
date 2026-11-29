@@ -21,11 +21,13 @@ export interface CurrentLocation {
 export function useCurrentLocation(): CurrentLocation {
   const detectedAirport = useStore((state) => state.airport);
   const navigation = useStore((state) => state.navigation);
+  const exploring = useStore((state) => state.exploreAirport !== null && state.ticket === null);
   const [zone, setZone] = useState<Zone | null>(null);
 
   const position = navigation.position;
   const nodeId = position ? position.nodeId : null;
-  const airport = detectedAirport ? detectedAirport.iata : navigation.airport;
+  const useDetected = detectedAirport !== null && !exploring;
+  const airport = useDetected && detectedAirport ? detectedAirport.iata : navigation.airport;
 
   useEffect(() => {
     setZone(null);

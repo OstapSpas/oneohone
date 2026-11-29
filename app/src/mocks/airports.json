@@ -1,0 +1,24 @@
+{
+  "airports": [
+    {
+      "iata": "BUD",
+      "name": "Budapest Ferenc Liszt International Airport",
+      "city": "Budapest",
+      "country": "Hungary",
+      "schengen": true,
+      "has_map": true,
+      "timezone": "Europe/Budapest",
+      "geofence_radius_m": 3000
+    },
+    {
+      "iata": "MAD",
+      "name": "Madrid Barajas",
+      "city": "Madrid",
+      "country": "Spain",
+      "schengen": true,
+      "has_map": true,
+      "timezone": "Europe/Madrid",
+      "geofence_radius_m": 3000
+    }
+  ]
+}

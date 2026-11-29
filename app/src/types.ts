@@ -196,6 +196,10 @@ export interface DetectedAirport {
   geofence_radius_m: number;
 }
 
+export interface AirportsResponse {
+  airports: DetectedAirport[];
+}
+
 export interface MapBuildStatus {
   iata: string;
   status: string;

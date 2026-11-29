@@ -13,11 +13,13 @@ interface PlaceRowProps {
 export function PlaceRow({ place, onPress }: PlaceRowProps) {
   const t = useT();
   const look = CATEGORY_LOOKS[place.kind];
+  const knowsWalk = place.walkMinutes > 0;
+  const label = knowsWalk ? `${place.name}, ${place.walkMinutes} min` : place.name;
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${place.name}, ${place.walkMinutes} min`}
+      accessibilityLabel={label}
       className="flex-row items-center gap-3 rounded-[18px] border border-line bg-card px-3 py-2.5 active:opacity-80"
     >
       <View className={`h-10 w-10 items-center justify-center rounded-[13px] ${look.bgClass}`}>
@@ -29,10 +31,12 @@ export function PlaceRow({ place, onPress }: PlaceRowProps) {
         </Text>
         <PlaceInfo place={place} />
       </View>
-      <View className="items-center">
-        <Text className="font-inter-extrabold text-[17px] text-ink">{place.walkMinutes}</Text>
-        <Text className="font-mono text-[9px] text-muted">{t("minShort")}</Text>
-      </View>
+      {knowsWalk ? (
+        <View className="items-center">
+          <Text className="font-inter-extrabold text-[17px] text-ink">{place.walkMinutes}</Text>
+          <Text className="font-mono text-[9px] text-muted">{t("minShort")}</Text>
+        </View>
+      ) : null}
     </Pressable>
   );
 }

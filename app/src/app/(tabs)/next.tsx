@@ -1,12 +1,14 @@
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Animated, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Animated, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { getRoute, isServerUnreachable } from "@/api";
 import { EASE_OUT } from "@/animation";
 import colors from "@/colors";
 import { CategoryPicker } from "@/components/CategoryPicker";
+import { EmptyPlaces } from "@/components/EmptyPlaces";
+import { ExploreNextView } from "@/components/ExploreNextView";
 import { FadeInUp } from "@/components/FadeInUp";
 import { FilterChips } from "@/components/FilterChips";
 import { LanguagePill } from "@/components/LanguagePill";
@@ -77,19 +79,7 @@ function BudgetBar({ budget }: { budget: TimeBudget }) {
   );
 }
 
-function EmptyPlaces({ onClear }: { onClear: () => void }) {
-  const t = useT();
-  return (
-    <View className="mt-[22px] items-center gap-1.5 py-6">
-      <Text className="font-inter-bold text-[16px] text-ink">{t("nothingFits")}</Text>
-      <Pressable onPress={onClear} accessibilityRole="button" className="px-3 py-1.5 active:opacity-60">
-        <Text className="font-inter-bold text-[14px] text-blue">{t("clearFilters")}</Text>
-      </Pressable>
-    </View>
-  );
-}
-
-export default function NextScreen() {
+function FlightNext() {
   const t = useT();
   const insets = useSafeAreaInsets();
   const now = useNow();
@@ -243,4 +233,15 @@ export default function NextScreen() {
         : null}
     </ScrollView>
   );
+}
+
+export default function NextScreen() {
+  const ticket = useStore((state) => state.ticket);
+  const exploreAirport = useStore((state) => state.exploreAirport);
+
+  if (!ticket && exploreAirport) {
+    return <ExploreNextView airport={exploreAirport} />;
+  }
+
+  return <FlightNext />;
 }

@@ -34,13 +34,14 @@ function FilterChip({ label, active, onPress }: FilterChipProps) {
 interface FilterChipsProps {
   active: FilterId[];
   onToggle: (id: FilterId) => void;
+  ids?: FilterId[];
 }
 
-export function FilterChips({ active, onToggle }: FilterChipsProps) {
+export function FilterChips({ active, onToggle, ids = FILTER_IDS }: FilterChipsProps) {
   const t = useT();
   return (
     <FadeInUp distance={-6} className="mt-2.5 flex-row flex-wrap gap-1.5">
-      {FILTER_IDS.map((id) => (
+      {ids.map((id) => (
         <FilterChip key={id} label={t(FILTER_LABELS[id])} active={active.includes(id)} onPress={() => onToggle(id)} />
       ))}
     </FadeInUp>

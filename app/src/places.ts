@@ -1,4 +1,4 @@
-import { getPlaces, getRoute } from "@/api";
+import { getAirportPlaces, getPlaces, getRoute } from "@/api";
 import { closingTime } from "@/format";
 import type { Place, PlaceCategory } from "@/types";
 import type { TFunction } from "@/i18n/useT";
@@ -18,6 +18,8 @@ export interface PlaceItem {
   note?: string | null;
   priceLevel?: 1 | 2 | 3 | null;
 }
+
+const LEGACY_AIRPORT = "BUD";
 
 const KIND_BY_CATEGORY: Partial<Record<PlaceCategory, PlaceKind>> = {
   food: "food",
@@ -66,6 +68,21 @@ export async function loadPlaceItems(startNode: string, accessible: boolean, gat
     if (kind) {
       const walkMinutes = await walkMinutesTo(place, startNode, accessible);
       items.push(toPlaceItem(place, kind, walkMinutes));
+    }
+  }
+  return items;
+}
+
+export async function loadExplorePlaceItems(airport: string, startNode: string, accessible: boolean): Promise<PlaceItem[]> {
+  if (airport === LEGACY_AIRPORT) {
+    return loadPlaceItems(startNode, accessible, null);
+  }
+  const places = await getAirportPlaces(airport);
+  const items: PlaceItem[] = [];
+  for (const place of places) {
+    const kind = placeKind(place.category);
+    if (kind) {
+      items.push(toPlaceItem(place, kind, place.walk_minutes ?? 0));
     }
   }
   return items;

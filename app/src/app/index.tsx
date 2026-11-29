@@ -7,6 +7,7 @@ import { useStore } from "@/store";
 
 export default function Index() {
   const ticket = useStore((state) => state.ticket);
+  const exploreAirport = useStore((state) => state.exploreAirport);
   const [hydrated, setHydrated] = useState(useStore.persist.hasHydrated());
 
   useEffect(() => {
@@ -20,6 +21,10 @@ export default function Index() {
         <ActivityIndicator color={colors.blue} />
       </View>
     );
+  }
+
+  if (!ticket && exploreAirport) {
+    return <Redirect href="/next" />;
   }
 
   if (!ticket) {
