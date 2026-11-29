@@ -1,4 +1,4 @@
-# BUD Buddy — Frontend 2 Visual Direction
+# Air Buddy — Frontend 2 Visual Direction
 
 Design language for the airport map, indoor navigation, route visualization,
 place selection, and camera-based localization surfaces. Established in Figma
