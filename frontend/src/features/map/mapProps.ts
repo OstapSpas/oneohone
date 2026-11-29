@@ -24,6 +24,8 @@ export interface AirportMapProps {
   filterCategory: import('../../types').PlaceCategory | null;
   onSelectPlace: (placeId: string | null) => void;
   onClearCurrent: () => void;
+  /** Front 1 may handle externally supplied localization candidates. */
+  onSelectCandidate?: (nodeId: string) => void;
   /** Confirm an explicitly requested manual position. */
   onLongPressMap: (at: { x: number; y: number; floor: number }) => void;
   /** Dim non-selected markers (route active or place sheet open) — §4. */

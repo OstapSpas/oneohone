@@ -1,7 +1,11 @@
 /** Routes over mapped OSM corridor segments; incomplete same-floor paths are
  * shown as estimates. Geographic coordinates use x = longitude, y = latitude.
  */
-import circulation from '../../../map/airports/BUD/circulation.json';
+type Circulation = { features: Array<{ properties: { level?: string | null; repeat_on?: string | null; kind?: string }; geometry: { type: string; coordinates: unknown } }> };
+let circulation: Circulation | null = null;
+export function setRoutingData(data: Circulation | null) {
+  circulation = data?.features.some((f) => f.properties?.kind === 'corridor' && f.geometry?.type === 'LineString' && Array.isArray(f.geometry.coordinates) && f.geometry.coordinates.length > 1) ? data : null;
+}
 import type { Route } from '../../types';
 type Point = { x: number; y: number; floor: number };
 type Edge = { to: string; meters: number; kind: string };
@@ -27,7 +31,7 @@ function estimatedDirect(start: Point, end: Point): Route | null {
     steps: ['Approximate direct line — may cross obstacles. Follow airport signs.'] };
 }
 export function geographicRoute(start: Point, end: Point, _accessible: boolean): Route | null {
-  if (start.floor === -999 || end.floor === -999) return null;
+  if (!circulation || start.floor === -999 || end.floor === -999) return null;
   const nodes = new Map<string, Point>(), edges = new Map<string, Edge[]>(), segments: Segment[] = [];
   const add = (p: Point) => { const id = key(p.x, p.y, p.floor); nodes.set(id, p); if (!edges.has(id)) edges.set(id, []); return id; };
   const connect = (a: string, b: string, meters: number, kind: string) => { edges.get(a)!.push({to:b, meters, kind}); edges.get(b)!.push({to:a, meters, kind}); };
@@ -35,7 +39,7 @@ export function geographicRoute(start: Point, end: Point, _accessible: boolean):
   for (const f of circulation.features) {
     const tag = f.properties.level ?? f.properties.repeat_on;
     const floors = String(tag ?? '').split(';').map(x => x.trim()).filter(x => /^-?\d+$/.test(x)).map(Number);
-    if (f.properties.kind === 'elevator' && f.geometry.type === 'Point') { elevators.push({x:f.geometry.coordinates[0] as number, y:f.geometry.coordinates[1] as number, floors}); continue; }
+    if (f.properties.kind === 'elevator' && f.geometry.type === 'Point') { const c = f.geometry.coordinates as number[]; elevators.push({x:c[0], y:c[1], floors}); continue; }
     if (f.geometry.type !== 'LineString' || floors.length !== 1 || f.properties.kind !== 'corridor') continue;
     const coords = f.geometry.coordinates as number[][];
     for (let i = 1; i < coords.length; i++) {

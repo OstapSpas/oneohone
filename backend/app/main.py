@@ -1,5 +1,8 @@
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app.routers import ai
 
@@ -13,6 +16,7 @@ app.add_middleware(
 )
 
 app.include_router(ai.router, prefix="/api")
+app.mount("/map", StaticFiles(directory=str(Path(__file__).resolve().parent.parent / "web" / "map"), html=True), name="map")
 # Backend routers (ticket, flight, places, route, hotels, demo) go here:
 # app.include_router(flight.router, prefix="/api")
 

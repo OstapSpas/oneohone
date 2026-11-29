@@ -1,12 +1,16 @@
-import Constants from 'expo-constants';
-import { Platform } from 'react-native';
+import { API_URL } from "../../config";
 
-/** The same MapLibre page is served by Expo's public assets on web and native. */
+/** Airport selected by the host URL, or by the native app configuration. */
+export function airportCode(): string {
+  const query = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("airport") : null;
+  const code = (query || process.env.EXPO_PUBLIC_AIRPORT || "BUD").toUpperCase();
+  return /^[A-Z0-9]{3,4}$/.test(code) ? code : "BUD";
+}
+
+export function mapBaseUrl(): string {
+  return (process.env.EXPO_PUBLIC_MAP_URL || `${API_URL.replace(/\/$/, "")}/map/`).replace(/\/?$/, "/");
+}
+
 export function mapUrl(): string {
-  const override = process.env.EXPO_PUBLIC_MAP_URL;
-  const host = Constants.expoConfig?.hostUri;
-  const origin = Platform.OS === 'web' && typeof window !== 'undefined'
-    ? window.location.origin : host ? `http://${host}` : '';
-  const base = override || `${origin}/airport-map/index.html`;
-  return `${base}${base.includes('?') ? '&' : '?'}airport=BUD&embedded=1`;
+  return `${mapBaseUrl()}?airport=${encodeURIComponent(airportCode())}&embedded=1`;
 }

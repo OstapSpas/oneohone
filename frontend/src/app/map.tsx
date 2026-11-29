@@ -17,6 +17,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { useCanGoBack, useRouter } from "expo-router";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 import { AirportMap } from "../features/map/AirportMap";
+import { airportCode } from "../features/map/mapUrl";
 import { loadPlaces } from "../data/source";
 import { useMapStore } from "../store/mapStore";
 import { distance } from "../features/routing/geoRoute";
@@ -224,7 +225,7 @@ function Tag({
 
 function FloorSelector() {
   const [open, setOpen] = useState(false);
-  const { floor, setFloor } = useMapStore();
+  const { floor, floors, setFloor } = useMapStore();
   if (!open) {
     return (
       <Pressable
@@ -243,7 +244,7 @@ function FloorSelector() {
       className="overflow-hidden rounded-xl bg-white"
       style={{ width: 68, borderWidth: 1, borderColor: HAIR, shadowColor: "#141517", shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3 }}
     >
-      {[2, 1, 0, -999].map((f, i) => (
+      {[...floors, -999].map((f, i) => (
         <Pressable
           key={f}
           onPress={() => {
@@ -257,7 +258,7 @@ function FloorSelector() {
             marginLeft: 2,
             marginTop: i === 0 ? 2 : 2,
             borderRadius: 10,
-            marginBottom: i === 3 ? 2 : 0,
+            marginBottom: i === floors.length ? 2 : 0,
             backgroundColor: floor === f ? INK : "transparent",
           }}
         >
@@ -274,8 +275,9 @@ function FloorSelector() {
 
 function Header({ onBack, manual = false }: { onBack: () => void; manual?: boolean }) {
   const floor = useMapStore((s) => s.floor);
-  const title = floor === 0 ? "ARRIVALS" : "SKYCOURT";
-  const eyebrow =
+  const airport = airportCode();
+  const title = airport === "BUD" ? (floor === 0 ? "ARRIVALS" : "SKYCOURT") : airport;
+  const eyebrow = airport !== "BUD" ? (floor === -999 ? "UNKNOWN LEVEL" : `LEVEL ${floor}`) :
     floor === 0
       ? "GROUND LEVEL · L0"
       : floor === 2
@@ -340,7 +342,7 @@ export default function MapScreen() {
   } = useMapStore();
 
   useEffect(() => {
-    loadPlaces().then(setPlaces);
+    loadPlaces().then(({ places, floors, defaultFloor }) => { setPlaces(places); useMapStore.getState().setFloors(floors); if (defaultFloor !== null || floors.length) useMapStore.getState().setFloor(defaultFloor ?? floors[0]); });
   }, [setPlaces]);
 
   // toast auto-dismiss

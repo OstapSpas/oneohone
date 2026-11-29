@@ -10,6 +10,7 @@ import { distance, geographicRoute } from "../features/routing/geoRoute";
 
 export interface MapStore {
   floor: number;
+  floors: number[];
   places: Place[];
   route: Route | null;
   /** Per-transition "lift" | "escalator", index-aligned with route transitions. */
@@ -41,6 +42,7 @@ export interface MapStore {
   toast: { title: string; sub?: string } | null;
 
   setFloor: (floor: number) => void;
+  setFloors: (floors: number[]) => void;
   setPlaces: (places: Place[]) => void;
   setRoute: (route: Route | null, transitionKinds?: string[]) => void;
   setCurrent: (current: CurrentPosition | null) => void;
@@ -68,6 +70,7 @@ export interface MapStore {
 
 export const useMapStore = create<MapStore>((set, get) => ({
   floor: 1,
+  floors: [],
   places: [],
   route: null,
   transitionKinds: [],
@@ -91,6 +94,7 @@ export const useMapStore = create<MapStore>((set, get) => ({
   toast: null,
 
   setFloor: (floor) => set({ floor }),
+  setFloors: (floors) => set({ floors }),
   setPlaces: (places) => set({ places }),
   setRoute: (route, transitionKinds = []) =>
     set({ route, transitionKinds, walkedIndex: 0 }),

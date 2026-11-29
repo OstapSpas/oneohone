@@ -11,7 +11,14 @@ export function useMapBridge(props: AirportMapProps, post: (payload: string) => 
   useEffect(() => { sync(); }, [props.floor, props.current, props.route, props.manualMode, props.navigating, props.filterCategory, props.selectedPlaceId, props.places, sync]);
   const handleData = useCallback((raw: string) => {
     try {
-      const env = JSON.parse(raw); if (!env?.__budmap) return;
+      const env = JSON.parse(raw);
+      if (env?.type === 'selectCandidate') {
+        if (latest.current.onSelectCandidate) latest.current.onSelectCandidate(env.node_id);
+        else if (typeof document !== 'undefined' && typeof CustomEvent !== 'undefined') window.dispatchEvent(new CustomEvent('budmap:selectCandidate', { detail: env }));
+        else console.warn('No candidate selection handler registered', env.node_id);
+        return;
+      }
+      if (!env?.__budmap) return;
       if (env.msg.type === 'ready') sync();
       else if (env.msg.type === 'selectPlace') latest.current.onSelectPlace(env.msg.placeId);
       else if (env.msg.type === 'tapMap') latest.current.onLongPressMap(env.msg);
