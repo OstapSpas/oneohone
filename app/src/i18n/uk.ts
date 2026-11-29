@@ -278,7 +278,7 @@ export const uk: Dictionary = {
   imLost: "Я заблукав — оновити",
   places: "Місця",
   careMeals: "Їжа та напої",
-  careHotel: "Готель на ніч",
+  careHotel: "Готель, якщо на ніч",
   careTransfer: "Трансфер до готелю",
   careCalls: "2 дзвінки або листи",
   stepDesk: "Ідіть до стійки {airline}",

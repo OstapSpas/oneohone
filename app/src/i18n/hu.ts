@@ -278,7 +278,7 @@ export const hu: Dictionary = {
   imLost: "Eltévedtem — frissítés",
   places: "Helyek",
   careMeals: "Étel és ital",
-  careHotel: "Szállás éjszakára",
+  careHotel: "Szállás, ha éjszakázni kell",
   careTransfer: "Transzfer a szállodába",
   careCalls: "2 hívás vagy e-mail",
   stepDesk: "Menjen a(z) {airline} pulthoz",

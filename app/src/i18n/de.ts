@@ -278,7 +278,7 @@ export const de: Dictionary = {
   imLost: "Ich habe mich verlaufen — aktualisieren",
   places: "Orte",
   careMeals: "Essen & Getränke",
-  careHotel: "Hotel über Nacht",
+  careHotel: "Hotel bei Übernachtung",
   careTransfer: "Hoteltransfer",
   careCalls: "2 Anrufe oder E-Mails",
   stepDesk: "Gehen Sie zum {airline}-Schalter",

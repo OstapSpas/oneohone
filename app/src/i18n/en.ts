@@ -275,7 +275,7 @@ export const en = {
   imLost: "I'm lost — update",
   places: "Places",
   careMeals: "Meals & drinks",
-  careHotel: "Hotel overnight",
+  careHotel: "Hotel if overnight",
   careTransfer: "Hotel transfer",
   careCalls: "2 calls or emails",
   stepDesk: "Go to the {airline} desk",
