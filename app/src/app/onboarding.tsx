@@ -13,6 +13,7 @@ import { Icon } from "@/components/Icon";
 import { LanguagePill } from "@/components/LanguagePill";
 import { LogoBadge } from "@/components/LogoBadge";
 import { MonoLabel } from "@/components/MonoLabel";
+import { askLocationPermission } from "@/location";
 import { useStore } from "@/store";
 import type { FlightStatus } from "@/types";
 
@@ -26,6 +27,28 @@ function OrDivider() {
   );
 }
 
+interface LocationCardProps {
+  onAllow: () => void;
+  onNotNow: () => void;
+}
+
+function LocationCard({ onAllow, onNotNow }: LocationCardProps) {
+  return (
+    <View className="gap-3 rounded-[22px] border border-line bg-card px-[18px] py-4">
+      <View className="flex-row items-center gap-2.5">
+        <Icon name="pin" color="blue" size={18} />
+        <Text className="flex-1 font-inter text-[14px] leading-5 text-text2">
+          Share your location and I'll know when you're at the airport.
+        </Text>
+      </View>
+      <View className="flex-row gap-2.5">
+        <Button variant="blue" title="Allow location" width="flex" height={44} radius={14} fontSize={15} oneLayer onPress={onAllow} />
+        <Button variant="white" title="Not now" width="flex" height={44} radius={14} fontSize={15} oneLayer onPress={onNotNow} />
+      </View>
+    </View>
+  );
+}
+
 function normalizeFlightNumber(text: string): string {
   return text.replace(/\s/g, "").toUpperCase();
 }
@@ -35,6 +58,9 @@ export default function OnboardingScreen() {
   const draftTicket = useStore((state) => state.draftTicket);
   const setDraftTicket = useStore((state) => state.setDraftTicket);
   const confirmDraftTicket = useStore((state) => state.confirmDraftTicket);
+  const locationAsked = useStore((state) => state.locationAsked);
+  const setLocationAsked = useStore((state) => state.setLocationAsked);
+  const detectAirport = useStore((state) => state.detectAirport);
 
   const [flightInput, setFlightInput] = useState("");
   const [inputFocused, setInputFocused] = useState(false);
@@ -78,6 +104,14 @@ export default function OnboardingScreen() {
       Alert.alert("Flight not found", "Check the flight number and try again.");
     } finally {
       setSearching(false);
+    }
+  }
+
+  async function handleAllowLocation() {
+    setLocationAsked();
+    const granted = await askLocationPermission();
+    if (granted) {
+      detectAirport();
     }
   }
 
@@ -156,6 +190,12 @@ export default function OnboardingScreen() {
               </View>
             </View>
           </FadeInUp>
+
+          {locationAsked ? null : (
+            <FadeInUp index={4}>
+              <LocationCard onAllow={handleAllowLocation} onNotNow={setLocationAsked} />
+            </FadeInUp>
+          )}
         </View>
 
         <FadeInUp index={5} className="flex-row items-center justify-center gap-2">

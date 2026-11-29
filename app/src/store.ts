@@ -2,16 +2,42 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
-import { getFlight, sendChat, setDemoBoardingIn, setDemoFlightStatus, toggleMockGatePhase } from "@/api";
+import { detectAirportAt, getFlight, sendChat, setDemoBoardingIn, setDemoFlightStatus, toggleMockGatePhase } from "@/api";
 import { getFlightState, hasDeparted, type FlightState } from "@/flightState";
-import { addMinutes, localIsoDate, minutesBetween } from "@/format";
-import type { FlightStatus, Need, Ticket, UiChatMessage } from "@/types";
+import { addMinutes, cityName, localIsoDate, minutesBetween } from "@/format";
+import { readCoordinates } from "@/location";
+import type { DetectResponse, FlightStatus, Need, Ticket, UiChatMessage } from "@/types";
 
 export type Lang = "en" | "uk" | "hu" | "sk";
 export type Mode = "home" | "airport" | "delayed" | "disruption";
 export type ReportedStatus = "delayed" | "cancelled" | "missed";
 
 export const LANGUAGES: Lang[] = ["en", "uk", "hu", "sk"];
+
+export interface CurrentAirport {
+  iata: string;
+  name: string;
+  city: string;
+  hasMap: boolean;
+  mapBuilding: boolean;
+}
+
+const MAP_BUILD_STATUSES = ["queued", "running"];
+
+function airportFromDetection(result: DetectResponse): CurrentAirport | null {
+  const found = result.airport;
+  if (!found || !result.at_airport) {
+    return null;
+  }
+  const buildStatus = result.map_build?.status ?? "none";
+  return {
+    iata: found.iata,
+    name: found.name,
+    city: found.city ?? cityName(found.iata),
+    hasMap: found.has_map,
+    mapBuilding: MAP_BUILD_STATUSES.includes(buildStatus),
+  };
+}
 
 const REPORTED_DELAY_MIN = 145;
 const MISSED_MINUTES_AGO = 10;
@@ -87,7 +113,10 @@ function makeId(): string {
 interface AppState {
   ticket: Ticket | null;
   draftTicket: Ticket | null;
+  airport: CurrentAirport | null;
   atAirport: boolean;
+  atAirportManual: boolean;
+  locationAsked: boolean;
   flight: FlightStatus | null;
   reportedStatus: ReportedStatus | null;
   boarded: boolean | null;
@@ -103,6 +132,8 @@ interface AppState {
   confirmDraftTicket: (flight: FlightStatus | null) => void;
   answerBoarding: (boarded: boolean) => void;
   setAtAirport: (atAirport: boolean) => void;
+  setLocationAsked: () => void;
+  detectAirport: () => Promise<void>;
   setLocationNode: (node: string | null) => void;
   toggleNeed: (need: Need) => void;
   setLang: (lang: Lang) => void;
@@ -119,7 +150,10 @@ export const useStore = create<AppState>()(
     (set, get) => ({
       ticket: null,
       draftTicket: null,
+      airport: null,
       atAirport: false,
+      atAirportManual: false,
+      locationAsked: false,
       flight: null,
       reportedStatus: null,
       boarded: null,
@@ -154,7 +188,26 @@ export const useStore = create<AppState>()(
       answerBoarding: (boarded) =>
         set({ boarded, mode: pickMode(get().atAirport, get().flight, boarded) }),
 
-      setAtAirport: (atAirport) => set({ atAirport, mode: pickMode(atAirport, get().flight, get().boarded) }),
+      setAtAirport: (atAirport) =>
+        set({ atAirport, atAirportManual: atAirport, mode: pickMode(atAirport, get().flight, get().boarded) }),
+
+      setLocationAsked: () => set({ locationAsked: true }),
+
+      detectAirport: async () => {
+        const coordinates = await readCoordinates();
+        if (!coordinates) {
+          return;
+        }
+        let result: DetectResponse;
+        try {
+          result = await detectAirportAt(coordinates.lat, coordinates.lon);
+        } catch {
+          return;
+        }
+        const airport = airportFromDetection(result);
+        const atAirport = airport !== null || get().atAirportManual;
+        set({ airport, atAirport, mode: pickMode(atAirport, get().flight, get().boarded) });
+      },
 
       setLocationNode: (node) => set({ locationNode: node }),
 
@@ -254,7 +307,8 @@ export const useStore = create<AppState>()(
         set({
           ticket: null,
           draftTicket: null,
-          atAirport: false,
+          atAirport: get().airport !== null,
+          atAirportManual: false,
           flight: null,
           reportedStatus: null,
           boarded: null,
@@ -270,6 +324,8 @@ export const useStore = create<AppState>()(
       partialize: (state) => ({
         ticket: state.ticket,
         atAirport: state.atAirport,
+        atAirportManual: state.atAirportManual,
+        locationAsked: state.locationAsked,
         boarded: state.boarded,
         locationNode: state.locationNode,
         needs: state.needs,

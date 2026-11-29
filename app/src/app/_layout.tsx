@@ -12,8 +12,10 @@ import { StatusBar } from "expo-status-bar";
 import { View } from "react-native";
 
 import colors from "@/colors";
+import { useAirportDetection } from "@/useAirportDetection";
 
 export default function RootLayout() {
+  useAirportDetection();
   const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
     Inter_500Medium,

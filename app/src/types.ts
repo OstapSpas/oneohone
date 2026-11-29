@@ -140,6 +140,29 @@ export interface MapNode {
   floor: number;
 }
 
+export interface DetectedAirport {
+  iata: string;
+  name: string;
+  city?: string | null;
+  country?: string | null;
+  schengen?: boolean | null;
+  has_map: boolean;
+  timezone?: string | null;
+  geofence_radius_m: number;
+}
+
+export interface MapBuildStatus {
+  iata: string;
+  status: string;
+}
+
+export interface DetectResponse {
+  airport: DetectedAirport | null;
+  at_airport: boolean;
+  distance_m: number | null;
+  map_build?: MapBuildStatus | null;
+}
+
 export interface RightsResponse {
   summary: string;
   compensation_eur?: number | null;

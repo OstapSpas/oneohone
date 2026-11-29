@@ -23,6 +23,7 @@ import type {
   ChatResponse,
   ComplaintRequest,
   ComplaintResponse,
+  DetectResponse,
   FlightStatus,
   Hotel,
   LocateResponse,
@@ -405,4 +406,8 @@ export function getAirportRoute(from: string, to: string, accessible = false, ai
 
 export function getNearestNode(lat: number, lon: number, floor: number, airport = AIRPORT): Promise<MapNode> {
   return getJson(`/api/airport/${airport}/nearest`, { lat, lon, floor });
+}
+
+export function detectAirportAt(lat: number, lon: number): Promise<DetectResponse> {
+  return getJson("/api/airports/detect", { lat, lon });
 }
