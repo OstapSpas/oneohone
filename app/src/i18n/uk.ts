@@ -79,6 +79,7 @@ export const uk: Dictionary = {
   cancelledTitle: "Ваш рейс скасовано",
   cancelledBannerHint: "Що робити і які у вас права",
   routeToDesk: "Маршрут до стійки {airline}",
+  rebookInApp: "Або змініть рейс у застосунку {airline} ↗",
   whatHappened: "Що сталося?",
   whatHappenedHint: "Ми перевіряємо AeroDataBox щохвилини, але табло біля гейта іноді швидше.",
   problemCancelled: "Рейс скасовано",

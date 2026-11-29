@@ -79,6 +79,7 @@ export const hu: Dictionary = {
   cancelledTitle: "A járatát törölték",
   cancelledBannerHint: "Mit tegyen és milyen jogai vannak",
   routeToDesk: "Útvonal a(z) {airline} pulthoz",
+  rebookInApp: "Vagy foglaljon át a(z) {airline} alkalmazásban ↗",
   whatHappened: "Mi történt?",
   whatHappenedHint: "Percenként ellenőrizzük az AeroDataBoxot, de a kapunál lévő kijelző néha gyorsabb.",
   problemCancelled: "Törölték",

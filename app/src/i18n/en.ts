@@ -77,6 +77,7 @@ export const en = {
   cancelledTitle: "Your flight is cancelled",
   cancelledBannerHint: "See what to do and your rights",
   routeToDesk: "Route to {airline} desk",
+  rebookInApp: "Or rebook in the {airline} app ↗",
   whatHappened: "What happened?",
   whatHappenedHint: "We check AeroDataBox every minute, but the screen at the gate is sometimes faster.",
   problemCancelled: "It's cancelled",

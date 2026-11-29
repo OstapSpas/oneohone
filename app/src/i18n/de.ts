@@ -79,6 +79,7 @@ export const de: Dictionary = {
   cancelledTitle: "Ihr Flug ist annulliert",
   cancelledBannerHint: "Was zu tun ist und Ihre Rechte",
   routeToDesk: "Route zum {airline}-Schalter",
+  rebookInApp: "Oder in der {airline}-App umbuchen ↗",
   whatHappened: "Was ist passiert?",
   whatHappenedHint: "Wir prüfen AeroDataBox jede Minute, aber die Anzeige am Gate ist manchmal schneller.",
   problemCancelled: "Er ist annulliert",

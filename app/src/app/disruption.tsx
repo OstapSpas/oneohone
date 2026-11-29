@@ -5,6 +5,7 @@ import { ActivityIndicator, Animated, Pressable, ScrollView, Text, View } from "
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { getHotels, getRights } from "@/api";
+import { airlineWebsite } from "@/airlineWebsite";
 import { EASE_BOUNCE, USE_NATIVE_DRIVER } from "@/animation";
 import colors from "@/colors";
 import { Button } from "@/components/Button";
@@ -359,6 +360,7 @@ export default function DisruptionScreen() {
   const doneCount = steps.filter((step) => done[step.id]).length;
   const airline = flightAirline(ticket, flight);
   const deskText = t("routeToDesk", { airline });
+  const websiteUrl = airlineWebsite(ticket);
   const compensation = delayRights ? delayRights.compensation : rights?.compensation_eur ?? null;
 
   return (
@@ -420,6 +422,15 @@ export default function DisruptionScreen() {
               onPress={openAirlineDesk}
             />
           </View>
+          {websiteUrl ? (
+            <Text
+              onPress={() => WebBrowser.openBrowserAsync(websiteUrl)}
+              accessibilityRole="link"
+              className="mt-2.5 text-center font-inter-semibold text-[13px] text-blue"
+            >
+              {t("rebookInApp", { airline })}
+            </Text>
+          ) : null}
         </Card>
       </FadeInUp>
 
