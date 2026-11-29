@@ -1,0 +1,5 @@
+[
+  { "name": "Ibis Styles Budapest Airport", "lat": 47.4361, "lon": 19.2556, "distance_km": 2.1, "url": "https://all.accor.com", "address": "Budapest, Üllői út 1" },
+  { "name": "Airport Hotel Budapest", "lat": 47.4164, "lon": 19.2492, "distance_km": 3.4, "url": null, "address": "Vecsés, Lincoln út 1" },
+  { "name": "Hotel Stáció", "lat": 47.4193, "lon": 19.2663, "distance_km": 4.0, "url": null, "address": "Vecsés, Fő utca 20" }
+]

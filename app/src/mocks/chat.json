@@ -1,0 +1,64 @@
+{
+  "replies": [
+    {
+      "keywords": ["trust", "sure", "true"],
+      "response": {
+        "answer": "The location is from the official airport site. Opening hours can change and I can't check them live — please confirm at the pharmacy.",
+        "sources": [],
+        "confidence": "medium",
+        "actions": []
+      }
+    },
+    {
+      "keywords": ["pharmacy", "medicine"],
+      "response": {
+        "answer": "**Yes — in SkyCourt, after security. About 3 min from you, step-free.**\n\n1. Take the lift next to you\n2. Go through security\n3. Pharmacy is on your right\n\nOpen today: 07:00–21:00",
+        "sources": [{ "title": "bud.hu · Services", "url": "https://www.bud.hu" }],
+        "confidence": "high",
+        "actions": [{ "type": "show_route", "to_place_id": "pharmacy" }]
+      }
+    },
+    {
+      "keywords": ["coffee", "food", "eat", "cafe", "hungry", "place", "toilet"],
+      "response": {
+        "answer": "The closest place to eat is **[Café]** in SkyCourt, about 2 minutes away (open until 21:00). **[Restaurant]** in Pier A is 4 minutes away.",
+        "sources": [{ "title": "bud.hu · Shops & restaurants", "url": "https://www.bud.hu" }],
+        "confidence": "high",
+        "actions": [{ "type": "show_places", "place_ids": ["restaurant_1", "cafe_1"] }]
+      }
+    },
+    {
+      "keywords": ["gate", "where", "route", "way", "flight", "boarding"],
+      "response": {
+        "answer": "Your gate is **A12** in Terminal 2A (Schengen). It's about a 5-minute walk from SkyCourt.",
+        "sources": [],
+        "confidence": "high",
+        "actions": [{ "type": "show_route", "to_place_id": "gate_a12" }]
+      }
+    },
+    {
+      "keywords": ["liquid", "luggage", "security", "rules"],
+      "response": {
+        "answer": "At BUD you can take liquids in containers of up to **100 ml** in one clear 1-litre bag. Laptops stay in your bag at the new scanners.",
+        "sources": [{ "title": "bud.hu · Security", "url": "https://www.bud.hu" }],
+        "confidence": "medium",
+        "actions": []
+      }
+    },
+    {
+      "keywords": ["delay", "cancel", "compensation", "rights", "refund"],
+      "response": {
+        "answer": "Under EU261 you may get compensation if you arrive 3+ hours late or your flight is cancelled. Open the disruption screen to see your options.",
+        "sources": [{ "title": "EUR-Lex 261/2004", "url": "https://eur-lex.europa.eu/eli/reg/2004/261/oj" }],
+        "confidence": "medium",
+        "actions": [{ "type": "open_screen", "screen": "disruption" }]
+      }
+    }
+  ],
+  "fallback": {
+    "answer": "I'm your BUD Buddy. Ask me about your gate, food, toilets, or what to do if your flight is delayed.",
+    "sources": [],
+    "confidence": "low",
+    "actions": []
+  }
+}

@@ -1,0 +1,111 @@
+"""Landmark signs for photo positioning on an airport's OSM map -> data/airports/{IATA}/signs.json
+
+Gate numbers and venue names come straight from places.json at runtime (app/ai/map_locate.py).
+This script adds the LANDMARKS a photo can show — terminal lettering, a central hall — and ties
+each to a graph node derived from OSM geometry, never placed by hand:
+
+  node = the graph node nearest to the centroid of the named OSM indoor polygon
+         (on `floor`, or among the terminal exits when `at_exit` is set).
+
+A landmark whose nearest node is farther than MAX_NODE_DISTANCE_M is skipped: a wrong position
+is worse than none.
+
+`direction_to`: a direction sign naming ALL these piers (e.g. "A1-A19" and "B1-B19") means
+the passenger stands where the piers split.
+
+Run:  python tools/build_signs_osm.py BUD
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+BACKEND = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(BACKEND))
+
+from app.services import airport_graph as ag  # noqa: E402
+from app.services.geo import haversine_m  # noqa: E402
+
+MAX_NODE_DISTANCE_M = 60
+
+# per airport: landmark -> which OSM indoor polygon locates it
+LANDMARKS: dict[str, list[dict]] = {
+    "BUD": [
+        {"name": "SkyCourt", "polygon": "T2 SkyCourt 2-galéria szint", "floor": 1,
+         "expected_texts": ["SKYCOURT", "SKY COURT"], "direction_to": ["A", "B"],
+         "why": "the hall where piers A and B split, under the SkyCourt gallery"},
+        {"name": "Terminal 2A", "polygon": "T2A 2-galéria szint", "at_exit": True,
+         "expected_texts": ["FERIHEGY 2A", "TERMINAL 2A", "BUD TERMINAL 2A"],
+         "why": "terminal 2A building lettering, seen at its entrance"},
+        {"name": "Terminal 2B", "polygon": "T2B 2-galéria szint", "at_exit": True,
+         "expected_texts": ["FERIHEGY 2B", "TERMINAL 2B", "BUD TERMINAL 2B"],
+         "why": "terminal 2B building lettering, seen at its entrance"},
+    ],
+    # T4: OSM has no named rooms; the 'Terminal 4' lettering is on every entrance, so it names all
+    # of them — a photo of it gives the entrances as candidates (or the one nearest to `near`)
+    "MAD": [
+        {"name": "Terminal 4 entrance", "all_exits": True,
+         "expected_texts": ["TERMINAL 4", "T4", "TERMINAL T4", "MADRID BARAJAS T4"],
+         "why": "terminal 4 lettering, on every T4 entrance"},
+    ],
+}
+
+
+def _centroid(geometry: dict) -> tuple[float, float]:
+    ring = geometry["coordinates"][0] if geometry["type"] == "Polygon" else geometry["coordinates"][0][0]
+    lons = [p[0] for p in ring]
+    lats = [p[1] for p in ring]
+    return sum(lats) / len(lats), sum(lons) / len(lons)
+
+
+def build(iata: str) -> list[dict]:
+    indoor = json.loads((ag.airport_dir(iata) / "indoor.geojson").read_text(encoding="utf-8"))
+    polygons = {f["properties"].get("name"): f["geometry"] for f in indoor["features"] if f["properties"].get("name")}
+    idx = ag.node_index(iata)
+    out = []
+    for lm in LANDMARKS.get(iata, []):
+        if lm.get("all_exits"):
+            for ex in ag.exit_points(iata):
+                out.append({"node_id": ex["node_id"], "name": lm["name"], "expected_texts": lm["expected_texts"],
+                            "source": f"terminal exit ({ex['source']}); {lm['why']}"})
+                print(f"  {lm['name']:12} -> {ex['node_id']}  {ex['source']}")
+            continue
+        geometry = polygons.get(lm["polygon"])
+        if not geometry:
+            print(f"  ! no OSM polygon '{lm['polygon']}' — skipped {lm['name']}")
+            continue
+        lat, lon = _centroid(geometry)
+        pool = [idx[n] for n in ag.exits(iata)] if lm.get("at_exit") else \
+            [n for n in idx.values() if n.get("floor") == lm.get("floor")]
+        node = min(pool, key=lambda n: haversine_m(lat, lon, n["lat"], n["lon"]))
+        distance = haversine_m(lat, lon, node["lat"], node["lon"])
+        if distance > MAX_NODE_DISTANCE_M:
+            print(f"  ! {lm['name']}: nearest node {node['id']} is {round(distance)} m away — skipped")
+            continue
+        entry = {"node_id": node["id"], "name": lm["name"], "expected_texts": lm["expected_texts"],
+                 "source": f"OSM indoor '{lm['polygon']}' centroid -> nearest "
+                           f"{'exit' if lm.get('at_exit') else 'level ' + str(lm.get('floor'))} node "
+                           f"({round(haversine_m(lat, lon, node['lat'], node['lon']))} m); {lm['why']}"}
+        if lm.get("direction_to"):
+            entry["direction_to"] = lm["direction_to"]
+        out.append(entry)
+        print(f"  {lm['name']:12} -> {node['id']}  {entry['source']}")
+    return out
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument("iata", nargs="?", default="BUD")
+    iata = p.parse_args().iata.upper()
+    signs = build(iata)
+    path = ag.airport_dir(iata) / "signs.json"
+    path.write_text(json.dumps({"_comment": "Generated by tools/build_signs_osm.py — landmarks only; gates and "
+                                            "venues come from places.json.", "signs": signs},
+                               ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(f"{path}: {len(signs)} landmarks")
+
+
+if __name__ == "__main__":
+    main()

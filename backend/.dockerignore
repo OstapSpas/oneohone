@@ -1,0 +1,10 @@
+# Контекст збірки — тека backend/
+.venv/
+__pycache__/
+*.py[cod]
+tests/
+pytest.ini
+requirements-dev.txt
+tools/out/
+.env
+.DS_Store

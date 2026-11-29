@@ -1,0 +1,126 @@
+[
+ {
+  "file": "03_terminal2a_lettering.jpg",
+  "expect": [
+   "terminal_2a",
+   "entry_a"
+  ],
+  "what": "building lettering 'Budapest Ferihegy 2A' (night)"
+ },
+ {
+  "file": "04_departures_sign.jpg",
+  "expect": [
+   null,
+   "entry_a"
+  ],
+  "what": "'Indul\u00e1s / Departures' sign only - terminal not identifiable (photo is at Terminal 2A; Backend maps 'Indul\u00e1s' to entry_a)"
+ },
+ {
+  "file": "07_terminal2a_logo.jpg",
+  "expect": [
+   "terminal_2a",
+   "entry_a"
+  ],
+  "what": "'bud terminal 2a' on the building"
+ },
+ {
+  "file": "08_terminal2b_entrance.jpg",
+  "expect": [
+   "terminal_2b",
+   "entry_b"
+  ],
+  "what": "entrance with 'Terminal 2B'"
+ },
+ {
+  "file": "09_terminal2b_lettering.jpg",
+  "expect": [
+   "terminal_2b",
+   "entry_b"
+  ],
+  "what": "building lettering 'Budapest Ferihegy 2B'"
+ },
+ {
+  "file": "10_platinum_lounge_closed.jpg",
+  "expect": [
+   null
+  ],
+  "what": "Platinum Lounge (2014, no longer listed on bud.hu)"
+ },
+ {
+  "file": "11_gate_a3_screen.jpg",
+  "expect": [
+   "gate_A3",
+   "gate_a3"
+  ],
+  "what": "gate screen 'A3'"
+ },
+ {
+  "file": "12_direction_a12_a25.jpg",
+  "expect": [
+   null
+  ],
+  "what": "direction sign 'to gates A12-A25' - not a position"
+ },
+ {
+  "file": "13_vehicle_gate_a.jpg",
+  "expect": [
+   null
+  ],
+  "what": "'Gate A porta' - vehicle/staff gate, NOT boarding gate A"
+ },
+ {
+  "file": "14_gate_a19.jpg",
+  "expect": [
+   "gate_A19",
+   null
+  ],
+  "what": "small 'A19' sign at a bus gate (hard)"
+ },
+ {
+  "file": "15_terminal1_closed.jpg",
+  "expect": [
+   null
+  ],
+  "what": "closed Terminal 1 check-in"
+ },
+ {
+  "file": "16_terminal1_gates.jpg",
+  "expect": [
+   null
+  ],
+  "what": "closed Terminal 1, gates '4' and '5'"
+ },
+ {
+  "file": "17_skycourt_lounges.jpg",
+  "expect": [
+   "lounge_skycourt",
+   "lounge_mastercard",
+   null,
+   "skycourt"
+  ],
+  "what": "'SkyCourt Lounge' + 'MasterCard Lounge'"
+ },
+ {
+  "file": "19_skycourt_hall.jpg",
+  "expect": [
+   "skycourt",
+   null
+  ],
+  "what": "SkyCourt hall, small 'A1-A19 B1-B19' sign (hard)"
+ },
+ {
+  "file": "22_hall_no_sign.jpg",
+  "expect": [
+   null,
+   "skycourt"
+  ],
+  "what": "SkyCourt hall without a readable sign"
+ },
+ {
+  "file": "26_skycourt_direction.jpg",
+  "expect": [
+   "skycourt"
+  ],
+  "what": "direction sign 'A1-A19 / B1-B19 / passport control'"
+ }
+]
