@@ -68,13 +68,20 @@ interface ShortcutCardProps {
 
 function ShortcutCard({ icon, iconColor, tileClass, title, subtitle, onPress }: ShortcutCardProps) {
   return (
-    <PressScale scale={0.98} onPress={onPress} accessibilityLabel={title} className="flex-1 rounded-[18px] border border-line bg-card p-3">
-      <View className={`h-[34px] w-[34px] items-center justify-center rounded-[11px] ${tileClass}`}>
-        <Icon name={icon} color={iconColor} size={17} />
-      </View>
-      <Text className="mt-2.5 font-inter-bold text-[14px] leading-[17px] text-ink">{title}</Text>
-      <Text className="mt-0.5 font-inter text-[12px] leading-4 text-muted">{subtitle}</Text>
-    </PressScale>
+    <View className="flex-1">
+      <PressScale
+        scale={0.98}
+        onPress={onPress}
+        accessibilityLabel={title}
+        className="h-full rounded-[18px] border border-line bg-card p-2.5"
+      >
+        <View className={`mx-auto h-8 w-8 items-center justify-center rounded-[11px] ${tileClass}`}>
+          <Icon name={icon} color={iconColor} size={17} />
+        </View>
+        <Text className="mt-2 text-center font-inter-bold text-[13px] leading-4 text-ink">{title}</Text>
+        <Text className="mt-0.5 text-center font-inter text-[11px] leading-[14px] text-muted">{subtitle}</Text>
+      </PressScale>
+    </View>
   );
 }
 
@@ -128,7 +135,7 @@ export function ExploreFlightView({ airport }: ExploreFlightViewProps) {
 
       <FadeInUp index={4} className="mt-[18px]">
         <MonoLabel>{t("whileYoureHere")}</MonoLabel>
-        <View className="mt-2.5 flex-row gap-2">
+        <View className="mt-2.5 flex-row items-stretch justify-center gap-2">
           <ShortcutCard
             icon="map"
             iconColor="cat-lounge"
