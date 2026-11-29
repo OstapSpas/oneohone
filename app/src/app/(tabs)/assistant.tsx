@@ -91,7 +91,7 @@ function ChatHeader({ chips, onNewChat }: ChatHeaderProps) {
         </View>
       </View>
       <View className="flex-1">
-        <Text className="font-inter-extrabold text-[17px] text-ink">BUD Buddy</Text>
+        <Text className="font-inter-extrabold text-[17px] text-ink">Air Buddy</Text>
         <MonoLabel sizeClass="text-[10px] tracking-[0.8px]" className="mt-0.5">
           {["Knows", ...chips].join(" · ")}
         </MonoLabel>

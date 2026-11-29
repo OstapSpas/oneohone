@@ -33,7 +33,7 @@ export default function RootLayout() {
   return (
     <>
       <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+      <Stack screenOptions={{ title: "Air Buddy", headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="scan" options={{ presentation: "fullScreenModal" }} />
       </Stack>
     </>

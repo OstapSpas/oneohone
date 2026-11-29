@@ -405,7 +405,7 @@ export default function DisruptionScreen() {
       ) : null}
 
       <Text onPress={() => router.navigate("/assistant")} className="py-1 text-center font-inter-bold text-[14px] text-blue">
-        Questions? Ask BUD Buddy about your rights →
+        Questions? Ask Air Buddy about your rights →
       </Text>
 
       <View className="mt-1.5">

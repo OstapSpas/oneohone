@@ -41,7 +41,7 @@ export default function ScanScreen() {
       <View className="flex-1 justify-center gap-4 bg-bg px-5">
         <Text className="font-inter-extrabold text-[26px] text-ink">Camera access</Text>
         <Text className="font-inter text-[15px] text-text2">
-          BUD Buddy needs the camera to read the barcode on your boarding pass.
+          Air Buddy needs the camera to read the barcode on your boarding pass.
         </Text>
         <Button variant="blue" title="Allow camera" width="full" onPress={requestPermission} />
         <Button variant="white" title="Cancel" width="full" onPress={() => router.back()} />

@@ -157,7 +157,7 @@ export default function OnboardingScreen() {
               <LogoBadge size={96} radius={30} depth={8} iconSize={46} />
             </FadeInUp>
             <FadeInUp index={2} className="items-center">
-              <Text className="font-inter-extrabold text-[34px] leading-[38px] tracking-[-0.8px] text-ink">BUD Buddy</Text>
+              <Text className="font-inter-extrabold text-[34px] leading-[38px] tracking-[-0.8px] text-ink">Air Buddy</Text>
               <Text className="mt-2 text-center font-inter text-[17px] leading-6 text-text2">
                 Your friendly guide through{"\n"}Budapest Airport
               </Text>

@@ -52,7 +52,7 @@ function CameraContent({ onPhoto, onClose }: CameraContentProps) {
       <View className="flex-1 justify-center gap-4 bg-bg px-5">
         <Text className="font-inter-extrabold text-[26px] text-ink">Camera access</Text>
         <Text className="font-inter text-[15px] text-text2">
-          BUD Buddy needs the camera to read a sign near you and show where you are.
+          Air Buddy needs the camera to read a sign near you and show where you are.
         </Text>
         <Button variant="blue" title="Allow camera" width="full" onPress={requestPermission} />
         <Button variant="white" title="Choose a photo" width="full" onPress={choosePhoto} />
