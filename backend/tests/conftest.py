@@ -24,6 +24,7 @@ def reset_demo_state(monkeypatch, tmp_path) -> None:
     empty saved-flights file, with clean
     demo flight overrides, an empty AI memory cache and no demo cache file."""
     monkeypatch.setattr(config, "FLIGHT_MODE", "mock")   # never spend live API quota in tests
+    monkeypatch.setattr(config, "AUTO_BUILD_AIRPORTS", False)   # never download OSM in tests
     monkeypatch.setattr(config, "FLIGHT_STORE_PATH", str(tmp_path / "flights_live.json"))
     flights._PROVIDER_DOWN_UNTIL.clear()
     monkeypatch.delenv("DEMO_MODE", raising=False)

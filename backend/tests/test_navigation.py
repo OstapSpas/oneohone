@@ -194,3 +194,54 @@ def test_landed_prompt_talks_about_the_way_out() -> None:
     assert "LANDED at MAD" in p and "baggage reclaim" in p
     before = build_system_prompt(ticket=TICKET, flight=None, location=None, needs=[], lang="en", wheelchair=False)
     assert "LANDED" not in before
+
+
+# ---------------------------------------------------------------- automatic map packages
+
+@pytest.fixture
+def fake_builder(monkeypatch):
+    """Builder without network: terminal search and the three tools are recorded, not run."""
+    from app import config
+    from app.services import airport_builder as ab
+
+    calls: list = []
+    monkeypatch.setattr(ab, "find_main_terminal", lambda lat, lon: (38.7725, -9.1302, 679, "Terminal 1"))
+    monkeypatch.setattr(ab, "_tool", lambda *args: calls.append(args))
+    monkeypatch.setattr(ab, "_jobs", {})
+
+    class NowPool:                                   # run the job immediately, in this thread
+        def submit(self, fn, *args):
+            fn(*args)
+    monkeypatch.setattr(ab, "_pool", NowPool())
+    monkeypatch.setattr(config, "AUTO_BUILD_AIRPORTS", True)
+    return calls
+
+
+def test_detect_at_airport_without_map_starts_a_build(client, fake_builder) -> None:
+    r = client.get("/api/airports/detect", params={"lat": 38.7742, "lon": -9.1342}).json()
+    assert r["airport"]["iata"] == "LIS"
+    assert r["map_build"]["status"] in ("done", "failed", "ready")
+    assert [c[0] for c in fake_builder] == ["fetch_osm.py", "build_airport_graph.py", "build_signs_osm.py"]
+    assert fake_builder[0][1:] == ("LIS", "--lat", "38.7725", "--lon", "-9.1302", "--radius", "679")
+
+
+def test_no_build_when_not_at_the_airport_or_map_exists(client, fake_builder) -> None:
+    client.get("/api/airports/detect", params={"lat": 38.72, "lon": -9.14})        # Lisbon city, 6 km away
+    client.get("/api/airports/detect", params={"lat": 47.4330, "lon": 19.2610})    # BUD has a map
+    assert fake_builder == []
+
+
+def test_build_endpoints(client, fake_builder) -> None:
+    assert client.post("/api/airports/BUD/build").json()["status"] == "ready"
+    assert client.post("/api/airports/ZZZ/build").status_code == 404
+    assert client.get("/api/airports/LIS/build").json()["status"] == "none"
+
+
+def test_failed_build_is_reported(client, fake_builder, monkeypatch) -> None:
+    from app.services import airport_builder as ab
+
+    def broken(*args):
+        raise RuntimeError("fetch_osm.py failed: Overpass 429")
+    monkeypatch.setattr(ab, "_tool", broken)
+    r = client.post("/api/airports/LIS/build").json()
+    assert r["status"] == "failed" and "429" in r["message"]
