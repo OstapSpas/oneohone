@@ -326,14 +326,14 @@ export default function DisruptionScreen() {
       return;
     }
     setRightsLoading(true);
-    getRights(flightIata, ticket)
+    getRights(flightIata, ticket, lang)
       .then(setRights)
       .catch(() => setRights(null))
       .finally(() => setRightsLoading(false));
     getHotels()
       .then(setHotels)
       .catch(() => setHotels([]));
-  }, [flightIata, ticket]);
+  }, [flightIata, ticket, lang]);
 
   if (!ticket) {
     return null;

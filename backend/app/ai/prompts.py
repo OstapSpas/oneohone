@@ -189,4 +189,6 @@ FRIENDLY_ERROR = {
           "або зверніться до інформаційної стійки аеропорту.",
     "hu": "Elnézést, az asszisztens átmenetileg nem elérhető. Kérjük, próbálja újra később, "
           "vagy forduljon a repülőtér információs pultjához.",
+    "de": "Der Assistent ist vorübergehend nicht verfügbar. Bitte versuchen Sie es gleich noch einmal "
+          "oder fragen Sie am Informationsschalter des Flughafens.",
 }

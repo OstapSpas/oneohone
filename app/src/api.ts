@@ -356,7 +356,7 @@ export function locate(photo: UploadFile): Promise<LocateResponse> {
   return postFile("/api/locate", photo);
 }
 
-export function getRights(flightIata: string, ticket?: Ticket | null): Promise<RightsResponse> {
+export function getRights(flightIata: string, ticket?: Ticket | null, lang?: string): Promise<RightsResponse> {
   if (USE_MOCKS) {
     return waitAndReturn(rightsMock as RightsResponse);
   }
@@ -365,6 +365,7 @@ export function getRights(flightIata: string, ticket?: Ticket | null): Promise<R
     date: ticket?.date || undefined,
     from_iata: ticket?.from || undefined,
     to_iata: ticket?.to || undefined,
+    lang: lang || undefined,
   });
 }
 

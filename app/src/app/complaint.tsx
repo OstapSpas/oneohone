@@ -106,7 +106,7 @@ export default function ComplaintScreen() {
       })
       .catch(() => Alert.alert(t("letterError"), t("letterErrorHint")))
       .finally(() => setLoading(false));
-    getRights(ticket.flight_iata, ticket)
+    getRights(ticket.flight_iata, ticket, lang)
       .then((rights) => setCompensation(rights.compensation_eur ?? null))
       .catch(() => setCompensation(null));
   }, [ticket, flight, lang]);
