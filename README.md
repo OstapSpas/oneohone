@@ -1,4 +1,4 @@
-# BUD Buddy — "the airport that answers back"
+# Air Buddy — "the airport that answers back"
 
 Hackathon 2026 · Challenge #6 · Budapest Ferenc Liszt International Airport (BUD)
 
