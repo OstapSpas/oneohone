@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useIsFocused } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Animated, Easing, Linking, Pressable, ScrollView, Text, View, type LayoutChangeEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -31,6 +31,7 @@ import { SourceLine } from "@/components/SourceLine";
 import { flightNumber, timeOf } from "@/format";
 import { askLocationPermission } from "@/location";
 import { useStore } from "@/store";
+import { useArrivalCheck } from "@/useArrivalCheck";
 import { useNow } from "@/useNow";
 import { useTransit } from "@/useTransit";
 import { useT } from "@/i18n/useT";
@@ -239,6 +240,8 @@ export default function ToAirportScreen() {
   const nearestAirport = useStore((state) => state.nearestAirport);
   const userPosition = useStore((state) => state.userPosition);
   const detectAirport = useStore((state) => state.detectAirport);
+  const atAirport = useStore((state) => state.atAirport);
+  const focused = useIsFocused();
   const { transit, loading } = useTransit();
   const [choice, setChoice] = useState<TripChoice>("bus");
   const locationAsked = useRef(false);
@@ -254,6 +257,14 @@ export default function ToAirportScreen() {
       }
     });
   }, [userPosition, detectAirport]);
+
+  useArrivalCheck(focused);
+
+  useEffect(() => {
+    if (focused && atAirport) {
+      router.navigate("/flight");
+    }
+  }, [focused, atAirport]);
 
   if (!ticket) {
     return null;

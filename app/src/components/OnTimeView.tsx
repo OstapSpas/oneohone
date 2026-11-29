@@ -19,6 +19,7 @@ import { cityName, dayLabel, minutesUntil, shortDuration, timeOf } from "@/forma
 import { openMap } from "@/navigation";
 import { useStore } from "@/store";
 import type { FlightStatus, Ticket as TicketData } from "@/types";
+import { useArrivalCheck } from "@/useArrivalCheck";
 import { useNow } from "@/useNow";
 import { useTransit } from "@/useTransit";
 import { useLang, useT } from "@/i18n/useT";
@@ -188,6 +189,7 @@ export function OnTimeView({ ticket, flight, onClose }: OnTimeViewProps) {
   const inCity = phase === "start" && kmFromAirport !== null && kmFromAirport > CITY_MIN_KM;
   const { transit } = useTransit();
   const tripMinutes = travelMinutes(busTrip(transit), taxiTrip(transit));
+  useArrivalCheck(inCity);
 
   function handleAtAirport() {
     setAtAirport(true);
