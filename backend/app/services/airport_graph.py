@@ -100,6 +100,12 @@ def signs(iata: str) -> list[dict[str, Any]]:
     return (_read(iata, "signs.json") or {}).get("signs", [])
 
 
+def curated_links(iata: str) -> dict[str, str]:
+    """Curated place id (data/places.json) -> OSM place id (tools/link_curated_places.py)."""
+    links = (_read(iata, "curated_links.json") or {}).get("links", {})
+    return {cid: link["osm_place_id"] for cid, link in links.items() if link.get("osm_place_id")}
+
+
 def floors(iata: str) -> list[dict[str, Any]]:
     return config(iata).get("floors", [])
 
@@ -193,7 +199,7 @@ def resolve(iata: str, ref: str) -> str | None:
         return None
     if ref in node_index(iata):
         return ref
-    p = place_index(iata).get(ref)
+    p = place_index(iata).get(ref) or place_index(iata).get(curated_links(iata).get(ref, ""))
     if p and p.get("node_id"):
         return p["node_id"]
 

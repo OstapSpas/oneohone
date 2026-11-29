@@ -214,7 +214,25 @@ def match(texts: list[str]) -> Match:
     return Match(None, "low", "no known sign text")
 
 
-def locate(image: bytes, mime: str = "image/jpeg") -> LocateResponse:
+def _on_map(airport: str, texts: list[str]) -> dict | None:
+    """Same read texts matched on the airport's OSM map (no second vision call)."""
+    from app.ai import map_locate
+    from app.services import airport_graph as ag
+
+    if not ag.package_available(airport):
+        return None
+    found = map_locate.match_texts(airport, texts)
+    if len(found.candidates) != 1:
+        return None
+    score, sign = found.candidates[0]
+    return {"node_id": sign.node_id, "lat": sign.lat, "lon": sign.lon, "floor": sign.floor,
+            "confidence": "high" if score >= HIGH else "medium"}
+
+
+def locate(image: bytes, mime: str = "image/jpeg", airport: str = "BUD") -> LocateResponse:
+    airport = (airport or "BUD").upper()
+    if airport != "BUD":
+        return _locate_elsewhere(image, mime, airport)
     key = cache.make_key("locate", hashlib.sha256(image).hexdigest())
     texts = cache.get(key)          # cache what was READ; matching always reruns on the current signs.json
     if texts is None:
@@ -227,13 +245,32 @@ def locate(image: bytes, mime: str = "image/jpeg") -> LocateResponse:
     m = match(texts)
     node_id = m.sign.node_id if m.sign else None
     coords = back.node_coords(node_id)          # координати для карти (§B3)
-    log.info("locate: %s -> %s (%s)", texts, node_id, m.reason)
+    on_map = _on_map("BUD", texts)
+    if coords is None and on_map:               # old graph has no coordinates here, the OSM map does
+        coords = on_map
+    log.info("locate: %s -> %s / map %s (%s)", texts, node_id, on_map and on_map["node_id"], m.reason)
     return LocateResponse(
         node_id=node_id,
         place_id=m.sign.place_id if m.sign else None,
         read_text=" | ".join(texts),
-        confidence=m.confidence,
+        confidence=m.confidence if node_id or not on_map else on_map["confidence"],
         lat=coords["lat"] if coords else None,
         lon=coords["lon"] if coords else None,
         floor=coords["floor"] if coords else None,
+        airport="BUD",
+        map_node_id=on_map["node_id"] if on_map else None,
+    )
+
+
+def _locate_elsewhere(image: bytes, mime: str, airport: str) -> LocateResponse:
+    """Another airport: only its OSM map package exists (no curated graph)."""
+    from app.ai import map_locate
+
+    result = map_locate.locate_on_map(image, mime, airport)
+    pos = result["position"]
+    return LocateResponse(
+        node_id=None, place_id=None, read_text=result["read_text"],
+        confidence=result["confidence"] if pos else "low",
+        lat=pos["lat"] if pos else None, lon=pos["lon"] if pos else None, floor=pos["floor"] if pos else None,
+        airport=airport, map_node_id=pos["node_id"] if pos else None,
     )

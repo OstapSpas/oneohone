@@ -127,6 +127,11 @@ async def get_places(
         needle = q.strip().lower()
         items = [p for p in items if needle in str(p.get("name", "")).lower()]
 
+    # curated ids (data/places.json) linked to these map places: the app can match either
+    aliases: dict[str, list[str]] = {}
+    for curated_id, osm_id in ag.curated_links(code).items():
+        aliases.setdefault(osm_id, []).append(curated_id)
+    items = [{**p, "aliases": aliases[p["id"]]} if p["id"] in aliases else p for p in items]
     return _json({"airport": code, "count": len(items), "places": items[:limit]})
 
 

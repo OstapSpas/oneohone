@@ -245,3 +245,69 @@ def test_failed_build_is_reported(client, fake_builder, monkeypatch) -> None:
     monkeypatch.setattr(ab, "_tool", broken)
     r = client.post("/api/airports/LIS/build").json()
     assert r["status"] == "failed" and "429" in r["message"]
+
+
+# ---------------------------------------------------------------- curated places <-> OSM map
+
+def test_curated_places_linked_to_the_map(client) -> None:
+    leroy = next(p for p in client.get("/api/places").json() if p["id"] == "food_leroy_skycourt")
+    assert leroy["map_place_id"] and leroy["lat"] and leroy["lon"]
+    on_map = client.get("/api/airport/BUD/places").json()["places"]
+    assert any("food_leroy_skycourt" in (p.get("aliases") or []) for p in on_map)
+    start = client.get("/api/airport/BUD/nearest", params={"lat": 47.4335, "lon": 19.261, "floor": 1}).json()
+    route = client.get("/api/airport/BUD/route", params={"src": start["node_id"], "dst": "food_leroy_skycourt"})
+    assert route.status_code == 200
+
+
+def test_zone_conflict_is_not_linked(client) -> None:
+    """bud.hu puts SOHO Coffee landside, OSM airside: no link (could send people the wrong side of security)."""
+    soho = next(p for p in client.get("/api/places").json() if p["id"] == "cafe_soho_2a")
+    assert soho.get("map_place_id") is None
+
+
+# ---------------------------------------------------------------- chat camera gets a map position
+
+def test_chat_camera_locate_returns_map_position(client, monkeypatch) -> None:
+    monkeypatch.setattr(vision, "read_texts", lambda image, mime="image/jpeg", airport="?": ["A18"])
+    monkeypatch.setattr(vision.cache, "get", lambda key: None)
+    r = client.post("/api/locate", files={"file": PHOTO}).json()
+    assert r["airport"] == "BUD" and r["map_node_id"] and r["lat"] and r["floor"] is not None
+
+    monkeypatch.setattr(map_locate.cache, "get", lambda key: None)
+    monkeypatch.setattr(vision, "read_texts", lambda image, mime="image/jpeg", airport="?": ["H3"])
+    r = client.post("/api/locate", params={"airport": "MAD"}, files={"file": PHOTO}).json()
+    assert r["airport"] == "MAD" and r["map_node_id"] and r["node_id"] is None
+
+
+# ---------------------------------------------------------------- display names, hotels
+
+def test_flight_has_city_names(client) -> None:
+    f = client.get("/api/flight/WR1003").json()
+    assert (f["origin_city"], f["destination_city"]) == ("Budapest", "London")
+
+
+def test_hotels_near_other_airport(client) -> None:
+    hotels = client.get("/api/hotels", params={"airport": "MAD"}).json()
+    assert hotels and all(h["distance_km"] < 3 for h in hotels)
+
+
+# ---------------------------------------------------------------- AI tools on another airport's map
+
+def test_ai_tools_use_the_current_airport_map() -> None:
+    import json
+
+    from app.ai.tools import ToolContext, run_tool
+    ctx = ToolContext(airport="MAD")
+    cafes = json.loads(run_tool(ctx, "find_places", {"category": "cafe"}))
+    assert cafes["places"] and "OpenStreetMap" in cafes["note"]
+    route = json.loads(run_tool(ctx, "route_to", {"place_id": cafes["places"][0]["id"], "from_node": "H3"}))
+    assert route["minutes"] > 0
+    out = json.loads(run_tool(ctx, "route_to_exit", {"from_node": "J51"}))
+    assert out["steps"][-1] == "Exit the terminal here"
+    assert {"type": "show_route", "to_place_id": "exit"} in ctx.actions
+
+
+def test_map_only_prompt_for_airport_with_osm_map() -> None:
+    p = build_system_prompt(ticket=TICKET, flight=None, location=None, needs=[], lang="en", wheelchair=False,
+                            airport="MAD", airport_name="Madrid Barajas", map_only=True)
+    assert "only its OpenStreetMap map" in p and "NO places" not in p

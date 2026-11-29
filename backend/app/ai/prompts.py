@@ -33,6 +33,7 @@ Current time: {now}
    - "where can I eat / buy / find X" -> find_places, then route_to for the best option
      (only for airports with terminal data, see "Airport")
    - cancelled / delayed flight -> get_flight, get_rights, search_knowledge for care/assistance
+   - after landing, "how do I get out" -> route_to_exit (and search_knowledge for baggage/transport)
 {wheelchair_rule}4. confidence:
    - "high": a direct, current source states it (official rule, regulation article)
    - "medium": a source exists but may be outdated (opening hours, cached flight status, mock data)
@@ -83,6 +84,13 @@ compensation. Do not talk about boarding, their departure gate or security unles
 
 AIRPORT_WITH_DATA = """The passenger is at {name} ({iata}). The tools have this airport's places, terminal map, walking
 routes and official airport documents — use them."""
+
+AIRPORT_WITH_MAP_ONLY = """The passenger is at {name} ({iata}). For {iata} the tools have only its OpenStreetMap map:
+find_places returns places by category (names, levels, zones — opening hours usually unknown) and
+route_to gives walking routes when a start point is known. There are no airport documents or
+curated venue data for {iata}: say that facts come from OpenStreetMap and may be incomplete, and
+for services (lounges, assistance, lost luggage) suggest the airport's information desk or website.
+General EU rules come from search_knowledge (say they are general and the airport may differ)."""
 
 AIRPORT_WITHOUT_DATA = """The passenger is at {name} ({iata}). The tools have NO places, terminal map, routes, hotels or
 airport-service documents for {iata} — they only cover: {covered}. Never present information about those
@@ -143,7 +151,8 @@ def _context_lines(ticket: dict | None, flight: dict | None, location: str | Non
 
 def build_system_prompt(*, ticket: dict | None, flight: dict | None, location: str | None,
                         needs: list[str], lang: str, wheelchair: bool, info_place_id: str = "info_skycourt",
-                        airport: str | None = None, airport_name: str | None = None) -> str:
+                        airport: str | None = None, airport_name: str | None = None,
+                        map_only: bool = False) -> str:
     iata = (airport or passenger_airport(ticket)).upper()
     name = airport_name or iata
     landed = has_landed(ticket, iata)
@@ -151,6 +160,9 @@ def build_system_prompt(*, ticket: dict | None, flight: dict | None, location: s
         airport_block = AIRPORT_WITH_DATA.format(name=name, iata=iata)
         low_advice = (f'recommend the information counter (place_id "{info_place_id}") — set '
                       f'"show_route_place_id": "{info_place_id}"')
+    elif map_only:
+        airport_block = AIRPORT_WITH_MAP_ONLY.format(name=name, iata=iata)
+        low_advice = "recommend the airport's information desk (show_route_place_id: null)"
     else:
         airport_block = AIRPORT_WITHOUT_DATA.format(name=name, iata=iata, covered=", ".join(sorted(DATA_AIRPORTS)))
         low_advice = "recommend the airport's information desk (show_route_place_id: null)"
