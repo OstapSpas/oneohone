@@ -35,6 +35,7 @@ export default function TabsLayout() {
         <Tabs.Screen name="next" options={{ title: t("tabNext") }} />
         <Tabs.Screen name="map" options={{ title: t("tabMap") }} />
         <Tabs.Screen name="assistant" options={{ title: t("tabAssistant") }} />
+        <Tabs.Screen name="to-airport" options={{ title: t("getToAirport") }} />
       </Tabs>
       <BoardedQuestionSheet />
     </>

@@ -97,7 +97,7 @@ function TimelineDot({ dot }: { dot: TimelineStepProps["dot"] }) {
   if (dot === "bus") {
     return (
       <View className="h-6 w-6 items-center justify-center rounded-full bg-blue">
-        <View className="h-4 w-4 rounded-full border-[3px] border-card bg-blue" />
+        <View className="h-5 w-5 rounded-full border-[3px] border-card bg-blue" />
       </View>
     );
   }
@@ -140,7 +140,7 @@ function BusDetails({ bus, terminal, timeZone, updatedAt }: BusDetailsProps) {
           return (
             <View key={departure} className={`flex-1 rounded-[14px] px-3 py-2.5 ${first ? "bg-blue" : "bg-bg"}`}>
               <Text className={`font-inter-extrabold text-[20px] ${first ? "text-white" : "text-ink"}`}>{departure}</Text>
-              <Text className={`font-inter text-[12px] ${first ? "text-blue-soft" : "text-muted"}`}>
+              <Text className={`font-inter text-[12px] ${first ? "text-white/85" : "text-muted"}`}>
                 {t("inMinutes", { minutes: minutesUntilClock(departure, timeZone, now) })}
               </Text>
             </View>
@@ -149,7 +149,10 @@ function BusDetails({ bus, terminal, timeZone, updatedAt }: BusDetailsProps) {
       </View>
 
       <View className="relative mt-4">
-        <View className="absolute bottom-3 left-[10.5px] top-2.5 w-[3px] rounded-full bg-blue" />
+        <View className="absolute bottom-3 left-[10.5px] top-2.5 w-[3px] overflow-hidden rounded-full">
+          <View className="h-[22%] bg-blue-light" />
+          <View className="flex-1 bg-blue" />
+        </View>
         <TimelineStep dot="walk" title={t("walkToStop", { minutes: walkMinutes(bus.stop.distance_km) })} hint={stop} />
         <TimelineStep dot="bus" title={t("busStep", { minutes: bus.durationMin })} hint={t("busStepHint")} />
         <TimelineStep dot="terminal" title={t("terminalArrive", { terminal, time: arrival })} hint={t("terminalArriveHint")} isLast />
@@ -161,7 +164,7 @@ function BusDetails({ bus, terminal, timeZone, updatedAt }: BusDetailsProps) {
           <Text className="font-inter-bold">{`${formatHuf(bus.priceHuf)} HUF`}</Text> {t("busPayRest")}
         </Text>
       </View>
-      <SourceLine source="BKK" updatedAt={updatedAt} />
+      <SourceLine source="BKK GTFS" updatedAt={updatedAt} />
     </Card>
   );
 }
@@ -245,6 +248,7 @@ export default function ToAirportScreen() {
   const { transit, loading } = useTransit();
   const [choice, setChoice] = useState<TripChoice>("bus");
   const locationAsked = useRef(false);
+  const wasAtAirport = useRef(atAirport);
 
   useEffect(() => {
     if (userPosition || locationAsked.current) {
@@ -261,7 +265,9 @@ export default function ToAirportScreen() {
   useArrivalCheck(focused);
 
   useEffect(() => {
-    if (focused && atAirport) {
+    const justArrived = atAirport && !wasAtAirport.current;
+    wasAtAirport.current = atAirport;
+    if (focused && justArrived) {
       router.navigate("/flight");
     }
   }, [focused, atAirport]);
