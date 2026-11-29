@@ -212,7 +212,8 @@ function getMockComplaint(request: ComplaintRequest): ComplaintResponse {
   const airline = flightAirline(ticket, flight);
   const number = flightNumber(ticket.flight_iata);
   const date = longDate(ticket.date, "en");
-  const amount = compensationForDistance(flight.distance_km) ?? 400;
+  const amount = compensationForDistance(flight.distance_km);
+  const compensationText = amount ? `compensation of EUR ${amount}` : "compensation";
   const from = `${cityName(ticket.from)} (${ticket.from})`;
   const to = `${cityName(ticket.to)} (${ticket.to})`;
   const body = [
@@ -220,7 +221,7 @@ function getMockComplaint(request: ComplaintRequest): ComplaintResponse {
     "",
     `My flight ${number} from ${from} to ${to} on ${date}, booking [PNR], ${disruptionSentence(flight)}.`,
     "",
-    `Under Regulation (EC) No 261/2004, Articles 5 and 7, I request compensation of EUR ${amount}, and reimbursement of my meal and hotel costs under Article 9 (receipts attached).`,
+    `Under Regulation (EC) No 261/2004, Articles 5 and 7, I request ${compensationText}, and reimbursement of my meal and hotel costs under Article 9 (receipts attached).`,
     "",
     "Please reply within 14 days.",
     "",

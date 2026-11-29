@@ -15,6 +15,7 @@ import { Icon, type IconColor, type IconName } from "@/components/Icon";
 import { MonoLabel } from "@/components/MonoLabel";
 import { SourceChip } from "@/components/SourceChip";
 import { flightAirline, cityName, flightNumber, kilometers, minutesAgo, shortDate, shortDuration, timeOf } from "@/format";
+import { getDelayRights, type DelayRights } from "@/delayRights";
 import { getFlightState } from "@/flightState";
 import { openAirlineDesk, openMap } from "@/navigation";
 import { useStore } from "@/store";
@@ -30,7 +31,10 @@ interface ChecklistStep {
   hint: string;
 }
 
+type CareKind = "meals" | "hotel" | "transfer" | "calls";
+
 interface CareItem {
+  kind: CareKind;
   label: TextKey;
   icon: IconName;
   color: IconColor;
@@ -38,26 +42,48 @@ interface CareItem {
 }
 
 const CARE_ITEMS: CareItem[] = [
-  { label: "careMeals", icon: "coffee", color: "peach", boxClass: "bg-peach-soft" },
-  { label: "careHotel", icon: "bed", color: "purple", boxClass: "bg-purple-soft" },
-  { label: "careTransfer", icon: "bus", color: "sand", boxClass: "bg-sand-soft" },
-  { label: "careCalls", icon: "phone", color: "green-dark", boxClass: "bg-green-soft" },
+  { kind: "meals", label: "careMeals", icon: "coffee", color: "peach", boxClass: "bg-peach-soft" },
+  { kind: "hotel", label: "careHotel", icon: "bed", color: "purple", boxClass: "bg-purple-soft" },
+  { kind: "transfer", label: "careTransfer", icon: "bus", color: "sand", boxClass: "bg-sand-soft" },
+  { kind: "calls", label: "careCalls", icon: "phone", color: "green-dark", boxClass: "bg-green-soft" },
 ];
 
-function checklistSteps(ticket: Ticket, flight: FlightStatus | null, t: TFunction): ChecklistStep[] {
+function visibleCareItems(delayRights: DelayRights | null): CareItem[] {
+  if (!delayRights) {
+    return CARE_ITEMS;
+  }
+  return CARE_ITEMS.filter((item) => {
+    if (item.kind === "hotel" || item.kind === "transfer") {
+      return delayRights.hotelDue;
+    }
+    return delayRights.mealsDue;
+  });
+}
+
+function checklistSteps(ticket: Ticket, flight: FlightStatus | null, delayRights: DelayRights | null, t: TFunction): ChecklistStep[] {
   const airline = flightAirline(ticket, flight);
-  if (getFlightState(flight, null) === "cancelled") {
+  const deskStep = { id: "desk", title: t("stepDesk", { airline }), hint: t("stepDeskHint", { terminal: flight?.terminal ?? "" }).trim() };
+  if (!delayRights) {
     return [
-      { id: "desk", title: t("stepDesk", { airline }), hint: t("stepDeskHint", { terminal: flight?.terminal ?? "" }).trim() },
+      deskStep,
       { id: "choose", title: t("stepChoose"), hint: t("stepChooseHint") },
       { id: "receipts", title: t("stepReceipts"), hint: t("stepReceiptsHintCancelled") },
     ];
   }
-  return [
-    { id: "gate", title: t("stepStayNearGate", { gate: flight?.gate ?? "" }).trim(), hint: t("stepStayNearGateHint") },
-    { id: "voucher", title: t("stepVoucher", { airline }), hint: t("stepVoucherHint") },
-    { id: "receipts", title: t("stepReceipts"), hint: t("stepReceiptsHintDelayed") },
-  ];
+  const steps: ChecklistStep[] = [];
+  if (delayRights.nextDay) {
+    steps.push(deskStep);
+  } else {
+    steps.push({ id: "gate", title: t("stepStayNearGate", { gate: flight?.gate ?? "" }).trim(), hint: t("stepStayNearGateHint") });
+  }
+  if (delayRights.mealsDue) {
+    steps.push({ id: "voucher", title: t("stepVoucher", { airline }), hint: t("stepVoucherHint", { hours: delayRights.careHours }) });
+  }
+  if (delayRights.hotelDue) {
+    steps.push({ id: "hotel", title: t("stepHotel", { airline }), hint: t("stepHotelHint") });
+  }
+  steps.push({ id: "receipts", title: t("stepReceipts"), hint: t("stepReceiptsHintDelayed") });
+  return steps;
 }
 
 function statusLabel(flight: FlightStatus | null, t: TFunction): string {
@@ -138,11 +164,15 @@ interface RightsCardProps {
   rights: RightsResponse | null;
   loading: boolean;
   flight: FlightStatus | null;
+  delayRights: DelayRights | null;
+  compensation: number | null;
 }
 
-function RightsCard({ rights, loading, flight }: RightsCardProps) {
+function RightsCard({ rights, loading, flight, delayRights, compensation }: RightsCardProps) {
   const t = useT();
   const cancelled = getFlightState(flight, null) === "cancelled";
+  const careItems = visibleCareItems(delayRights);
+  const weatherText = compensation ? t("weatherWarning", { amount: compensation }) : t("weatherWarningNoAmount");
   const distance = flight?.distance_km ? t("distanceInEu", { km: kilometers(flight.distance_km) }) : "";
 
   return (
@@ -154,10 +184,10 @@ function RightsCard({ rights, loading, flight }: RightsCardProps) {
       ) : null}
       {rights ? (
         <>
-          {rights.compensation_eur ? (
+          {compensation ? (
             <View className="mt-3 rounded-[18px] bg-blue-soft p-4">
-              <Text className="font-inter text-[14px] text-blue-dark">{t("entitledTo")}</Text>
-              <PopInAmount amount={rights.compensation_eur} />
+              <Text className="font-inter text-[14px] text-blue-dark">{delayRights ? t("entitledToDelay") : t("entitledTo")}</Text>
+              <PopInAmount amount={compensation} />
               <MonoLabel colorClass="text-blue" sizeClass="text-[10px] tracking-[1px]" className="mt-1">
                 {`EU 261/2004 · Art. 7${distance}`}
               </MonoLabel>
@@ -169,11 +199,21 @@ function RightsCard({ rights, loading, flight }: RightsCardProps) {
           <Text className="mt-3.5 font-inter-bold text-[14px] text-ink">
             {t("freeRightNow")} <Text className="font-mono text-[10px] tracking-[1px] text-muted">· ART. 9</Text>
           </Text>
-          <View className="mt-2 flex-row flex-wrap justify-between gap-y-2">
-            {CARE_ITEMS.map((item) => (
-              <CareTile key={item.label} item={item} />
-            ))}
-          </View>
+          {careItems.length > 0 ? (
+            <View className="mt-2 flex-row flex-wrap justify-between gap-y-2">
+              {careItems.map((item) => (
+                <CareTile key={item.label} item={item} />
+              ))}
+            </View>
+          ) : (
+            <Text className="mt-1 font-inter text-[13px] text-muted">{t("rightMealsFrom", { hours: delayRights?.careHours ?? 2 })}</Text>
+          )}
+
+          {delayRights && delayRights.refundDue ? (
+            <Text className="mt-3 font-inter text-[14px] leading-5 text-ink">
+              {t("rightRefund")} <Text className="font-mono text-[10px] tracking-[1px] text-muted">· ART. 8</Text>
+            </Text>
+          ) : null}
 
           {cancelled ? (
             <Text className="mt-3 font-inter text-[14px] leading-5 text-ink">
@@ -186,7 +226,7 @@ function RightsCard({ rights, loading, flight }: RightsCardProps) {
           <View className="mt-3 flex-row gap-2 rounded-[14px] bg-orange-soft px-3 py-2.5">
             <Icon name="info" color="orange-ink" size={16} strokeWidth={2.2} />
             <Text className="flex-1 font-inter text-[13px] leading-[18px] text-orange-ink">
-              {t("weatherWarning", { amount: rights.compensation_eur ?? 400 })}
+              {weatherText}
             </Text>
           </View>
 
@@ -309,12 +349,13 @@ export default function DisruptionScreen() {
     }
   }
 
-  const steps = checklistSteps(ticket, flight, t);
-  const doneCount = steps.filter((step) => done[step.id]).length;
   const cancelled = getFlightState(flight, null) === "cancelled";
+  const delayRights = flight && !cancelled ? getDelayRights(flight, rights) : null;
+  const steps = checklistSteps(ticket, flight, delayRights, t);
+  const doneCount = steps.filter((step) => done[step.id]).length;
   const airline = flightAirline(ticket, flight);
   const deskText = t("routeToDesk", { airline });
-  const compensation = rights?.compensation_eur ?? null;
+  const compensation = delayRights ? delayRights.compensation : rights?.compensation_eur ?? null;
 
   return (
     <ScrollView
@@ -379,7 +420,7 @@ export default function DisruptionScreen() {
       </FadeInUp>
 
       <FadeInUp index={3}>
-        <RightsCard rights={rights} loading={rightsLoading} flight={flight} />
+        <RightsCard rights={rights} loading={rightsLoading} flight={flight} delayRights={delayRights} compensation={compensation} />
       </FadeInUp>
 
       {accessible ? (
