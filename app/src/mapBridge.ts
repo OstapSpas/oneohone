@@ -138,3 +138,27 @@ export function findMapPlace(places: Place[], ref: string): Place | null {
   );
   return gate ?? null;
 }
+
+export function normalizeName(name: string | null | undefined): string {
+  let text = (name ?? "").toLowerCase();
+  text = text.replace(/[’']/g, "").replace(/&/g, " ");
+  text = text.replace(/-\s*skycourt/g, " ");
+  text = text.replace(/\b(2a|2b|kitchen)\b/g, " ");
+  return text.replace(/[^a-z0-9]/g, "");
+}
+
+export function findMapPlaceByName(places: Place[], name: string, zone: string | null): Place | null {
+  const key = normalizeName(name);
+  if (!key) {
+    return null;
+  }
+  const sameName = places.filter((place) => normalizeName(place.name) === key);
+  const sameZone = sameName.filter((place) => place.zone === zone);
+  if (sameZone.length === 1) {
+    return sameZone[0];
+  }
+  if (sameName.length === 1) {
+    return sameName[0];
+  }
+  return null;
+}
