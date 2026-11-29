@@ -8,7 +8,7 @@ import { ConfidenceLine } from "@/components/ConfidenceLine";
 import { Icon, type IconName } from "@/components/Icon";
 import { SourceChip } from "@/components/SourceChip";
 import { gateCode } from "@/mapBridge";
-import { openMap } from "@/navigation";
+import { openMap, openMapPlaces } from "@/navigation";
 import type { Action, NavDestination, UiChatMessage } from "@/types";
 import { useT, type TFunction } from "@/i18n/useT";
 
@@ -40,7 +40,7 @@ function runAction(action: Action) {
     return;
   }
   if (action.type === "show_places") {
-    router.navigate({ pathname: "/map", params: { places: action.place_ids.join(",") } });
+    openMapPlaces(action.place_ids);
     return;
   }
   if (action.screen === "map") {

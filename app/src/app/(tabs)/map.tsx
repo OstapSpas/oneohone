@@ -374,12 +374,22 @@ export default function MapScreen() {
   const focusPlace = mapRef && mapRef !== "exit" ? findMapPlace(mapPlaces, mapRef) : null;
   const focusId = focusPlace ? focusPlace.id : "";
 
+  const requestedKey = destination ? "" : params.places ?? "";
+  const requestedMapKey = splitIds(requestedKey)
+    .map((id) => findMapPlace(mapPlaces, id))
+    .filter((place): place is Place => place !== null)
+    .map((place) => place.id)
+    .join(",");
+
   const highlightIds = useMemo(() => {
     if (candidateKey) {
       return splitIds(candidateKey);
     }
-    return focusId ? [focusId] : [];
-  }, [candidateKey, focusId]);
+    if (focusId) {
+      return [focusId];
+    }
+    return splitIds(requestedMapKey);
+  }, [candidateKey, focusId, requestedMapKey]);
 
   const current = useMemo(() => {
     if (!position) {
