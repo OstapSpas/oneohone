@@ -32,7 +32,7 @@ def reads(monkeypatch):
 @pytest.mark.parametrize("lat,lon,iata,at_airport,has_map", [
     (47.4330, 19.2610, "BUD", True, True),      # in the terminal
     (47.5000, 19.0500, "BUD", False, True),     # Budapest city centre, 17 km away
-    (40.4914, -3.5916, "MAD", True, True),      # landed in Madrid, terminal 4 (map package)
+    (40.4914, -3.5916, "MAD", True, False),     # Madrid: map package built, but not offered yet (SUPPORTED_AIRPORTS)
     (38.7742, -9.1342, "LIS", True, False),     # Lisbon: no map package
 ])
 def test_detect_airport_from_geolocation(client, lat, lon, iata, at_airport, has_map) -> None:
@@ -214,6 +214,7 @@ def fake_builder(monkeypatch):
             fn(*args)
     monkeypatch.setattr(ab, "_pool", NowPool())
     monkeypatch.setattr(config, "AUTO_BUILD_AIRPORTS", True)
+    monkeypatch.setattr(config, "SUPPORTED_AIRPORTS", "*")
     return calls
 
 
@@ -368,3 +369,27 @@ def test_map_page_data_bundled_for_bud_and_packaged_for_others(client) -> None:
     assert client.get("/map/airports/MAD/osm_pois.json").status_code == 200
     assert client.get("/map/airports/MAD/circulation.json").status_code == 404      # optional, not invented
     assert client.get("/map/airports/BUD/..%2F..%2Fapp%2Fconfig.py").status_code == 404
+
+
+
+# ---------------------------------------------------------------- only supported airports are offered
+
+def test_only_supported_airports_are_offered(client, monkeypatch) -> None:
+    """For the hackathon only BUD is offered; other built packages stay 'in development'."""
+    from app import config
+    assert [a["iata"] for a in client.get("/api/airports").json()["airports"]] == ["BUD"]
+    mad = client.get("/api/airports/detect", params={"lat": 40.4914, "lon": -3.5916}).json()["airport"]
+    assert (mad["has_map"], mad["map_package"], mad["status"]) == (False, True, "in_development")
+    assert client.get("/api/airport/MAD/config").status_code == 200          # package still served
+    monkeypatch.setattr(config, "SUPPORTED_AIRPORTS", "BUD,MAD")
+    assert {a["iata"] for a in client.get("/api/airports").json()["airports"]} == {"BUD", "MAD"}
+
+
+def test_no_build_for_unsupported_airport(client, monkeypatch) -> None:
+    from app import config
+    from app.services import airport_builder as ab
+    called = []
+    monkeypatch.setattr(config, "AUTO_BUILD_AIRPORTS", True)
+    monkeypatch.setattr(ab, "request", lambda *a, **kw: called.append(a) or {"status": "queued"})
+    client.get("/api/airports/detect", params={"lat": 38.7742, "lon": -9.1342})   # Lisbon, not supported
+    assert called == []

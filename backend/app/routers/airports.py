@@ -20,9 +20,16 @@ router = APIRouter(prefix="/api/airports", tags=["airports"])
 DEFAULT_GEOFENCE_M = 3000
 
 
+def is_supported(code: str) -> bool:
+    """Airports the app offers (SUPPORTED_AIRPORTS, default BUD); the rest are 'in development'."""
+    allowed = config.SUPPORTED_AIRPORTS
+    return allowed == "*" or code.upper() in {c.strip() for c in allowed.split(",") if c.strip()}
+
+
 def _info(code: str) -> dict:
     a = data.airport(code) or {}
-    has_map = ag.package_available(code)
+    package = ag.package_available(code)
+    has_map = package and is_supported(code)
     cfg = ag.config(code) if has_map else {}
     return {
         "iata": code,
@@ -31,6 +38,8 @@ def _info(code: str) -> dict:
         "country": a.get("country"),
         "schengen": a.get("schengen"),
         "has_map": has_map,
+        "map_package": package,                        # built, even if not offered yet
+        "status": "available" if has_map else "in_development",
         "timezone": cfg.get("timezone"),
         "geofence_radius_m": cfg.get("geofence_radius_m") or DEFAULT_GEOFENCE_M,
     }
@@ -64,7 +73,7 @@ async def detect(
     at_airport = distance_m <= info["geofence_radius_m"]
     # at an airport without a map: build its package in the background (~2 min), the app polls
     build = airport_builder.status(best)
-    if at_airport and not info["has_map"] and config.AUTO_BUILD_AIRPORTS:
+    if at_airport and not info["map_package"] and is_supported(best) and config.AUTO_BUILD_AIRPORTS:
         build = airport_builder.request(best)
     return {"airport": info, "at_airport": at_airport, "distance_m": distance_m, "map_build": build}
 
@@ -72,7 +81,7 @@ async def detect(
 @router.get("")
 async def airports_with_maps() -> dict:
     """Airports that have a map package (data/airports/{IATA})."""
-    codes = sorted(c for c in data.airport_index() if ag.package_available(c))
+    codes = sorted(c for c in data.airport_index() if ag.package_available(c) and is_supported(c))
     return {"airports": [_info(c) for c in codes]}
 
 

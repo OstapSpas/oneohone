@@ -26,6 +26,9 @@ CACHE_TTL_SECONDS: int = int(os.getenv("CACHE_TTL_SECONDS", "420"))
 # збережені live-дані рейсів: кожен рейс+дата береться з API один раз (видаліть файл, щоб оновити)
 FLIGHT_STORE_PATH: str = os.getenv("FLIGHT_STORE_PATH", "").strip() or str(BASE_DIR / ".cache" / "flights_live.json")
 # карти аеропортів: зібрати пакет автоматично, коли людина в аеропорту без карти (завантажує OSM)
+# аеропорти, які застосунок показує як доступні (карта, дослідження без квитка); решта — «в розробці».
+# "*" — усі, для яких є пакет карти. Приклад: SUPPORTED_AIRPORTS=BUD,MAD
+SUPPORTED_AIRPORTS: str = os.getenv("SUPPORTED_AIRPORTS", "BUD").strip().upper()
 AUTO_BUILD_AIRPORTS: bool = os.getenv("AUTO_BUILD_AIRPORTS", "1").strip().lower() not in ("0", "false", "no")
 
 # --- квиток ---
