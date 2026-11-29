@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Animated, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { getHotels, getRights, getRoute } from "@/api";
+import { getHotels, getRights } from "@/api";
 import { EASE_BOUNCE, USE_NATIVE_DRIVER } from "@/animation";
 import colors from "@/colors";
 import { Button } from "@/components/Button";
@@ -16,13 +16,12 @@ import { MonoLabel } from "@/components/MonoLabel";
 import { SourceChip } from "@/components/SourceChip";
 import { flightAirline, cityName, flightNumber, kilometers, minutesAgo, shortDate, shortDuration, timeOf } from "@/format";
 import { getFlightState } from "@/flightState";
-import { AIRLINE_DESK_PLACE, openAirlineDesk, openMap } from "@/navigation";
+import { openAirlineDesk, openMap } from "@/navigation";
 import { useStore } from "@/store";
 import type { FlightStatus, Hotel, RightsResponse, Ticket } from "@/types";
 import type { TextKey } from "@/i18n/translate";
 import { useT, type TFunction } from "@/i18n/useT";
 
-const DEFAULT_START_NODE = "skycourt";
 const ASSISTANCE_DESK_PLACE = "prm_sky";
 
 interface ChecklistStep {
@@ -262,18 +261,15 @@ export default function DisruptionScreen() {
   const ticket = useStore((state) => state.ticket);
   const flight = useStore((state) => state.flight);
   const needs = useStore((state) => state.needs);
-  const locationNode = useStore((state) => state.locationNode);
   const refreshFlight = useStore((state) => state.refreshFlight);
 
   const [rights, setRights] = useState<RightsResponse | null>(null);
   const [rightsLoading, setRightsLoading] = useState(true);
   const [hotels, setHotels] = useState<Hotel[]>([]);
-  const [deskMinutes, setDeskMinutes] = useState<number | null>(null);
   const [done, setDone] = useState<Record<string, boolean>>({});
 
   const flightIata = ticket?.flight_iata ?? "";
   const flightLoaded = flight !== null;
-  const startNode = locationNode ?? DEFAULT_START_NODE;
   const accessible = needs.includes("wheelchair");
 
   useEffect(() => {
@@ -296,12 +292,6 @@ export default function DisruptionScreen() {
       .catch(() => setHotels([]));
   }, [flightIata, ticket]);
 
-  useEffect(() => {
-    getRoute(startNode, AIRLINE_DESK_PLACE, accessible)
-      .then((route) => setDeskMinutes(Math.round(route.minutes)))
-      .catch(() => setDeskMinutes(null));
-  }, [startNode, accessible]);
-
   if (!ticket) {
     return null;
   }
@@ -322,8 +312,7 @@ export default function DisruptionScreen() {
   const doneCount = steps.filter((step) => done[step.id]).length;
   const cancelled = getFlightState(flight, null) === "cancelled";
   const airline = flightAirline(ticket.airline_iata, flight);
-  const deskTitle = t("routeToDesk", { airline });
-  const deskText = deskMinutes === null ? deskTitle : t("titleMinutes", { title: deskTitle, minutes: deskMinutes });
+  const deskText = t("routeToDesk", { airline });
   const compensation = rights?.compensation_eur ?? null;
 
   return (
