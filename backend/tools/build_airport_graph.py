@@ -15,7 +15,7 @@
     data/airports/BUD/nodes.json        вузли графа: lat, lon, x, y, floor, type, zone
     data/airports/BUD/edges.json        ребра: a, b, type, meters, accessible
     data/airports/BUD/places.json       заклади/гейти: lat, lon, x, y, floor, zone, node_id
-    data/airports/BUD/signs.json        (порожньо, заповнює редактор)
+    data/airports/BUD/signs.json        (порожньо; потім: python tools/build_signs_osm.py IATA)
     data/airports/BUD/plan_L{0,1,2}.png растровий план поверху для MapLibre
     data/airports/BUD/meta.json         звіт про побудову + атрибуція
 
@@ -530,7 +530,24 @@ def render_plan(
 # --------------------------------------------------------------------------- #
 #  побудова пакета
 # --------------------------------------------------------------------------- #
-def build(iata: str, scale: float, snap: float, make_png: bool, staple_gap: float = 60.0) -> int:
+# назва/пояс пакета: для BUD — як було; для інших — з airports.json і --timezone
+KNOWN_TIMEZONES = {"BUD": "Europe/Budapest", "MAD": "Europe/Madrid", "LIS": "Europe/Lisbon",
+                   "BCN": "Europe/Madrid", "CDG": "Europe/Paris", "LTN": "Europe/London"}
+
+
+def _airport_meta(iata: str, timezone: str | None) -> tuple[str, str]:
+    import json as _json
+
+    from app.config import DATA_DIR
+
+    airports = _json.loads((DATA_DIR / "airports.json").read_text(encoding="utf-8")).get("airports", {})
+    name = "Budapest Ferenc Liszt International Airport" if iata == "BUD" else \
+        (airports.get(iata) or {}).get("name") or iata
+    return name, timezone or KNOWN_TIMEZONES.get(iata, "UTC")
+
+
+def build(iata: str, scale: float, snap: float, make_png: bool, staple_gap: float = 60.0,
+          timezone: str | None = None) -> int:
     iata = iata.upper()
     pkg = AIRPORTS_DIR / iata
     if not pkg.exists():
@@ -810,13 +827,14 @@ def build(iata: str, scale: float, snap: float, make_png: bool, staple_gap: floa
                   f"{out_png.stat().st_size / 1024:.0f} KB  "
                   f"rooms={len(rooms)} gates={len(gates_by_floor.get(floor, []))}")
 
+    airport_name, airport_tz = _airport_meta(iata, timezone)
     config = {
         "iata": iata,
-        "name": "Budapest Ferenc Liszt International Airport",
+        "name": airport_name,
         "center": [round(lon0, 6), round(lat0, 6)],
         "zoom": 16.6,
         "bearing": 0,
-        "timezone": "Europe/Budapest",
+        "timezone": airport_tz,
         "geofence_radius_m": 1500,
         "default_floor": 1,
         "floors": plan_entries,
@@ -858,8 +876,9 @@ def main(argv: list[str] | None = None) -> int:
         help="макс. довжина моста між розірваними частинами графа, м",
     )
     p.add_argument("--no-png", action="store_true", help="не малювати plan_L*.png")
+    p.add_argument("--timezone", default=None, help="IANA пояс, напр. Europe/Madrid (BUD/MAD/... відомі)")
     args = p.parse_args(argv)
-    return build(args.iata, args.scale, args.snap, not args.no_png, args.staple)
+    return build(args.iata.upper(), args.scale, args.snap, not args.no_png, args.staple, args.timezone)
 
 
 if __name__ == "__main__":
