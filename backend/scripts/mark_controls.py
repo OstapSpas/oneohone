@@ -102,14 +102,14 @@ def main():
         far = "far" if meters == float("inf") else f"{round(meters)} m"
         status = "at checkpoint"
         if not at_checkpoint:
-            trial = [e for e in kept if e is not edge]
+            trial = [e for e in kept if e is not edge and not e.get("exit_only")]
             if main_sizes(trial) != sizes:
                 status = "not at a checkpoint, kept: the only link to part of the graph"
             elif kind == "security" and not edge.get("inferred"):
                 status = "away from security: one way, airside to landside only"
                 edge["exit_only"] = True
             else:
-                kept = trial
+                kept = [e for e in kept if e is not edge]
                 print(f"  removed: {label}, checkpoint {far}")
                 continue
         edge["via"] = edge["type"]

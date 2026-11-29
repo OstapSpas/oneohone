@@ -8,7 +8,6 @@
    "meters": 25.0,
    "accessible": true,
    "floor_change": true,
-   "exit_only": true,
    "via": "elevator"
   },
   {

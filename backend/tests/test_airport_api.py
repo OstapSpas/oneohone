@@ -370,6 +370,12 @@ def test_route_rejects_unknown_language(client) -> None:
     assert response.status_code == 422
 
 
+def test_step_free_route_from_landside_into_airside(client) -> None:
+    response = client.get(f"{BASE}/route", params={"src": "n0183", "dst": "A1", "accessible": "true"})
+    assert response.status_code == 200
+    assert "Go through security" in response.json()["steps"]
+
+
 def test_route_handles_unknown_point(client) -> None:
     r = client.get(f"{BASE}/route", params={"src": "НЕІСНУЄ", "dst": "A1"})
     assert r.status_code == 404
