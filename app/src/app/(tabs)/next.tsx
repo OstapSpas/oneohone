@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Animated, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { getPlaces, getRoute } from "@/api";
+import { getPlaces, getRoute, isServerUnreachable } from "@/api";
 import { EASE_OUT } from "@/animation";
 import colors from "@/colors";
 import { CategoryPicker } from "@/components/CategoryPicker";
@@ -15,6 +15,7 @@ import { MonoLabel } from "@/components/MonoLabel";
 import { PlaceSectionRow } from "@/components/PlaceSectionRow";
 import { RouteRow } from "@/components/RouteRow";
 import { SearchBar } from "@/components/SearchBar";
+import { ServerError } from "@/components/ServerError";
 import { minutesUntil, shortDuration, timeOf } from "@/format";
 import { loadPlaceItems, type PlaceItem } from "@/places";
 import { buildSections, findPlaces, type CategoryChoice, type FilterId, type SectionId } from "@/placeSections";
@@ -114,6 +115,8 @@ export default function NextScreen() {
   const [placeItems, setPlaceItems] = useState<PlaceItem[]>([]);
   const [minutesToGate, setMinutesToGate] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
+  const [serverDown, setServerDown] = useState(false);
+  const [reloadCount, setReloadCount] = useState(0);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<CategoryChoice>("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -128,10 +131,16 @@ export default function NextScreen() {
   useEffect(() => {
     setLoading(true);
     loadPlaceItems(startNode, needsStepFree, gate)
-      .then(setPlaceItems)
-      .catch(() => setPlaceItems([]))
+      .then((items) => {
+        setPlaceItems(items);
+        setServerDown(false);
+      })
+      .catch((error) => {
+        setPlaceItems([]);
+        setServerDown(isServerUnreachable(error));
+      })
       .finally(() => setLoading(false));
-  }, [startNode, needsStepFree, gate]);
+  }, [startNode, needsStepFree, gate, reloadCount]);
 
   useEffect(() => {
     if (!gate) {
@@ -235,7 +244,13 @@ export default function NextScreen() {
 
       {loading ? <ActivityIndicator className="my-8" color={colors.blue} /> : null}
 
-      {!loading && sections.length === 0 ? <EmptyPlaces onClear={clearFilters} /> : null}
+      {!loading && serverDown ? (
+        <View className="my-8">
+          <ServerError onRetry={() => setReloadCount(reloadCount + 1)} />
+        </View>
+      ) : null}
+
+      {!loading && !serverDown && sections.length === 0 ? <EmptyPlaces onClear={clearFilters} /> : null}
 
       {!loading
         ? sections.map((section, position) => (

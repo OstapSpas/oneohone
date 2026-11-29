@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { RefreshControl, ScrollView } from "react-native";
+import { RefreshControl, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ArrivedView } from "@/components/ArrivedView";
@@ -11,6 +11,7 @@ import { MissedView } from "@/components/MissedView";
 import { OnTimeView } from "@/components/OnTimeView";
 import { Overlay } from "@/components/Overlay";
 import { RemoveFlightPopup } from "@/components/RemoveFlightPopup";
+import { ServerError } from "@/components/ServerError";
 import { cityName, flightNumber } from "@/format";
 import { getFlightState, type FlightState, type TripPhase } from "@/flightState";
 import { useStore } from "@/store";
@@ -50,6 +51,7 @@ export default function FlightScreen() {
   const flight = useStore((state) => state.flight);
   const boarded = useStore((state) => state.boarded);
   const flightLoading = useStore((state) => state.flightLoading);
+  const serverError = useStore((state) => state.serverError);
   const refreshFlight = useStore((state) => state.refreshFlight);
   const reportFlightStatus = useStore((state) => state.reportFlightStatus);
   const reset = useStore((state) => state.reset);
@@ -82,6 +84,11 @@ export default function FlightScreen() {
         contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: 24 }}
         refreshControl={<RefreshControl refreshing={flightLoading} onRefresh={refreshFlight} />}
       >
+        {serverError ? (
+          <View className="mb-3">
+            <ServerError onRetry={refreshFlight} />
+          </View>
+        ) : null}
         <FlightContent ticket={ticket} flight={flight} boarded={boarded} phase={phase} onClose={() => setOverlay("remove")} />
       </ScrollView>
 

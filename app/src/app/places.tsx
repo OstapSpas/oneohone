@@ -3,12 +3,14 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { isServerUnreachable } from "@/api";
 import colors from "@/colors";
 import { CATEGORY_LOOKS } from "@/components/CategoryIcon";
 import { FadeInUp } from "@/components/FadeInUp";
 import { Icon } from "@/components/Icon";
 import { SectionSubtitle } from "@/components/PlaceSectionRow";
 import { PlaceRow } from "@/components/PlaceRow";
+import { ServerError } from "@/components/ServerError";
 import { loadPlaceItems, type PlaceItem, type PlaceKind } from "@/places";
 import {
   buildSection,
@@ -74,14 +76,22 @@ export default function PlacesScreen() {
 
   const [placeItems, setPlaceItems] = useState<PlaceItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [serverDown, setServerDown] = useState(false);
+  const [reloadCount, setReloadCount] = useState(0);
 
   useEffect(() => {
     setLoading(true);
     loadPlaceItems(startNode, needsStepFree, gate)
-      .then(setPlaceItems)
-      .catch(() => setPlaceItems([]))
+      .then((items) => {
+        setPlaceItems(items);
+        setServerDown(false);
+      })
+      .catch((error) => {
+        setPlaceItems([]);
+        setServerDown(isServerUnreachable(error));
+      })
       .finally(() => setLoading(false));
-  }, [startNode, needsStepFree, gate]);
+  }, [startNode, needsStepFree, gate, reloadCount]);
 
   function goBack() {
     if (router.canGoBack()) {
@@ -134,7 +144,12 @@ export default function PlacesScreen() {
           {section.items.map((item) => (
             <PlaceRow key={item.place.id} place={item.place} onPress={() => openPlace(item.place.id)} />
           ))}
-          {section.items.length === 0 ? (
+          {serverDown ? (
+            <View className="my-6">
+              <ServerError onRetry={() => setReloadCount(reloadCount + 1)} />
+            </View>
+          ) : null}
+          {!serverDown && section.items.length === 0 ? (
             <Text className="py-6 text-center font-inter-bold text-[16px] text-ink">Nothing fits right now</Text>
           ) : null}
         </FadeInUp>

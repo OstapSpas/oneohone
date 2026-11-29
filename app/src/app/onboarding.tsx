@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { Alert, ScrollView, Text, TextInput, View, type TextInputInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { findTicketByFlightNumber, parseTicketFile } from "@/api";
+import { findTicketByFlightNumber, isServerUnreachable, parseTicketFile } from "@/api";
 import colors from "@/colors";
 import { Button } from "@/components/Button";
 import { ConfirmFlightSheet } from "@/components/ConfirmFlightSheet";
@@ -49,6 +49,10 @@ function LocationCard({ onAllow, onNotNow }: LocationCardProps) {
   );
 }
 
+function showServerAlert() {
+  Alert.alert("Can't reach the server", "Check your connection and try again.");
+}
+
 function normalizeFlightNumber(text: string): string {
   return text.replace(/\s/g, "").toUpperCase();
 }
@@ -82,7 +86,11 @@ export default function OnboardingScreen() {
         type: file.mimeType ?? "application/pdf",
       });
       setDraftTicket(ticket);
-    } catch {
+    } catch (error) {
+      if (isServerUnreachable(error)) {
+        showServerAlert();
+        return;
+      }
       Alert.alert("Could not read the ticket", "Try scanning it or type your flight number.");
     } finally {
       setUploading(false);
@@ -100,7 +108,11 @@ export default function OnboardingScreen() {
     try {
       const ticket = await findTicketByFlightNumber(flightNumber);
       setDraftTicket(ticket);
-    } catch {
+    } catch (error) {
+      if (isServerUnreachable(error)) {
+        showServerAlert();
+        return;
+      }
       Alert.alert("Flight not found", "Check the flight number and try again.");
     } finally {
       setSearching(false);

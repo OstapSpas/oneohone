@@ -80,8 +80,22 @@ function buildUrl(path: string, params?: QueryParams): string {
   return API_URL + path + "?" + query.join("&");
 }
 
+const SERVER_UNREACHABLE = "SERVER_UNREACHABLE";
+
+export function isServerUnreachable(error: unknown): boolean {
+  return error instanceof Error && error.message === SERVER_UNREACHABLE;
+}
+
+async function request(url: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch {
+    throw new Error(SERVER_UNREACHABLE);
+  }
+}
+
 async function getJson<T>(path: string, params?: QueryParams): Promise<T> {
-  const response = await fetch(buildUrl(path, params));
+  const response = await request(buildUrl(path, params));
   if (!response.ok) {
     throw new Error(`GET ${path} failed: ${response.status}`);
   }
@@ -89,7 +103,7 @@ async function getJson<T>(path: string, params?: QueryParams): Promise<T> {
 }
 
 async function postJson<T>(path: string, body: unknown): Promise<T> {
-  const response = await fetch(buildUrl(path), {
+  const response = await request(buildUrl(path), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -101,7 +115,7 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
 }
 
 async function deleteJson<T>(path: string): Promise<T> {
-  const response = await fetch(buildUrl(path), { method: "DELETE" });
+  const response = await request(buildUrl(path), { method: "DELETE" });
   if (!response.ok) {
     throw new Error(`DELETE ${path} failed: ${response.status}`);
   }
@@ -121,7 +135,7 @@ async function appendFile(form: FormData, file: UploadFile) {
 async function postFile<T>(path: string, file: UploadFile, params?: QueryParams): Promise<T> {
   const form = new FormData();
   await appendFile(form, file);
-  const response = await fetch(buildUrl(path, params), { method: "POST", body: form });
+  const response = await request(buildUrl(path, params), { method: "POST", body: form });
   if (!response.ok) {
     throw new Error(`POST ${path} failed: ${response.status}`);
   }

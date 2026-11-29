@@ -296,12 +296,6 @@ export default function DisruptionScreen() {
       .catch(() => setDeskMinutes(null));
   }, [startNode, accessible]);
 
-  useEffect(() => {
-    getRoute(startNode, AIRLINE_DESK_PLACE, accessible)
-      .then((route) => setDeskMinutes(Math.round(route.minutes)))
-      .catch(() => setDeskMinutes(null));
-  }, [startNode, accessible]);
-
   if (!ticket) {
     return null;
   }

@@ -10,6 +10,7 @@ import {
   getNearestNode,
   getPlaces,
   getRoute,
+  isServerUnreachable,
   locateOnMap,
   navigateByPhoto,
   type UploadFile,
@@ -21,6 +22,7 @@ import { Card } from "@/components/Card";
 import { Icon } from "@/components/Icon";
 import { CandidatesSheet, NearSheet, NoSignSheet, WhereAreYouSheet } from "@/components/LocateSheets";
 import { MonoLabel } from "@/components/MonoLabel";
+import { ServerError } from "@/components/ServerError";
 import { SignCamera } from "@/components/SignCamera";
 import { Toast } from "@/components/Toast";
 import { findMapPlace, gateCode, type MapPoint } from "@/mapBridge";
@@ -169,6 +171,8 @@ export default function MapScreen() {
   const [mapPlaces, setMapPlaces] = useState<Place[]>([]);
   const [legacyPlaces, setLegacyPlaces] = useState<Place[]>([]);
   const [placesLoaded, setPlacesLoaded] = useState(false);
+  const [serverDown, setServerDown] = useState(false);
+  const [reloadCount, setReloadCount] = useState(0);
   const [offMapRoute, setOffMapRoute] = useState<Route | null>(null);
   const [sheet, setSheet] = useState<SheetKind>("none");
   const [locateResult, setLocateResult] = useState<MapLocateResponse | null>(null);
@@ -186,12 +190,20 @@ export default function MapScreen() {
   useEffect(() => {
     setPlacesLoaded(false);
     const legacyRequest = airport === DEFAULT_AIRPORT ? getPlaces() : Promise.resolve([]);
-    Promise.all([getAirportPlaces(airport).catch(() => []), legacyRequest.catch(() => [])]).then(([onMap, legacy]) => {
+    let unreachable = false;
+    function emptyOnError(error: unknown): Place[] {
+      if (isServerUnreachable(error)) {
+        unreachable = true;
+      }
+      return [];
+    }
+    Promise.all([getAirportPlaces(airport).catch(emptyOnError), legacyRequest.catch(emptyOnError)]).then(([onMap, legacy]) => {
       setMapPlaces(onMap);
       setLegacyPlaces(legacy);
+      setServerDown(unreachable);
       setPlacesLoaded(true);
     });
-  }, [airport]);
+  }, [airport, reloadCount]);
 
   useEffect(() => {
     if (!toast) {
@@ -280,8 +292,8 @@ export default function MapScreen() {
         ? await navigateByPhoto(photo, mapRef, near, accessible, airport)
         : await locateOnMap(photo, near, airport);
       showLocateResult(result);
-    } catch {
-      setMessage("Can't reach the server. Try the photo again.");
+    } catch (error) {
+      setMessage(isServerUnreachable(error) ? "Can't reach the server. Try the photo again." : "Couldn't check the photo. Try again.");
     } finally {
       setReading(false);
     }
@@ -405,6 +417,8 @@ export default function MapScreen() {
         {panelRoute && target ? <RoutePanel name={target.name} route={panelRoute} onMap={mapRoute !== null} onClose={closeRoute} /> : null}
 
         {mapRoute ? <Button variant="blue" title="I'm lost — update" icon="camera" width="full" height={52} onPress={openCamera} /> : null}
+
+        {serverDown ? <ServerError onRetry={() => setReloadCount(reloadCount + 1)} /> : null}
 
         {message ? <Text className="text-center font-inter text-[14px] text-muted">{message}</Text> : null}
 

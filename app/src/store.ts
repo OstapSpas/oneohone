@@ -2,7 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
-import { detectAirportAt, getFlight, sendChat, setDemoBoardingIn, setDemoFlightStatus, toggleMockGatePhase } from "@/api";
+import { detectAirportAt, getFlight, isServerUnreachable, sendChat, setDemoBoardingIn, setDemoFlightStatus, toggleMockGatePhase } from "@/api";
 import { getFlightState, hasDeparted, hasLanded, type FlightState } from "@/flightState";
 import { addMinutes, cityName, localIsoDate, minutesBetween } from "@/format";
 import { readCoordinates } from "@/location";
@@ -161,6 +161,7 @@ interface AppState {
   chat: UiChatMessage[];
   navigation: NavigationState;
   flightLoading: boolean;
+  serverError: boolean;
   chatLoading: boolean;
 
   setDraftTicket: (ticket: Ticket | null) => void;
@@ -204,6 +205,7 @@ export const useStore = create<AppState>()(
       chat: [],
       navigation: EMPTY_NAVIGATION,
       flightLoading: false,
+      serverError: false,
       chatLoading: false,
 
       setDraftTicket: (ticket) => set({ draftTicket: ticket }),
@@ -273,7 +275,9 @@ export const useStore = create<AppState>()(
         try {
           const liveFlight = await getFlight(ticket.flight_iata, ticket.date, { from: ticket.from, to: ticket.to });
           const flight = applyReport(liveFlight, get().reportedStatus);
-          set({ flight, mode: pickMode(get().atAirport, flight, get().boarded) });
+          set({ flight, serverError: false, mode: pickMode(get().atAirport, flight, get().boarded) });
+        } catch (error) {
+          set({ serverError: isServerUnreachable(error) });
         } finally {
           set({ flightLoading: false });
         }
