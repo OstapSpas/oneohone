@@ -243,14 +243,25 @@ export default function MapScreen() {
     setMessage(NOT_ON_MAP);
   }, [destination, placesLoaded, mapRef, legacyId, positionNode, positionAt, accessible]);
 
+  function isStillWanted(requested: NavDestination | null): boolean {
+    return useStore.getState().navigation.destination === requested;
+  }
+
   function loadMapRoute(ref: string, from: string) {
+    const requested = useStore.getState().navigation.destination;
     const request = ref === "exit" ? getExitRoute(from, accessible, airport) : getAirportRoute(from, ref, accessible, airport);
     request
       .then((mapRoute) => {
+        if (!isStillWanted(requested)) {
+          return;
+        }
         setNavRoute(mapRoute);
         setMessage(null);
       })
       .catch(() => {
+        if (!isStillWanted(requested)) {
+          return;
+        }
         setNavRoute(null);
         setMessage(accessible ? "No step-free route found." : "No route found.");
       });
@@ -287,11 +298,12 @@ export default function MapScreen() {
     setReading(true);
     setMessage(null);
     const near = position ? position.nodeId : null;
+    const requested = useStore.getState().navigation.destination;
     try {
       const result = mapRef
         ? await navigateByPhoto(photo, mapRef, near, accessible, airport)
         : await locateOnMap(photo, near, airport);
-      showLocateResult(result);
+      showLocateResult(isStillWanted(requested) ? result : { ...result, route: null });
     } catch (error) {
       setMessage(isServerUnreachable(error) ? "Can't reach the server. Try the photo again." : "Couldn't check the photo. Try again.");
     } finally {
@@ -353,12 +365,22 @@ export default function MapScreen() {
   const focusPlace = mapRef && mapRef !== "exit" ? findMapPlace(mapPlaces, mapRef) : null;
   const focusId = focusPlace ? focusPlace.id : "";
 
+  const requestedKey = destination ? "" : params.places ?? "";
+  const requestedMapKey = splitIds(requestedKey)
+    .map((id) => findMapPlace(mapPlaces, id))
+    .filter((place): place is Place => place !== null)
+    .map((place) => place.id)
+    .join(",");
+
   const highlightIds = useMemo(() => {
     if (candidateKey) {
       return splitIds(candidateKey);
     }
-    return focusId ? [focusId] : [];
-  }, [candidateKey, focusId]);
+    if (focusId) {
+      return [focusId];
+    }
+    return splitIds(requestedMapKey);
+  }, [candidateKey, focusId, requestedMapKey]);
 
   const current = useMemo<MapPoint | null>(() => {
     if (!position) {
