@@ -62,17 +62,22 @@ def _julian_to_date(julian: str, year: int) -> str:
 
 
 def guess_year(julian: str, ref: date | None = None) -> int:
-    """BCBP не містить року. Беремо TICKET_YEAR, а якщо день уже минув
-    більш ніж на 60 днів — наступний рік (квиток купують наперед)."""
+    """BCBP не містить року. Беремо рік, у якому дата найближча до сьогодні: квиток
+    купують до 305 днів наперед і сканують до 60 днів після рейсу. TICKET_YEAR у .env
+    фіксує рік (для демо)."""
+    if TICKET_YEAR:
+        return TICKET_YEAR
     ref = ref or date.today()
     try:
         day = int(julian)
     except ValueError:
-        return TICKET_YEAR
-    candidate = date(TICKET_YEAR, 1, 1) + timedelta(days=max(day, 1) - 1)
+        return ref.year
+    candidate = date(ref.year, 1, 1) + timedelta(days=max(day, 1) - 1)
     if candidate < ref - timedelta(days=60):
-        return TICKET_YEAR + 1
-    return TICKET_YEAR
+        return ref.year + 1
+    if candidate > ref + timedelta(days=305):
+        return ref.year - 1
+    return ref.year
 
 
 def _parse_m(raw: str) -> _Raw:

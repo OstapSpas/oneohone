@@ -32,7 +32,8 @@ SUPPORTED_AIRPORTS: str = os.getenv("SUPPORTED_AIRPORTS", "BUD").strip().upper()
 AUTO_BUILD_AIRPORTS: bool = os.getenv("AUTO_BUILD_AIRPORTS", "1").strip().lower() not in ("0", "false", "no")
 
 # --- квиток ---
-TICKET_YEAR: int = int(os.getenv("TICKET_YEAR", "2026"))
+# порожньо = рік визначається від сьогоднішньої дати; число фіксує рік квитка (для демо)
+TICKET_YEAR: int | None = int(os.getenv("TICKET_YEAR", "").strip() or 0) or None
 
 # --- CORS ---
 CORS_ORIGINS: str = os.getenv("CORS_ORIGINS", "*").strip()
