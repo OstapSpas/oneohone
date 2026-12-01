@@ -1,6 +1,9 @@
 """Shared test fixtures (backend + AI)."""
 from __future__ import annotations
 
+import os
+
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -10,6 +13,32 @@ from app.main import app
 from app.services import flights
 
 DEMO_RAW = "M1HRECHKOVSKYI/IVAN   EDEMO123BUDLTNW6 02269332Y012A00011"
+
+
+def _needs_llm(item: pytest.Item) -> bool:
+    return any(m.name == "skipif" and "LLM_API_KEY" in str(m.kwargs.get("reason", ""))
+               for m in item.iter_markers())
+
+
+def _gateway_reachable() -> bool:
+    base = os.getenv("LLM_BASE_URL", "").rstrip("/")
+    if not base or not os.getenv("LLM_API_KEY"):
+        return False
+    try:
+        httpx.get(f"{base}/models", headers={"Authorization": f"Bearer {os.getenv('LLM_API_KEY')}"}, timeout=5)
+    except httpx.HTTPError:
+        return False
+    return True
+
+
+def pytest_collection_modifyitems(config, items) -> None:
+    """Live LLM tests are skipped, not failed, when the key is set but the gateway is down."""
+    live = [item for item in items if _needs_llm(item)]
+    if not live or not os.getenv("LLM_API_KEY") or _gateway_reachable():
+        return
+    skip = pytest.mark.skip(reason="LLM gateway unreachable")
+    for item in live:
+        item.add_marker(skip)
 
 
 @pytest.fixture(scope="session")

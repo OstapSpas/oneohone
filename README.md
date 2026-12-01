@@ -1,318 +1,184 @@
-# Air Buddy — "the airport that answers back"
+# Air Buddy
 
-Hackathon 2026 · Challenge #6 · Budapest Ferenc Liszt International Airport (BUD)
+**The airport that answers back.** A mobile assistant for passengers at Budapest Ferenc Liszt
+International Airport (BUD). It reads your boarding pass, tracks your flight, routes you through
+the terminal and answers questions with sources.
 
-Full-stack implementation of the BUD Buddy mobile app: scan your boarding pass, see your
-flight, navigate the terminal map, and ask an AI assistant that answers with
-sources and honest uncertainty.
+Built at Hackathon 2026, Challenge #6.
 
-## Stack
+## What it does
 
-| Layer | Tech | Where |
-|---|---|---|
-| Mobile app | React Native + Expo + TS, NativeWind, Expo Router | `app/` |
-| Backend | Python 3.11+ / FastAPI, `zxing-cpp`, `networkx`, `httpx` | `backend/app/` |
-| AI module | hackathon LLM gateway (glm-5.3-flash), hybrid RAG, function calling, vision | `backend/app/ai/` |
-| Docs | task breakdown per role | `docs/` |
+- **Your flight, from your ticket.** Scan the boarding-pass barcode, import the PDF or type the
+  flight number. The app shows the gate, terminal, boarding countdown and delays, and tells you
+  whether the route leaves the Schengen area (passport control).
+- **Indoor navigation.** A multi-floor terminal map built from OpenStreetMap. The app gives
+  walking routes to gates, security, shops, toilets, lounges and assistance desks, with floor
+  changes. A step-free mode prefers lifts.
+- **"Where am I?" without GPS.** GPS is unreliable indoors, so you photograph the nearest sign.
+  A vision model reads the text and plain code matches it against gate and venue names. If the
+  match is ambiguous, the app shows candidates; if nothing matches, you place yourself on the
+  map by hand.
+- **An assistant that cites its sources.** The chat covers your flight, the terminal, baggage,
+  check-in, documents and passenger rights. Every answer is built from tool results (flight data,
+  places, routes, airport documents) and links its sources. The server drops citations the model
+  was not given, and when no source is found the assistant sends you to the information desk.
+- **Disruptions and passenger rights.** Delayed, cancelled and missed flights get their own
+  screen: what happened, what to do next and what you may be entitled to under EU261/2004. Code
+  computes the compensation amount from distance and delay and cites the articles; the model never
+  produces the figure. The app can also draft a complaint letter and list nearby hotels.
+- **Getting there and away.** Bus 100E and taxi to the airport, the way out after landing.
+- **Four languages:** English, Ukrainian, Hungarian, German.
 
-## Structure
+## How it works
 
 ```
-backend/
-  requirements.txt
-  .env.example
-  run.sh                     # venv + deps + uvicorn
-  data/                      # map/flight reference data (JSON)
-    airports.json            IATA -> coords + Schengen flag
-    nodes.json  edges.json   terminal walk graph
-    places.json              POIs (category, node_id, hours, zone)
-    hotels.json              static Overpass cache
-    signs.json               signs for "Where am I?"
-  tools/
-    gen_demo_ticket.py       fake BCBP + PDF417 PNG
-  app/
-    main.py                  FastAPI app, CORS, /health
-    config.py                .env (FLIGHT_MODE, API keys, CORS)
-    models/schemas.py        shared API contract (section 6)
-    routers/
-      ticket.py    POST /api/ticket/parse
-      flight.py    GET  /api/flight/{iata}
-      demo.py      POST /api/demo/flight
-      places.py    GET  /api/places
-      route.py     GET  /api/route
-      hotels.py    GET  /api/hotels
-      transit.py   GET  /api/transit      (bonus F9)
-      ai.py        POST /api/chat /api/locate, GET /api/rights, POST /api/complaint
-    services/
-      data.py      lazy JSON loading
-      geo.py       haversine, opening hours (Europe/Budapest)
-      bcbp.py      BCBP parser (IATA Res. 792) + zxing-cpp + pymupdf
-      flights.py   mock / live AeroDataBox / TTL cache / demo override
-      graph.py     networkx Dijkstra + zones + step hints
-    ai/
-      llm.py           # single LLM interface (hackathon gateway, OpenAI-compatible)
-      rag.py           # retrieve(query, k) over ai/knowledge/
-      agent.py         # chat agent with function calling
-      vision.py        # sign photo -> node_id
-      rights.py        # EU261, deterministic
-      complaint.py     # complaint letter
-      knowledge/       # markdown docs with title + url
-frontend/
-  public/  src/{assets,components,pages}/
-docs/
-  backend.md                 backend API reference + how to run
+ Expo app (iOS / Android / web)
+   │  src/api.ts — the only place that talks to the backend
+   ▼
+ FastAPI backend ──── flight data: mock · cached · live (AeroDataBox, AviationStack)
+   ├── ticket parsing     BCBP barcodes via zxing-cpp, PDFs via PyMuPDF
+   ├── airport graph      per-airport OSM package → routable graph, Dijkstra routing
+   ├── /map/              MapLibre map page, shown in a WebView / iframe
+   └── AI module          tool-calling agent · hybrid RAG · vision · rights · complaints
+          │
+          ▼
+     OpenAI-compatible LLM gateway (glm-5.3-flash, deepseek-v4.1-flash fallback, bge-m3 embeddings)
 ```
 
-## Run backend
+The AI module is built so you can check what it says:
+
+- **Facts come from tools.** Flight status, opening hours and routes are lookups, not model
+  memory.
+- **Sources can't be invented.** Each tool result gets an id (`S1`, `S2`…); the server maps
+  cited ids to real titles and URLs and drops unknown ids.
+- **Confidence is capped.** No source means low confidence; opening hours, flight status and mock
+  data cap it at medium.
+- **Legal numbers are computed.** EU261 compensation comes from deterministic code. The model only
+  translates, and a translation that changes any number is rejected.
+- **Personal data stays out of the model.** Complaint letters use `{{PASSENGER_NAME}}`, `{{PNR}}` and
+  `{{AMOUNT}}` placeholders, and a polished draft that loses a placeholder or a number falls back
+  to the template.
+
+Retrieval is hybrid: BM25 for exact terms plus `bge-m3` embeddings for meaning in any language,
+merged by reciprocal rank fusion. The knowledge base is built from bud.hu, EU 261/2004,
+EU 1107/2006 and Your Europe.
+
+## Repository layout
+
+| Path | What it is |
+|---|---|
+| [`app/`](app/) | Mobile app: React Native, Expo Router, TypeScript, NativeWind, Zustand |
+| [`backend/app/`](backend/app/) | FastAPI service: routers, services, shared schemas |
+| [`backend/app/ai/`](backend/app/ai/) | AI module: LLM client, agent, RAG, vision, rights, complaints, knowledge base |
+| [`backend/web/map/`](backend/web/map/) | MapLibre map page served at `/map/` |
+| [`backend/data/`](backend/data/) | Airport packages (BUD, MAD), places, test flights |
+| [`frontend/`](frontend/) | Map tooling: floor-plan editor, OSM fetch scripts |
+| [`docs/`](docs/) | API reference, map contract, [developer notes](docs/development.md) |
+| [`DESIGN.md`](DESIGN.md) | Visual direction for the map and navigation screens |
+
+## Quick start
+
+You need Python 3.11+ and a current Node.js LTS.
+
+**Backend**
 
 ```bash
 cd backend
-./run.sh
-# http://127.0.0.1:8000/docs
+cp .env.example .env     # FLIGHT_MODE=mock works without any keys
+./run.sh                 # creates .venv, installs deps, starts uvicorn
+# API docs: http://localhost:8000/docs · map: http://localhost:8000/map/?airport=BUD
 ```
 
-Manual:
+Without `LLM_API_KEY` and `LLM_BASE_URL` in `.env`, the app still runs, but chat, "Where am I?" and
+translations need the LLM gateway. Live flight data needs `AERODATABOX_KEY` or `AVIATIONSTACK_KEY`
+and `FLIGHT_MODE=live`.
+
+**App**
 
 ```bash
-cd backend
-python3 -m venv .venv
-./.venv/bin/python -m pip install -r requirements.txt
-cp .env.example .env            # FLIGHT_MODE=mock by default
-./.venv/bin/python -m uvicorn app.main:app --reload --port 8000
+cd app
+npm install
+cp .env.example .env     # EXPO_PUBLIC_USE_MOCKS=false uses the backend; true runs on bundled mocks
+npx expo start --web     # or `npx expo start` and scan the QR code with Expo Go
 ```
 
-## Run everything locally (backend + AI + app)
+On a phone, set `EXPO_PUBLIC_API_URL` in `app/.env` to your computer's LAN address, for example
+`http://192.168.1.20:8000`.
+
+**Docker** (backend only)
 
 ```bash
-# 1. backend + AI + map  (backend/.env: LLM_API_KEY, LLM_BASE_URL, FLIGHT_MODE, flight API keys)
-cd backend && ./run.sh                       # http://localhost:8000/docs · map page: /map/?airport=BUD
+docker build -t air-buddy backend
+docker run -p 8000:8000 --env-file backend/.env air-buddy
+```
 
-# 2. app (front 1, Expo) in the browser, against the real backend
-cd app && npm install
-cp .env.example .env                         # EXPO_PUBLIC_USE_MOCKS=false, EXPO_PUBLIC_API_URL
-npx expo start --web -c                      # http://localhost:8081
-#    on a phone (Expo Go, same Wi-Fi): set EXPO_PUBLIC_API_URL to the laptop's LAN IP in app/.env,
-#    then `npx expo start -c` and scan the QR code. Do not run Expo with CI=1 (no hot reload).
+[`render.yaml`](render.yaml) deploys the same image to Render.
 
-# 3. test flight that costs no flight-API requests: type WR2345 on onboarding (see below)
+## Try it without real flights
 
-# 4. switch a flight's status (the app's ✕ → "Flight cancelled or delayed?" does the same)
+Test flights live in [`backend/data/test_flights.json`](backend/data/test_flights.json) and never
+call a flight API. Type one on the onboarding screen:
+
+| Flight | Scenario |
+|---|---|
+| `WR2345` | BUD → MAD on time, gate A3 (Schengen) |
+| `WR1001` | cancelled, BUD → BCN: €400 |
+| `WR1002` | delayed 2 h, BUD → CDG: meals, no compensation |
+| `WR1003` | delayed 30 h, BUD → LTN, non-Schengen: €250 |
+| `WR1004` | departed yesterday (missed) |
+| `WR1005` | cancelled yesterday, BUD → FCO: €250 |
+
+The `WR1001`–`WR1005` times are relative to when the backend started. To switch any flight's
+status during a demo:
+
+```bash
 curl -X POST localhost:8000/api/demo/flight -H 'Content-Type: application/json' \
      -d '{"flight_iata":"WR2345","status":"cancelled"}'
-curl -X DELETE localhost:8000/api/demo/flight/WR2345      # back to the real status
-
-# 5. AI demo checks against the running code
-cd backend && python scripts/demo_check.py
+curl -X DELETE localhost:8000/api/demo/flight/WR2345     # back to the real status
 ```
 
-App ↔ backend: `app/src/api.ts` is the only place that calls the backend. The Map tab shows the
-backend's MapLibre page (`backend/web/map/index.html`) in a WebView on phones and in an `<iframe>`
-on the web (`app/src/components/AirportMap.tsx` / `AirportMap.web.tsx`); gates and OSM places get a
-route on the map, curated places that are not in the OSM package (info desks, cafés from bud.hu)
-show walking minutes and steps from `/api/route`.
+To get a fake boarding pass to scan, run `./.venv/bin/python tools/gen_demo_ticket.py` in `backend/`. Never use a
+real one: it contains your name and booking reference.
 
-## Data accuracy (places shown on the map and quoted by the AI)
-
-`backend/data/places.json` is checked against bud.hu with `python tools/apply_budhu_corrections.py`:
-no pharmacy (bud.hu lists none), placeholder venues replaced by real bud.hu venues from the same
-area with official hours, facilities named and timed as on bud.hu, every "bud.hu" place links to
-its bud.hu page (`url`; enforced by `tests/test_data_integrity.py`). Unknown opening hours stay
-empty — never invent "24/7". Map dots of replaced venues are approximate until Front 2 places them.
-
-Flights: `FlightStatus` has optional `destination` and `schengen` (from the destination airport);
-mock flights get a gate on the right pier (A = Schengen, B = non-Schengen, passport control).
-The demo ticket BUD→LTN is **non-Schengen, Terminal 2B, €250** — adjust the pitch script
-(README §8 says "A12, Schengen, €400"), or use a Schengen destination over 1,500 km (e.g. LIS).
-
-## Demo boarding pass (fake — never use a real one)
+## Tests
 
 ```bash
 cd backend
-./.venv/bin/python tools/gen_demo_ticket.py
-# -> tools/out/demo_bcbp.txt  (raw BCBP string)
-# -> tools/out/demo_bcbp.png  (PDF417 image for the camera)
-
-curl -X POST localhost:8000/api/ticket/parse -F file=@tools/out/demo_bcbp.png
+./.venv/bin/python -m pip install -r requirements-dev.txt
+./.venv/bin/python -m pytest
 ```
 
-## Test flight WR2345 (no API requests)
+There are about 340 tests covering the API contract, routing, flight providers, ticket parsing,
+source and confidence rules, rights and complaint safety. Tests that call the LLM gateway are
+skipped when there is no key or the gateway can't be reached. For the app, run
+`npx tsc --noEmit` in `app/`.
 
-`WR2345` is an invented flight in `backend/data/test_flights.json`: **Budapest (BUD) → Madrid (MAD),
-20 Dec 2026, departure 14:30, boarding 13:50, gate A3, terminal 2A** (Schengen). It is served from that
-file in any `FLIGHT_MODE` and never requested from AeroDataBox / AviationStack, so testing costs no
-flight-API quota (the AI chat still uses LLM tokens). Type `WR2345` on onboarding, or scan its ticket:
+## Main endpoints
 
-```bash
-cd backend
-./.venv/bin/python tools/gen_demo_ticket.py --flight WR2345 --from BUD --to MAD --date 2026-12-20 --out test_wr2345
-# -> tools/out/test_wr2345.png (PDF417) and .txt (raw BCBP)
-
-# switch its status like any demo flight
-curl -X POST localhost:8000/api/demo/flight -H 'Content-Type: application/json' \
-     -d '{"flight_iata":"WR2345","status":"delayed","delay_min":150}'
-```
-
-Disruption test flights (same file, also free). Their times are relative to the moment the backend
-started (rounded to 5 min): restart the backend to move them to "now" again.
-
-| Flight | Scenario | Route | Times (from backend start) | EU261 |
-|---|---|---|---|---|
-| `WR1001` | cancelled | BUD → BCN | was due in 3 h | €400 (1,522 km) |
-| `WR1002` | delayed 2 h | BUD → CDG | due in 1 h 30, now +2 h | care (meals), no compensation |
-| `WR1003` | delayed 30 h, non-Schengen (gate B2) | BUD → LTN | due in 1 h, now +30 h | €250 (1,491 km) |
-| `WR1004` | yesterday, departed (missed) | BUD → AMS | 24 h ago | none |
-| `WR1005` | yesterday, cancelled | BUD → FCO | 24 h ago | €250 (837 km) |
-
-Add more stubs to `test_flights.json` the same way (fixed times like WR2345, or `departs_in_min`).
-
-## One-command disruption for the live demo
-
-```bash
-curl -X POST localhost:8000/api/demo/flight \
-     -H 'Content-Type: application/json' \
-     -d '{"flight_iata":"W62269","status":"cancelled"}'
-```
-
-## Responsibilities
-
-- **Frontend 1** — app shell, screens, chat UI (`frontend/src/pages`)
-- **Frontend 2** — map, routes, "Where am I?" (replaces `data/nodes.json`, `edges.json`, `places.json`)
-- **Backend** — API, ticket parsing, flights, graph, data, deploy (`backend/app/{routers,services}`)
-- **AI** — agent, RAG, vision, rights, complaint (`backend/app/ai`, `backend/app/routers/ai.py`)
-
-## API contract
-
-Canonical models live in [`backend/app/models/schemas.py`](backend/app/models/schemas.py)
-(mirrors section 6 of the task README). All work happens in parallel against it.
-
-Key endpoints: `/api/ticket/parse`, `/api/flight/{iata}`, `/api/demo/flight`,
-`/api/places`, `/api/route`, `/api/hotels`, `/api/chat`, `/api/locate`,
-`/api/rights`, `/api/complaint`, `/api/transit`.
-
-## Rules
-
-- 🔒 Never show a real boarding pass — it contains the passenger name and PNR.
-- 🔑 Keys only in `.env` (gitignored).
-- 📱 Test on a phone over HTTPS early (camera + geolocation need it).
-- 🤖 Record the AI demo cache before the pitch (`python scripts/demo_check.py --record`, then `DEMO_MODE=1`).
-
-## AI knowledge base (RAG)
-
-`backend/app/ai/knowledge/` holds markdown docs built from official sources
-(bud.hu, EU 261/2004, EU 1107/2006, Your Europe). Each doc has `title` + `url` frontmatter,
-used as the answer's source. `bud_venues.json` is a structured list of all restaurants and
-shops with location and weekly opening hours (usable for `/api/places`).
-
-```bash
-cd backend
-python scripts/build_knowledge.py   # re-scrape sources (stdlib only)
-pytest -q tests                     # retrieval checks for the demo questions
-```
-
-Search: `from app.ai.rag import retrieve; retrieve("baggage storage", k=4)`
-→ `[{text, title, url, score, similarity}]`. Hybrid: BM25 (exact terms) + `bge-m3`
-embeddings (meaning, any language), merged by reciprocal rank fusion. Chunk vectors are
-cached in `knowledge/embeddings.npz`; after rebuilding the corpus run `python -m app.ai.rag`.
-Without the API it falls back to BM25.
-
-## LLM (`backend/app/ai/llm.py`)
-
-| Model | Use |
+| Endpoint | Purpose |
 |---|---|
-| `glm-5.3-flash` | chat, function calling, JSON, **vision** (main) |
-| `deepseek-v4.1-flash` | text fallback on 429 / timeout / 5xx (no vision) |
-| `bge-m3` | embeddings (1024-d, multilingual) |
+| `POST /api/ticket/parse`, `/parse-raw` | Boarding pass image/PDF or raw BCBP string → ticket |
+| `GET /api/flight/{iata}` | Flight status |
+| `GET /api/airport/{iata}/route`, `/exit-route` | Walking route inside the terminal |
+| `GET /api/airport/{iata}/places` | Shops, gates, services on the map |
+| `POST /api/airport/{iata}/locate` | Position from a photo of a sign |
+| `POST /api/chat` | Assistant |
+| `GET /api/rights` | EU261 assessment for a flight |
+| `POST /api/complaint` | Complaint letter draft |
+| `GET /api/transit`, `/api/hotels` | Getting to the airport, nearby hotels |
 
-`chat()`, `generate()`, `generate_vision()`, `embed()`; on failure raises `LLMUnavailable`
-(show `llm.FRIENDLY_ERROR`). GLM is a reasoning model: we send `reasoning_effort="low"`
-and a generous `max_tokens`.
+The full list is at `/docs` on a running backend. Models are in
+[`backend/app/models/schemas.py`](backend/app/models/schemas.py).
 
-## Chat agent (`POST /api/chat`)
+## Limitations
 
-`backend/app/ai/agent.py` — LLM with function calling. Tools (`app/ai/tools.py`): `get_flight`,
-`find_places`, `route_to`, `search_knowledge`, `get_rights`, `find_hotels`, `write_complaint`,
-`about_sources`. Prompt: `app/ai/prompts.py`.
+- BUD has a full multi-floor map. MAD is a second package that shows the format works for other
+  airports.
+- Some map positions of curated venues are approximate.
+- The backend can send Expo push notifications, but the app does not request permission yet and
+  tokens are kept in memory.
 
-- **Sources can't be invented:** every tool result gets an id (`S1`, `S2`…); the model cites ids,
-  the server maps them to real `{title, url}` and drops unknown ids.
-- **Actions come from tools:** `route_to` → `show_route`, `find_places` → `show_places`,
-  cancelled / delayed ≥ 120 min → `open_screen: disruption`.
-- **Confidence guard:** no cited source → `low` (+ route to the info counter); opening hours /
-  flight status / mock data → at most `medium`.
-- Last 6 history messages; LLM outage → friendly error in the user's language.
+## Disclaimer
 
-**Backend integration:** the agent calls Backend functions via `app/ai/backend_bridge.py`
-(direct import, no HTTP). Implement them in `app/services/` with the names and signatures listed
-in that file and they are picked up automatically; until then `app/ai/mocks.py` is used
-(real bud.hu venues + demo flight W62269).
-
-```bash
-python scripts/eval_chat.py       # run the 8 demo questions against the live model
-```
-
-## "Where am I?" (`POST /api/locate`)
-
-`backend/app/ai/vision.py`: the vision model reads all text on the photo, then **code** matches it
-against `app/ai/signs.json` (rapidfuzz): single gate code → gate (high); shopfront / lounge name →
-place (+ `place_id`); direction sign to both piers (`A1-A19` + `B1-B19`) → SkyCourt (medium);
-building lettering → terminal; ambiguous ("WHSmith" ×5) or unknown → `node_id: null`, low.
-`read_text` is always returned.
-
-**`signs.json` is provisional** (56 gates from OpenStreetMap + bud.hu venues, lounges, landmarks;
-`python scripts/build_signs.py`). Proposed `node_id` format: `gate_A12`, `terminal_2a`, `skycourt`,
-`passport_control`, `place_<place_id>`. Front 2: send `{node_id, expected_texts}` for the real map
-and replace the file.
-
-```bash
-python scripts/eval_vision.py   # 16 labelled Wikimedia Commons photos (tests/vision_photos)
-```
-
-## Passenger rights (`GET /api/rights?flight_iata=&lang=&prm=&notice_days=`)
-
-`backend/app/ai/rights.py` — **computed by code, not by the LLM** (the LLM only translates the
-finished text when `lang` ≠ `en`; a translation that changes any number is rejected).
-
-- Distance: `flight.distance_km` from Backend, else great-circle from `app/ai/data/airports.json`
-  (OurAirports, public domain, 4 000 airports with country).
-- EU261: scope (Art. 3), compensation €250 / €400 / €600 (Art. 7(1), intra-EU rule), 50 % re-routing
-  reduction (Art. 7(2)), cancellation notice rules (Art. 5), delay care thresholds 2 / 3 / 4 h and
-  5 h refund (Art. 6), arrival delay ≥ 3 h compensation, refund / re-routing (Art. 8), care (Art. 9),
-  extraordinary circumstances; `prm=true` adds EU 1107/2006 assistance and priority (Art. 11).
-- Every line names its article; `sources[]` link to EUR-Lex. Wording: "you may be entitled to".
-- 404 if the flight is unknown. The chat tool `get_rights` uses the same code.
-
-Demo note: W62269 BUD→LTN is ~1 492 km → **€250**. For €400 use a destination over 1 500 km
-(e.g. BCN 1 522 km, LIS 2 480 km).
-
-## Complaint letter (`POST /api/complaint`)
-
-`backend/app/ai/complaint.py`. Request: `{ticket, flight, lang, details?, letter_lang?="en"}`.
-Response: `{subject, body, to_email, claim_url, explanation, compensation_eur}` (new fields optional).
-
-- **Code builds the letter:** flight, route, date, legal basis (Art. 5/6/7/8/9, Sturgeon case law),
-  numbered demands; the amount and Article 7(1)(a/b/c) come from `rights.assess()`.
-- **LLM only polishes** the wording, writes it in `letter_lang`, weaves in the passenger's `details`
-  and translates `explanation` into `lang`. It sees `{{PASSENGER_NAME}}`, `{{PNR}}`, `{{AMOUNT}}`
-  placeholders — **personal data never reaches the LLM**. If the result drops a placeholder or changes
-  any number, the deterministic template is used.
-- `claim_url`: official claim forms (Wizz Air, Ryanair, LOT, Lufthansa, easyJet, Austrian). Airlines take
-  EU261 claims via forms, not e-mail, so `to_email` stays `null` rather than invented.
-- The chat tool `write_complaint` returns only status / amount / link to the model, never the letter.
-
-## Demo mode (AI)
-
-```bash
-cd backend
-python scripts/demo_check.py --record   # run the §8 demo scenario live, save answers -> app/ai/demo_cache.json
-DEMO_MODE=1 uvicorn app.main:app        # serve recorded answers first: works even if the LLM gateway is down
-python scripts/demo_check.py            # 15 checks: sources + confidence badges + actions for every step
-```
-
-- `app/ai/cache.py`: memory cache (15 min) for all AI calls + demo file (no TTL, `DEMO_MODE=1`).
-  Keys include question, language, **live flight status**, location, needs and recent history, so
-  switching the flight to `cancelled` never returns a stale answer. Outage messages are never cached.
-- The demo file stores no personal data (complaint letters are cached with placeholders).
-- Re-record after changing prompts, knowledge or the demo ticket. Opening hours in cached answers
-  reflect the recording time.
-- Hotels for disruption mode: `app/ai/data/hotels_osm.json` (OpenStreetMap, 10 hotels within 6 km)
-  until Backend's `find_hotels` exists.
+Air Buddy is a hackathon project. It is not affiliated with or endorsed by Budapest Airport.
+Compensation information is guidance based on EU261/2004, not legal advice.

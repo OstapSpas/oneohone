@@ -1,4 +1,4 @@
-import { minutesBetween } from "@/format";
+import { departureDelay } from "@/delayRights";
 import type { FlightStatus, Ticket } from "@/types";
 
 export type FlightState = "on_time" | "delayed" | "cancelled" | "missed";
@@ -62,14 +62,12 @@ export function getFlightState(flight: FlightStatus | null, boarded: boolean | n
     return "cancelled";
   }
   if (hasDeparted(flight)) {
-    const waitingForAnswer = boarded === null && hasJustDeparted(flight);
-    if (boarded === true || waitingForAnswer) {
-      return "on_time";
+    if (boarded === false) {
+      return "missed";
     }
-    return "missed";
+    return "on_time";
   }
-  const delay = minutesBetween(flight.scheduled_dep, flight.estimated_dep) ?? 0;
-  if (delay > DELAY_THRESHOLD_MIN) {
+  if (departureDelay(flight) > DELAY_THRESHOLD_MIN) {
     return "delayed";
   }
   return "on_time";
