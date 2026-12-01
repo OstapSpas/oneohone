@@ -18,6 +18,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
 COPY data ./data
 COPY tools ./tools
+# сторінка карти (/map) і статика (/static): без них вкладка Map порожня
+COPY web ./web
+COPY static ./static
 
 # .venv/ і tools/out/ не потрапляють в образ завдяки .dockerignore
 ENV PORT=8000
