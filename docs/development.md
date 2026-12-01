@@ -1,10 +1,6 @@
-# Air Buddy — "the airport that answers back"
+# Air Buddy — developer notes
 
-Hackathon 2026 · Challenge #6 · Budapest Ferenc Liszt International Airport (BUD)
-
-Full-stack implementation of the BUD Buddy mobile app: scan your boarding pass, see your
-flight, navigate the terminal map, and ask an AI assistant that answers with
-sources and honest uncertainty.
+Detailed notes for people working on the code. For an overview, see the [main README](../README.md).
 
 ## Stack
 
@@ -57,10 +53,12 @@ backend/
       rights.py        # EU261, deterministic
       complaint.py     # complaint letter
       knowledge/       # markdown docs with title + url
-frontend/
-  public/  src/{assets,components,pages}/
+  web/map/                   MapLibre map page, served at /map/ (Front 2)
+app/                         Expo app (Front 1): src/app screens, src/components, src/api.ts
+frontend/                    Front 2 tooling: map editor (vite), OSM scripts; map/ -> backend/web/map
 docs/
   backend.md                 backend API reference + how to run
+  map.md  map-renderer.md    map data contract and the map page's window.app API
 ```
 
 ## Run backend
@@ -121,8 +119,8 @@ empty — never invent "24/7". Map dots of replaced venues are approximate until
 
 Flights: `FlightStatus` has optional `destination` and `schengen` (from the destination airport);
 mock flights get a gate on the right pier (A = Schengen, B = non-Schengen, passport control).
-The demo ticket BUD→LTN is **non-Schengen, Terminal 2B, €250** — adjust the pitch script
-(README §8 says "A12, Schengen, €400"), or use a Schengen destination over 1,500 km (e.g. LIS).
+The demo ticket BUD→LTN is **non-Schengen, Terminal 2B, €250**. The app's offline mocks
+(`app/src/mocks/`) use BUD→MAD instead (Schengen, gate A12, €400).
 
 ## Demo boarding pass (fake — never use a real one)
 
@@ -175,15 +173,15 @@ curl -X POST localhost:8000/api/demo/flight \
 
 ## Responsibilities
 
-- **Frontend 1** — app shell, screens, chat UI (`frontend/src/pages`)
-- **Frontend 2** — map, routes, "Where am I?" (replaces `data/nodes.json`, `edges.json`, `places.json`)
+- **Frontend 1** — app shell, screens, chat UI (`app/`)
+- **Frontend 2** — map page, routes, "Where am I?" (`backend/web/map/`, `frontend/`, `backend/data/airports/`)
 - **Backend** — API, ticket parsing, flights, graph, data, deploy (`backend/app/{routers,services}`)
 - **AI** — agent, RAG, vision, rights, complaint (`backend/app/ai`, `backend/app/routers/ai.py`)
 
 ## API contract
 
-Canonical models live in [`backend/app/models/schemas.py`](backend/app/models/schemas.py)
-(mirrors section 6 of the task README). All work happens in parallel against it.
+Canonical models live in [`backend/app/models/schemas.py`](../backend/app/models/schemas.py).
+All work happens in parallel against it.
 
 Key endpoints: `/api/ticket/parse`, `/api/flight/{iata}`, `/api/demo/flight`,
 `/api/places`, `/api/route`, `/api/hotels`, `/api/chat`, `/api/locate`,
@@ -303,7 +301,7 @@ Response: `{subject, body, to_email, claim_url, explanation, compensation_eur}` 
 
 ```bash
 cd backend
-python scripts/demo_check.py --record   # run the §8 demo scenario live, save answers -> app/ai/demo_cache.json
+python scripts/demo_check.py --record   # run the pitch demo scenario live, save answers -> app/ai/demo_cache.json
 DEMO_MODE=1 uvicorn app.main:app        # serve recorded answers first: works even if the LLM gateway is down
 python scripts/demo_check.py            # 15 checks: sources + confidence badges + actions for every step
 ```
